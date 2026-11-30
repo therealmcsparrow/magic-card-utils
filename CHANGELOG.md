@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Card suggestions.** The new read-only command `magic_card_utils/card_suggestions/list` lists your own card-suggestion templates from `/config/magic-card/card-suggestions/<domain>/*.yaml`, so Magic Card can offer them on the card picker's By entity tab. One file is one look. Files over 64 KiB, files that are not a mapping, YAML errors and anything past 500 files come back in an `errors` list. Names are checked, paths that leave the folder through links are skipped, and `!include`, `!secret` and `!env_var` are not supported. Any signed-in user can call it. The format is in the Magic Card documentation under Card picker templates.
+
 ### Fixed
 - The `dark_logo` brand images are removed because they were identical to `logo`, which Home Assistant already uses in dark mode when there is no dark logo. Hassfest flagged the duplicates, and that blocked the HACS default listing.
 

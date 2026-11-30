@@ -36,7 +36,7 @@ unsubscribe(); // when your element disconnects
 | `themes_list`, `themes_get`, `themes_save`, `themes_delete` | Admin users |
 | `icons_list`, `icons_get`, `shapes_list`, `images_list`, `images_get`, `theme_presets_list`, `subscribe_library` | Any signed-in user |
 | `icons_save`, `icons_delete`, `shapes_save`, `shapes_delete`, `images_save`, `images_delete`, `theme_presets_save`, `theme_presets_delete` | Admin users |
-| `get_settings` | Any signed-in user |
+| `get_settings`, `card_suggestions/list` | Any signed-in user |
 
 A non-admin user calling an admin command gets Home Assistant's `unauthorized` error.
 
@@ -74,6 +74,10 @@ Limits:
 A dashboard loads the shape list only when a card on it uses a library shape. A dashboard with no such card sends only the `subscribe_library` subscription.
 
 The names come from the command constants in `custom_components/magic_card_utils/library_contract.py`.
+
+### Card suggestions
+
+`magic_card_utils/card_suggestions/list` takes no parameters and returns `{"templates": [{"domain", "file", "template"}], "errors": [{"path", "error"}]}`, sorted by domain and then file name. It reads `/config/magic-card/card-suggestions/<domain>/*.yaml` fresh on every call. See [Card suggestions](../../README.md#card-suggestions) for the rules.
 
 ## Settings
 
