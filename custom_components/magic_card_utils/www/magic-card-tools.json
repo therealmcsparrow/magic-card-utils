@@ -1,13 +1,13 @@
 {
-  "version": "2026.11.11-beta.1",
+  "version": "2026.11.11-beta.2",
   "files": {
-    "magic-card-forum-shot.js": "d3bd5915800115be9a364772cdfee8c77f36d1593932a1be4e75e66f712eb345",
+    "magic-card-forum-shot.js": "e0cd81528fc6076ce46e5bd8327a79520575485d7a36aa4a6d3df8dd4d252f94",
     "magic-card-google-fonts.3e6079b7.js": "3cf762b8bb2734bce58d2d2085ac10e13b45ca1adab5fe275f7e6a6bfd728cab",
     "magic-card-i18n-icons.0a644a70.js": "744050fe2770063d68b94d329e47a4c13295d62ac21a79e41754097265826a3c",
     "magic-card-i18n-labels.a9cf01c0.js": "6d68c36c1140b3cedb008a81deebcef76b657e25b21f7b9abe31ae3153ff3736",
     "magic-card-icon-library.50386931.js": "b4576a8786dd28d3ed648e8fdf4247a06dff046ca843d869f6dee61d733c50aa",
     "magic-card-studio-fonts.4b5c0d06.js": "ed8257186e6e3a68e8608573c0565f7050b4c0981650b84a50bb4f1c2b1091c8",
-    "magic-card-theme-editor.js": "000d819c8a709c4377d898fe005800b39af03beb633e5b132f6285554a83d6df",
+    "magic-card-theme-editor.js": "5c77cb7241b590150269c8e69c6c226b016b666e358a5486ecbb531553cc7cc6",
     "magic-card-theme-presets.b7d7ab91.js": "a7f728af7aeb7ef32b3ca03149c5b24b03646debdaa4b085f73419989a25f5c5"
   },
   "bundled": {
