@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.11.10-beta.2] - 2026-11-30
+
+For Magic Card 2026.11.11-beta.2. The theme editor and forum shot are exported again from that card release; nothing else changed.
+
 ## [2026.11.10-beta.1] - 2026-11-30
 
 For Magic Card 2026.11.11-beta.1, whose card picker reads your own card-suggestion templates through the new command below.
@@ -432,7 +436,8 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.11.10-beta.1...HEAD
+[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.11.10-beta.2...HEAD
+[2026.11.10-beta.2]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.10-beta.2
 [2026.11.10-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.10-beta.1
 [2026.11.06]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.06
 [2026.11.05]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.05
