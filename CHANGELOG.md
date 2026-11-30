@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.11.10-beta.1] - 2026-11-30
+
+For Magic Card 2026.11.11-beta.1, whose card picker reads your own card-suggestion templates through the new command below.
+
+### Added
+- **Card suggestions.** The new read-only command `magic_card_utils/card_suggestions/list` lists your own card-suggestion templates from `/config/magic-card/card-suggestions/<domain>/*.yaml`, so Magic Card can offer them on the card picker's By entity tab. One file is one look. Files over 64 KiB, files that are not a mapping, YAML errors and anything past 500 files come back in an `errors` list. Names are checked, paths that leave the folder through links are skipped, and `!include`, `!secret` and `!env_var` are not supported. Any signed-in user can call it. The format is in the Magic Card documentation under Card picker templates.
+
 ### Fixed
 - The `dark_logo` brand images are removed because they were identical to `logo`, which Home Assistant already uses in dark mode when there is no dark logo. Hassfest flagged the duplicates, and that blocked the HACS default listing.
 
@@ -425,7 +432,8 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.11.06...HEAD
+[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.11.10-beta.1...HEAD
+[2026.11.10-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.10-beta.1
 [2026.11.06]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.06
 [2026.11.05]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.05
 [2026.11.04]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.04

@@ -11,6 +11,7 @@ from homeassistant.components.http import StaticPathConfig
 from .const import DOMAIN, PANEL_ICON, PANEL_URL, STATIC_URL, panel_title
 from .animations import async_setup_animations
 from .images import async_setup_images
+from .card_suggestions import async_register_card_suggestions
 from .library import async_setup_library
 from .library_contract import PROVIDER_URL
 from .settings import ws_get_settings
@@ -31,6 +32,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await async_register_websocket(hass)
     await async_setup_animations(hass)
     await async_setup_library(hass)
+    async_register_card_suggestions(hass)
     await async_setup_images(hass)
     await async_setup_themes(hass)
 
