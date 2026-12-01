@@ -125,7 +125,7 @@ Branch on `code`; the `message` wording can change. Codes used by the integratio
 | `not_found` | `save_template` | `old_name` names a template that doesn't exist |
 | `name_taken` | `save_template` | Renaming to a name that's already used |
 | `linked_cards` | `delete_template` | Cards still link to the template |
-| `invalid_format` | `save_animation` | The animation breaks a rule (with an `errors` list), or the library is full (without one) |
+| `invalid_format` | `save_animation`, `images_save` | `save_animation`: the animation breaks a rule (with an `errors` list), or the library is full (without one). `images_save`: `create_only` was combined with `base_updated_at` |
 | `exists` | `images_save` | `create_only` was set and an image with that id is already saved |
 | `not_loaded` | Animation commands | The animation library hasn't finished loading |
 | `save_failed` | `save_animation`, `delete_animation` | Writing to storage failed |
