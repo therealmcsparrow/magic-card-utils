@@ -1,4 +1,4 @@
-"""Contract: mcu-library 1.3.0. Saved icons, shapes and theme presets for Magic Card; the images part is library_images_contract.py, implemented in images.py.
+"""Contract: mcu-library 1.4.0. Saved icons, shapes and theme presets for Magic Card; the images part is library_images_contract.py, implemented in images.py.
 
 TypeScript mirror (same version, field names and rules): magic-card
 src/contracts/mcu-library.ts. Decision records: magic-card docs/adr/0018, 0020, 0022 and 0027.
@@ -155,7 +155,7 @@ from __future__ import annotations
 import re
 from typing import Literal, NotRequired, TypedDict
 
-MCU_LIBRARY_CONTRACT_VERSION = "1.3.0"
+MCU_LIBRARY_CONTRACT_VERSION = "1.4.0"
 MCU_LIBRARY_CONTRACT_REVISION = 4
 PROVIDER_API_VERSION = 1
 
