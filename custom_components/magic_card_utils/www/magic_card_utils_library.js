@@ -1,4 +1,4 @@
-// Magic Card Utils library provider (contract mcu-library 1.3.0). Loaded on every HA page.
+// Magic Card Utils library provider (contract mcu-library 1.4.0). Loaded on every HA page.
 // Registers window.customIcons.mcu (merge, never replace) and window.magicCardUtils.
 // Reads the saved library over HA's own websocket connection. Touches no DOM, except that it adds Google font
 // stylesheet links for the active theme when the Google Fonts switch is on.

@@ -55,9 +55,9 @@ All these commands have the prefix `magic_card_utils/`, for example `magic_card_
 | `shapes_list` | none | Lists the saved shapes |
 | `shapes_save` | `shape`, optional `base_updated_at` | Saves a shape |
 | `shapes_delete` | `shape_id` | Deletes a shape |
-| `images_list` | none | Lists the saved images, with a thumbnail each |
+| `images_list` | none | Lists the saved images, with a thumbnail each. The answer's `caps.create_only` is `true` when `images_save` accepts `create_only` |
 | `images_get` | `ids`, up to 8 | Gets the images with those ids; unknown ids are left out, more than 8 ids answer `too_many` |
-| `images_save` | `image`, optional `base_updated_at` | Saves an image |
+| `images_save` | `image`, optional `base_updated_at`, optional `create_only` | Saves an image. With `create_only: true` it only creates: a taken id answers `exists` and the stored image stays as it was. Don't combine `create_only` with `base_updated_at`; that answers `invalid_format` |
 | `images_delete` | `image_id` | Deletes an image; an unknown id succeeds |
 | `theme_presets_list` | none | Lists the theme presets |
 | `theme_presets_save` | `theme_preset`, optional `base_updated_at` | Saves a theme preset |
@@ -125,7 +125,8 @@ Branch on `code`; the `message` wording can change. Codes used by the integratio
 | `not_found` | `save_template` | `old_name` names a template that doesn't exist |
 | `name_taken` | `save_template` | Renaming to a name that's already used |
 | `linked_cards` | `delete_template` | Cards still link to the template |
-| `invalid_format` | `save_animation` | The animation breaks a rule (with an `errors` list), or the library is full (without one) |
+| `invalid_format` | `save_animation`, `images_save` | `save_animation`: the animation breaks a rule (with an `errors` list), or the library is full (without one). `images_save`: `create_only` was combined with `base_updated_at` |
+| `exists` | `images_save` | `create_only` was set and an image with that id is already saved |
 | `not_loaded` | Animation commands | The animation library hasn't finished loading |
 | `save_failed` | `save_animation`, `delete_animation` | Writing to storage failed |
 | `name_taken`, `not_editable`, `edited_by_hand`, `conflict`, `themes_not_included`, `theme_files_off`, `read_failed` | Theme commands | A theme can't be saved, published, deleted or read. See [Themes](themes.md#errors) for each code. `invalid_format` on the theme commands also carries an `errors` list. |

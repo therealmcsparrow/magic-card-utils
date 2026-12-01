@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- `images_save` takes an optional `create_only`. With it, a save only creates an image: if the id is taken, the command answers the new `exists` error and the stored image stays unchanged. `create_only` together with `base_updated_at` answers `invalid_format`. `images_list` reports `caps.create_only: true` so a client can tell. The images contract is now 1.4.0. See the [API](documentation/api/README.md).
+
 ## [2026.11.10-beta.2] - 2026-11-30
 
 For Magic Card 2026.11.11-beta.2. The theme editor and forum shot are exported again from that card release; nothing else changed.
