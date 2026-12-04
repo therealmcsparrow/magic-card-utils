@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.12.01] - 2026-12-04
+
+For Magic Card 2026.12.01. The theme editor, the forum shot and the i18n runtime are exported again from that card release. This release also contains everything in 2026.11.10-beta.1 and 2026.11.10-beta.2.
+
 ### Added
 - `images_save` takes an optional `create_only`. With it, a save only creates an image: if the id is taken, the command answers the new `exists` error and the stored image stays unchanged. `create_only` together with `base_updated_at` answers `invalid_format`. `images_list` reports `caps.create_only: true` so a client can tell. The images contract is now 1.4.0. See the [API](documentation/api/README.md).
 
@@ -439,7 +443,8 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.11.10-beta.2...HEAD
+[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.01...HEAD
+[2026.12.01]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.01
 [2026.11.10-beta.2]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.10-beta.2
 [2026.11.10-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.10-beta.1
 [2026.11.06]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.06
