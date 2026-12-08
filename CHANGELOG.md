@@ -4,6 +4,11 @@ All notable changes to Magic Card Utils are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions use calendar versioning (`YYYY.MM.NN`).
 
+## [Unreleased]
+
+### Removed
+- **Space Grotesk font.** The panel no longer ships `fonts/space-grotesk-latin-wght-normal.woff2`; its text has used the Home Assistant font since the redesign. JetBrains Mono stays for code text. The Space Grotesk copy inside the theme editor and Forum shot files, which come from Magic Card, is unchanged.
+
 ## [2026.12.02] - 2026-12-08
 
 The redesigned side panel, with everything in 2026.12.2-beta.1 below. It needs Magic Card 2026.12.01 or newer; the Library shows cards with Magic Card 2026.12.02 or newer.
@@ -469,6 +474,7 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
+[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.02...HEAD
 [2026.12.02]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.02
 [2026.12.2-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.2-beta.1
 [2026.12.01]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.01

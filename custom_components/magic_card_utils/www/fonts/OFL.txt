@@ -1,11 +1,10 @@
-Fonts covered here: Space Grotesk and JetBrains Mono (the .woff2 files in this folder, used by the Magic Card Utils
-panel) and Space Mono (embedded in magic-card-studio-fonts.*.js, used by the theme editor and forum shot, with
-Space Grotesk embedded there too).
+Fonts covered here: JetBrains Mono (the .woff2 file in this folder, used by the Magic Card Utils panel) and
+Space Grotesk and Space Mono (embedded in magic-card-studio-fonts.*.js, used by the theme editor and forum shot).
 
 All fonts are licensed under the SIL Open Font License, Version 1.1, copied
 below once for each font. None of the fonts declares a Reserved Font Name.
 
-The .woff2 files here are Modified Versions of the original Font Software under
+The .woff2 file here and the embedded fonts are Modified Versions of the original Font Software under
 the SIL Open Font License 1.1 (definitions and section 3; "Modified Version"
 covers changing formats). They were converted to WOFF2 and reduced to the Latin characters the
 panel needs (a subset). They keep their original family names, keep the

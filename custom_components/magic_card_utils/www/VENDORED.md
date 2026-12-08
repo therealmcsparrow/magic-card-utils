@@ -102,28 +102,27 @@ two SHA-256 rows. A new or changed panel message needs its entry in `i18n/en-GB.
 The config flow does not use these files. Home Assistant reads `translations/en.json`, `en-GB.json` and
 `nl.json` in the integration folder. Custom integrations ship no `strings.json`.
 
-# Vendored: panel fonts (Space Grotesk, JetBrains Mono)
+# Vendored: panel font (JetBrains Mono)
 
-The panel draws its text in two self-hosted fonts, served from `fonts/` so it needs no font host and no network
-access. They load with the FontFace API under the names `MCU Space Grotesk` and `MCU JetBrains Mono`; if a file
-fails to load, the system fonts stay.
+The panel draws its code text (YAML, ids) in one self-hosted font, served from `fonts/` so it needs no font host and
+no network access. It loads with the FontFace API under the name `MCU JetBrains Mono`; if the file fails to load,
+the system monospace font stays. Other panel text uses the Home Assistant font. The panel no longer ships Space
+Grotesk (removed after 2026.12.02).
 
 | Font | File | Package (npm) | SHA-256 |
 | --- | --- | --- | --- |
-| Space Grotesk | `fonts/space-grotesk-latin-wght-normal.woff2` | `@fontsource-variable/space-grotesk` 5.3.0 | `0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d` |
 | JetBrains Mono | `fonts/jetbrains-mono-latin-wght-normal.woff2` | `@fontsource-variable/jetbrains-mono` 5.3.0 | `18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e` |
 
-Both fonts are licensed under the SIL Open Font License 1.1 (SPDX: OFL-1.1). The full licence text and the
-copyright lines are in `fonts/OFL.txt`, next to the font files:
+The font is licensed under the SIL Open Font License 1.1 (SPDX: OFL-1.1). The full licence text and the
+copyright line are in `fonts/OFL.txt`, next to the font file:
 
-- Space Grotesk: Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 - JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
-Each file is `files/<name>-latin-wght-normal.woff2` from the published 5.3.0 package, unchanged. Neither font declares a Reserved Font Name. The files are the Latin, variable-weight WOFF2 subsets from the
-Fontsource packages, so they are Modified Versions under the SIL Open Font License 1.1 (definitions and
-section 3): converted to WOFF2 and reduced to a subset of the characters. They keep their original family
-names, keep the copyright notice and licence, are distributed under the same licence and are never sold on
-their own. The licence covers the fonts only, not Magic Card Utils.
+The file is `files/jetbrains-mono-latin-wght-normal.woff2` from the published 5.3.0 package, unchanged. The font declares no Reserved Font Name. The file is the Latin, variable-weight WOFF2 subset from the
+Fontsource package, so it is a Modified Version under the SIL Open Font License 1.1 (definitions and
+section 3): converted to WOFF2 and reduced to a subset of the characters. It keeps its original family
+name, keeps the copyright notice and licence, is distributed under the same licence and is never sold on
+its own. The licence covers the font only, not Magic Card Utils.
 
 # Generated: Magic Card theme editor and forum shot
 
