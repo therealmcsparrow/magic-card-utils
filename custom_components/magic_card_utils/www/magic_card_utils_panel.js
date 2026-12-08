@@ -10,6 +10,8 @@ import {
   draftingStyles,
   fadeFor,
   fitListElement,
+  libraryToolbarModel,
+  libraryViewHasCards,
   gripKey,
   layoutFor,
   loadPanelFonts,
@@ -690,6 +692,8 @@ class MagicCardUtilsPanel extends LitElement {
       _themePresetsStatus: { type: String, state: true },
       _themePresetsMessage: { type: String, state: true },
       _chip: { type: String, state: true }, // the Library tab's filter chip
+      _libState: { type: Object, state: true }, // chip -> last `mc-library-state` detail of a view that has the card layout
+      _libFilter: { type: Object, state: true }, // chip -> the search text of the panel's Library toolbar
     };
   }
 
@@ -745,6 +749,10 @@ class MagicCardUtilsPanel extends LitElement {
     });
     this._tab = land.tab;
     this._chip = land.chip || DEFAULT_CHIP;
+    this._libState = {};
+    this._libFilter = {};
+    this._libCards = {}; // chip -> true when its view runs in the card layout with the panel's own toolbar
+    this._libOpener = null;
     this._themeStatus = "";
     this._themeMessage = "";
     this._themeEl = null;
@@ -2807,8 +2815,59 @@ class MagicCardUtilsPanel extends LitElement {
     if (d.id !== undefined && !(typeof d.id === "string" && LIBRARY_ID_RE.test(d.id))) return;
     // The view fires the event on itself, so the control that was used is the one holding focus.
     const path = typeof e.composedPath === "function" ? e.composedPath() : [];
-    const opener = path.find((n) => n && n.tagName === "BUTTON") || this._deepActiveElement();
+    const opener = path.find((n) => n && n.tagName === "BUTTON") || this._libOpener || this._deepActiveElement();
+    this._libOpener = null;
     this._openEditor({ kind: d.kind, id: d.id, opener });
+  }
+
+  /** `mc-library-state` from a view in the card layout: the toolbar above it follows. */
+  _onLibraryState(slot, e) {
+    const d = e && e.detail;
+    if (!d || typeof d !== "object") return;
+    this._libState = { ...this._libState, [slot]: d };
+  }
+
+  /** The panel's Library toolbar of one chip: search, count and the buttons, all driving the hosted view. */
+  _renderLibToolbar(slot) {
+    const el = this[LIB_SLOTS[slot].p + "El"];
+    const m = libraryToolbarModel(this._libState[slot]);
+    const create = { icons: () => tr("mcu-panel.panel.new-icon"), shapes: () => tr("mcu-panel.panel.new-shape"), images: () => tr("mcu-panel.panel.new-image") }[slot];
+    const count = m.count === null ? "" : m.filtered !== null ? tr("mcu-panel.panel.count-n-of-total-items", { n: m.count, total: m.filtered }) : tr("mcu-panel.panel.count-items", { n: m.count });
+    return html`<div class="lib-toolbar">${renderToolbar({
+      label: CHIP_LABELS[slot](),
+      searchId: "mcu-lib-search",
+      search: {
+        value: this._libFilter[slot] || "",
+        label: tr("mcu-panel.panel.search-library"),
+        placeholder: tr("mcu-panel.panel.search-library"),
+        onInput: (v) => {
+          this._libFilter = { ...this._libFilter, [slot]: v };
+          el.filter = v;
+        },
+      },
+      count,
+      secondary: [
+        { label: tr("mcu-panel.panel.import"), icon: "mdi:import", disabled: m.importDisabled, onClick: (e) => el.importFile(e.currentTarget) },
+        {
+          label: m.exportSelected ? tr("mcu-panel.panel.export-n-selected", { n: m.selected }) : tr("mcu-panel.panel.export-all"),
+          icon: "mdi:export-variant",
+          disabled: m.exportDisabled,
+          onClick: (e) => (m.exportSelected ? el.exportSelected(e.currentTarget) : el.exportAll(e.currentTarget)),
+        },
+      ],
+      primary:
+        m.showCreate && create
+          ? {
+              label: create(),
+              icon: "mdi:plus",
+              onClick: (e) => {
+                // The view fires mc-library-open itself; this is the control focus returns to.
+                this._libOpener = e.currentTarget;
+                if (!el.create()) this._libOpener = null;
+              },
+            }
+          : undefined,
+    })}</div>`;
   }
 
   /** The focused element, looking through open shadow roots (null when nothing but the page has focus). */
@@ -2841,6 +2900,16 @@ class MagicCardUtilsPanel extends LitElement {
     if (s.presets) el.presets = _createPresetBackend(_makeCall(() => this.hass));
     el.addEventListener("mc-library-open", (e) => this._onLibraryOpen(e));
     el.addEventListener("mc-library-select", (e) => this._onItemSelect(e));
+    // Magic Card 2.1.0 or newer: the card layout, with the toolbar drawn by the panel above it. An older one keeps its own toolbar and rows.
+    if (libraryViewHasCards(customElements.get(LIBRARY_VIEW_TAG))) {
+      el.layout = "cards";
+      el.toolbar = false;
+      el.filter = this._libFilter[slot] || "";
+      el.addEventListener("mc-library-state", (e) => this._onLibraryState(slot, e));
+      this._libCards[slot] = true;
+    } else {
+      this._libCards[slot] = false;
+    }
     this[p + "El"] = el;
     this[p + "Status"] = "ready";
     await this.updateComplete;
@@ -2974,6 +3043,7 @@ class MagicCardUtilsPanel extends LitElement {
     const s = LIB_SLOTS[slot];
     const status = this[s.p + "Status"];
     return html`
+      ${status === "ready" && this._libCards[slot] ? this._renderLibToolbar(slot) : ""}
       ${this._renderEditorNotice()}
       ${status === "loading" || status === ""
         ? html`<div class="studio-status"><ha-circular-progress active></ha-circular-progress></div>`
@@ -2992,7 +3062,7 @@ class MagicCardUtilsPanel extends LitElement {
       ${slot === "shapes" && status === "ready"
         ? this._renderShapeNote(this._shapeSavedNote ? this._shapeSavedText() : this._shapeCopyNote(), this._shapeSavedNote ? "status" : "note")
         : ""}
-      <div class=${s.host} ?hidden=${status !== "ready"}></div>
+      <div class="${s.host}${this._libCards[slot] ? " cards" : ""}" ?hidden=${status !== "ready"}></div>
       ${slot === "images" && status === "ready"
         ? html`<p class="images-hint">${tr("mcu-panel.panel.images-are-stored-in-home-assistant-not")}</p>`
         : ""}

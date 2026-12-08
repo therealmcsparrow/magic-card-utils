@@ -80,9 +80,9 @@ The panel imports `t`, `tx` and `locale` from `mc-i18n-panel.js`, already bound 
 | Field | Value |
 | --- | --- |
 | Files | `mc-i18n.js`, `mc-i18n-panel.js` |
-| Magic Card commit | the Magic Card main commit written in `.magic-card-ref` (2026.12.01), for both files |
+| Magic Card commit | the Magic Card main commit written in `.magic-card-ref` (2026.12.02), for both files |
 | SHA-256 `mc-i18n.js` | `cdef081bbbe418f71af0c2f6e0d2728655d9a1019c6be95654eb61d318a6e1f5` |
-| SHA-256 `mc-i18n-panel.js` | `8ae532896a9c878e6ad59ead3787384d2299c78e575bfb43291a1474c3d6d5e4` |
+| SHA-256 `mc-i18n-panel.js` | `cd91c21d9839049eaae9bf50fdc3d05e5248567a2dd60257e579a36517079e96` |
 | Sources in this repo | `magic_card_utils_panel.js` (the `tr()` calls), `i18n/en-GB.json` (English, notes and length limits), `i18n/nl.json` (written by hand, with the hash of the English it was made from), `i18n/en-US.json` (generated) |
 
 The exporter reads the panel source and runs the drift checks: every message is a literal, has an en-US and a nl
@@ -135,8 +135,8 @@ open source and these files are its own code; the third-party parts bundled into
 
 | Field | Value |
 | --- | --- |
-| Magic Card version | `2026.11.09` (`magic-card-tools.json`, `version`) |
-| Magic Card commit | `2073a8be3d264fe0d3551c9fb3214d15c4dc1ddf`, recorded in `.magic-card-ref` |
+| Magic Card version | `2026.12.02` (`magic-card-tools.json`, `version`) |
+| Magic Card commit | `67ae7ac7c705ae935940287bd3cd6447288d4435`, recorded in `.magic-card-ref` |
 | SHA-256 | one per file in `magic-card-tools.json`, `files` |
 | Bundled components | `magic-card-tools.json`, `bundled` (the export writes it, so it is the list to check) |
 

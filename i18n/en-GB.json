@@ -165,6 +165,23 @@
       "n": "The number of groups."
     }
   },
+  "mcu-panel.panel.count-items": {
+    "text": "{n, plural, one {# item} other {# items}}",
+    "note": "Count above the Library cards (icons, shapes, images and presets), updated as you search.",
+    "max": 30,
+    "vars": {
+      "n": "How many items are shown."
+    }
+  },
+  "mcu-panel.panel.count-n-of-total-items": {
+    "text": "{n} of {total, plural, one {# item} other {# items}}",
+    "note": "Count above the Library cards while a search hides some of them: how many are shown out of how many there are.",
+    "max": 40,
+    "vars": {
+      "n": "How many items are shown.",
+      "total": "How many items there are in all."
+    }
+  },
   "mcu-panel.panel.count-templates": {
     "text": "{n, plural, one {# template} other {# templates}}",
     "note": "Count above the template list, updated as you search.",
@@ -977,6 +994,11 @@
   "mcu-panel.panel.search-cards": {
     "text": "Search cards",
     "note": "Label of the search box above the card list on the Forum shot tab. It filters by card, dashboard or view name.",
+    "max": 30
+  },
+  "mcu-panel.panel.search-library": {
+    "text": "Search library",
+    "note": "Placeholder and accessible name of the search field above the Library cards.",
     "max": 30
   },
   "mcu-panel.panel.search-templates": {

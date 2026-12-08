@@ -234,6 +234,37 @@ export function fitListElement(el) {
   if (!root.adoptedStyleSheets.includes(fitSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, fitSheet];
 }
 
+/**
+ * Whether an <mc-library-view> class speaks the card layout (Magic Card transfer contract 2.1.0): it has the methods a host
+ * toolbar drives it with. An older Magic Card (2.0.0) has none of them and keeps its own toolbar and rows.
+ */
+export function libraryViewHasCards(ctor) {
+  const proto = ctor && ctor.prototype;
+  if (!proto) return false;
+  return ["create", "importFile", "exportAll", "exportSelected"].every((m) => typeof proto[m] === "function");
+}
+
+/**
+ * What the panel's Library toolbar shows for the last `mc-library-state` detail (null before the first one).
+ * `count` is the number of items shown, `total` is set only when a search hides some; the buttons follow `can`.
+ */
+export function libraryToolbarModel(state) {
+  const ok = !!state && state.status === "ok";
+  const can = (state && state.can) || {};
+  const count = ok ? Number(state.count) || 0 : null;
+  const total = ok ? Number(state.total) || 0 : null;
+  const selected = ok ? Number(state.selectedCount) || 0 : 0;
+  return {
+    count,
+    filtered: ok && count !== total ? total : null,
+    showCreate: !!can.create,
+    importDisabled: !can.importFile,
+    exportSelected: selected > 0,
+    selected,
+    exportDisabled: selected > 0 ? !can.exportSelected : !can.exportAll,
+  };
+}
+
 export const draftingStyles = [
   mcUiKit,
   css`
@@ -773,6 +804,16 @@ export const draftingStyles = [
     .anim-presets-host[hidden],
     .theme-presets-host[hidden] {
       display: none;
+    }
+    .lib-toolbar {
+      padding: var(--bp-s3) var(--bp-s4) 0;
+    }
+    .icons-host.cards,
+    .images-host.cards,
+    .shapes-host.cards,
+    .anim-presets-host.cards,
+    .theme-presets-host.cards {
+      padding-top: var(--bp-s3);
     }
     .images-hint {
       margin: 0;

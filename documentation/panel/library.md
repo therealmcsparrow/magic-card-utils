@@ -19,7 +19,13 @@ A row of chips under the tabs picks what the Library shows: **Icons**, **Shapes*
 
 The panel used to have separate Icons, Shapes and Images tabs. They are now chips. Old links still work: `tab=icons`, `tab=shapes` and `tab=images` open the Library on that chip, and `tab=library` opens it on Icons. The chip is kept in the URL as `chip=`, for example `?tab=library&chip=shapes`.
 
-Under the chips, the panel shows Magic Card's own library view, narrowed to that chip. The view keeps its own search, buttons and rows, so the toolbar of the other tabs is not used here. Each chip has what it needs for its kind: New and Import, and on each item Edit, Rename, Delete and Export. Magic Card's editor fills the panel's content area; closing it returns you to the Library, with focus on the button you used.
+Under the chips, the panel shows Magic Card's library view, narrowed to that chip. With Magic Card 2026.12.02 or newer, it looks like the other tabs: one toolbar, then your items as cards.
+
+The toolbar holds a search field, a count, **Import**, **Export all** and the New button last: **New icon**, **New shape** or **New image**. The count reads "7 items", or "2 of 7 items" while a search hides some. Tick cards and **Export all** reads **Export *n* selected**. Animation presets and Theme presets have no New button, because you make them in the Animations and Themes tabs.
+
+Each card shows a preview, the name, and an **Edit** button, with Rename, Delete, Export and the rest under the three dots (More actions). Animation and theme preset cards have no Edit button. Magic Card's editor fills the panel's content area; closing it returns you to the Library, with focus on the button you used.
+
+With an older Magic Card, the panel keeps the old look: the view's own search, buttons and ruled rows, with New, Import and Export all in its own toolbar, and on each item Edit, Rename, Delete and Export. Nothing is lost. Update Magic Card to get the cards.
 
 An empty chip shows a short message with its New button, for example "No shapes here yet."
 
@@ -43,7 +49,7 @@ When you have no icons yet, the chip says "No icons here yet."
 
 The Shapes chip shows your shapes, with New shape, Edit, Rename, Delete and Export.
 
-Each row has a small outline thumbnail and its point count, such as "10 points", or "Corner shape" for a shape made of corners. The thumbnail is a hint of the outline, not the editor's exact output.
+Each shape has a small outline thumbnail and its point count, such as "10 points", or "Corner shape" for a shape made of corners. The thumbnail is a hint of the outline, not the editor's exact output.
 
 A note at the top of the chip explains how cards use a shape:
 

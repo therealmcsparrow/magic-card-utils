@@ -115,6 +115,14 @@
     "text": "{n, plural, one {# group} other {# groups}}",
     "hash": "71e111f9"
   },
+  "mcu-panel.panel.count-items": {
+    "text": "{n, plural, one {# item} other {# items}}",
+    "hash": "ae0716da"
+  },
+  "mcu-panel.panel.count-n-of-total-items": {
+    "text": "{n} of {total, plural, one {# item} other {# items}}",
+    "hash": "7f500e0e"
+  },
   "mcu-panel.panel.count-templates": {
     "text": "{n, plural, one {# template} other {# templates}}",
     "hash": "2343a9e7"
@@ -702,6 +710,10 @@
   "mcu-panel.panel.search-cards": {
     "text": "Search cards",
     "hash": "8d0b0964"
+  },
+  "mcu-panel.panel.search-library": {
+    "text": "Search library",
+    "hash": "21a933ab"
   },
   "mcu-panel.panel.search-templates": {
     "text": "Search templates",

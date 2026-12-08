@@ -20,7 +20,7 @@ At 1024 px wide or more:
 
 1.  A header and the tabs on one row: Home, Templates, Animations, Themes, Library and Forum shot. Move between tabs with Left, Right, Home and End.
 2.  A toolbar.
-3.  Your items as cards. The Forum shot tab lists cards in a table, and the Library tab shows the Magic Card library view under its chips.
+3.  Your items as cards. The Forum shot tab lists cards in a table, and the Library tab shows Magic Card's library view under its chips, as cards with Magic Card 2026.12.02 or newer.
 4.  A details pane on the right for the selected item.
 
 ## The toolbar
@@ -34,7 +34,7 @@ Templates, Animations, Themes and Forum shot each start with one toolbar. From l
 
 On Templates, **Export all** reads **Export *n* selected** once you tick cards.
 
-The Library keeps the controls of Magic Card's library view. See [Library](library.md).
+The Library has the same toolbar under its chips, with Magic Card 2026.12.02 or newer: search, a count, **Import**, **Export all** and the New button. With an older Magic Card, the Library keeps the controls of Magic Card's own library view. See [Library](library.md).
 
 ## Cards
 
