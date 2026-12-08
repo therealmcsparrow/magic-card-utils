@@ -1,8 +1,17 @@
 # Themes
 
-The Themes tab is the theme editor, which comes with Magic Card Utils and is shown in the Magic Card Templates panel. You create, edit, save and delete Home Assistant themes here. The editor itself, with its fields, presets, modes and Try on dashboard, is documented in the [Magic Card theme pages](https://github.com/therealmcsparrow/magic-card/blob/main/documentation/themes/README.md). This page covers the panel side.
+The Themes tab lists your themes and opens the theme editor, which comes with Magic Card Utils and is shown in the Magic Card Templates panel. You create, edit, save and delete Home Assistant themes here. The editor itself, with its fields, presets, modes and Try on dashboard, is documented in the [Magic Card theme pages](https://github.com/therealmcsparrow/magic-card/blob/main/documentation/themes/README.md). This page covers the panel side.
 
-The list of themes stays inside the tab. Opening a theme fills the whole screen, like the icon, shape and image editors. During Try on dashboard the editor returns to the tab, so the sidebar stays reachable.
+The tab lists your themes as cards. See [Panel layout](layout.md) for the toolbar, cards and details pane.
+
+- Each card shows the colours of the theme as a strip of swatches. Under the name it says how many variables the theme has, "Light and dark" when it has both modes, and where the theme stands in the themes folder (see [Where themes are kept](#where-themes-are-kept)).
+- A theme that Home Assistant has not loaded shows "Not loaded in Home Assistant" in place of the swatches. A theme only shows colours once Home Assistant applies it.
+- **Open in studio** is the main action, on the card and in the details pane. Double-clicking a card, or pressing Enter on it, does the same.
+- The More actions menu has **Export**, which downloads the theme as `<name>.json`, and **Delete**. Both are missing for a theme that is read only. A message confirms "Theme exported" or "Theme deleted".
+- **New theme** and **Import** in the toolbar open the editor at its own start view, which holds both actions.
+- **Search themes** filters by name and file.
+
+Opening a theme fills the whole screen, like the icon, shape and image editors. During Try on dashboard the editor returns to the tab, so the sidebar stays reachable.
 
 ## Requirements
 
@@ -12,19 +21,19 @@ The list of themes stays inside the tab. Opening a theme fills the whole screen,
 
 ## Loading
 
-The tab loads the editor the first time you open it. The panel opens on Templates, so opening the panel does not load the editor. The editor's files come from the folder that holds the panel, so they always match the panel you have installed.
+The tab lists your themes when you open it. The editor loads the first time you open a theme, or choose New theme or Import. The editor's files come from the folder that holds the panel, so they always match the panel you have installed.
 
 If Home Assistant rebuilds the panel, for example when you navigate away and come back, the editor keeps its draft and any running Try on dashboard trial.
 
 ## Deep link
 
-Open one theme directly with `?theme=<name>` on the panel URL, for example `/magic-card-utils?theme=warm-night`. The tab opens that theme. A name that does not follow the theme name rules is ignored. Leaving the Themes tab removes `theme=` from the URL.
+Open one theme directly with `?theme=<name>` on the panel URL, for example `/magic-card-utils?theme=warm-night`. The panel opens the Themes tab on that theme. A name that does not follow the theme name rules is ignored. Leaving the Themes tab removes `theme=` from the URL.
 
 ## Where themes are kept
 
 The editor always saves a theme in Magic Card Utils. Home Assistant only applies a theme once it is a file in `/config/themes`, so the editor can also save it there. That needs **Allow themes to be saved in the themes folder** under Settings > Devices & services > Magic Card Utils > Configure, which is off by default and shows a disclaimer when you turn it on. While it is off, the tab says so, and you can still create, edit and delete themes in Magic Card Utils.
 
-Each row says where the theme stands: **Not in the themes folder**, **In the themes folder**, **Themes folder copy is older** (changed since it was last saved there), **Another file in the themes folder uses this name**, or **Only in the themes folder** for a file Magic Card wrote that is not saved in Magic Card Utils yet. Opening and saving such a file imports it under the same name.
+Each card says where the theme stands: **Not in the themes folder**, **In the themes folder**, **Themes folder copy is older** (changed since it was last saved there), **Another file in the themes folder uses this name**, or **Only in the themes folder** for a file Magic Card wrote that is not saved in Magic Card Utils yet. Opening and saving such a file imports it under the same name.
 
 The tab never changes, replaces or deletes a theme file Magic Card did not write or one you edited by hand since (see [Files edited by hand](#files-edited-by-hand)), and it never writes `configuration.yaml`. Magic Card's own files start with `# Written by the Magic Card theme editor.`. Other files are listed as **Read only**: copy one and save it under a new name to edit it. See [Files and limits](https://github.com/therealmcsparrow/magic-card/blob/main/documentation/themes/files.md) in the Magic Card docs.
 
@@ -38,7 +47,7 @@ Files written by an earlier release have no fingerprint, so they are refused the
 
 ## Deleting a theme
 
-**Delete** in the details panel removes the theme from Magic Card Utils. When the theme is also in the themes folder and the option is on, a checkbox asks whether to remove that file too; it is off each time you delete. A theme that is only a file Magic Card wrote is deleted as a file, and only while the option is on. Home Assistant stops applying a theme once its file is gone.
+**Delete**, in the More actions menu or the details pane, asks first in the details pane: "Delete *name*? This action cannot be undone." Confirming removes the theme from Magic Card Utils. When the theme is also in the themes folder and the option is on, a checkbox asks whether to remove that file too; it is off each time you delete. A theme that is only a file Magic Card wrote is deleted as a file, and only while the option is on. Home Assistant stops applying a theme once its file is gone.
 
 ## Importing a theme file
 

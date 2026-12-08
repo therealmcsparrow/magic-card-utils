@@ -7,6 +7,11 @@
       "name": "The value that replaces name in the text."
     }
   },
+  "mcu-panel.panel.actions": {
+    "text": "Actions",
+    "note": "Hidden column heading, read by screen readers, above the buttons in the Forum shot table.",
+    "max": 15
+  },
   "mcu-panel.panel.also-remove-file": {
     "text": "Also remove {file} from the themes folder",
     "note": "Checkbox in the delete question of a theme. {file} is the path of the theme file, like /config/themes/ocean.yaml.",
@@ -20,10 +25,20 @@
     "note": "Type shown under the name of the selected animation in the details pane.",
     "max": 15
   },
+  "mcu-panel.panel.animation-presets": {
+    "text": "Animation presets",
+    "note": "Library filter chip that shows only the saved animation presets.",
+    "max": 24
+  },
   "mcu-panel.panel.animations": {
     "text": "Animations",
     "note": "Label of the Animations tab in the panel tab bar.",
     "max": 20
+  },
+  "mcu-panel.panel.animations-for-your-cards": {
+    "text": "Animations for your cards.",
+    "note": "One-line description on the Animations card of the Home view.",
+    "max": 40
   },
   "mcu-panel.panel.available": {
     "text": "Available",
@@ -56,15 +71,6 @@
     "max": 50,
     "vars": {
       "n": "The count the text is about."
-    }
-  },
-  "mcu-panel.panel.cannot-delete-name-linked-cards": {
-    "text": "Cannot delete {name}: {n, plural, one {# linked card} other {# linked cards}}",
-    "note": "Screen reader label of the greyed-out delete button on a template row. {name} is the template name, {n} how many cards use it.",
-    "max": 60,
-    "vars": {
-      "n": "The count the text is about.",
-      "name": "The value that replaces name in the text."
     }
   },
   "mcu-panel.panel.cannot-delete-still-linked-to-cards": {
@@ -125,6 +131,11 @@
     "note": "Help text under the name field in the duplicate window, saying what the copy takes over.",
     "max": 150
   },
+  "mcu-panel.panel.copy": {
+    "text": "Copy",
+    "note": "Button in the YAML group of the template details that copies the YAML to the clipboard.",
+    "max": 10
+  },
   "mcu-panel.panel.corner-shape": {
     "text": "Corner shape",
     "note": "Detail line on a shape in the Shapes tab when the shape has no points of its own and is a corner shape.",
@@ -154,6 +165,23 @@
       "n": "The number of groups."
     }
   },
+  "mcu-panel.panel.count-items": {
+    "text": "{n, plural, one {# item} other {# items}}",
+    "note": "Count above the Library cards (icons, shapes, images and presets), updated as you search.",
+    "max": 30,
+    "vars": {
+      "n": "How many items are shown."
+    }
+  },
+  "mcu-panel.panel.count-n-of-total-items": {
+    "text": "{n} of {total, plural, one {# item} other {# items}}",
+    "note": "Count above the Library cards while a search hides some of them: how many are shown out of how many there are.",
+    "max": 40,
+    "vars": {
+      "n": "How many items are shown.",
+      "total": "How many items there are in all."
+    }
+  },
   "mcu-panel.panel.count-templates": {
     "text": "{n, plural, one {# template} other {# templates}}",
     "note": "Count above the template list, updated as you search.",
@@ -169,6 +197,11 @@
     "vars": {
       "n": "How many themes are shown."
     }
+  },
+  "mcu-panel.panel.create": {
+    "text": "Create",
+    "note": "Heading of the row of quick-create buttons on the Home view.",
+    "max": 20
   },
   "mcu-panel.panel.custom-card-lock": {
     "text": "This card holds another card inside it (a custom-card module). That card can load pictures from outside Home Assistant and nothing here can check it, so this card cannot be used for a forum shot.",
@@ -201,14 +234,6 @@
     "max": 120,
     "vars": {
       "file": "The path of the theme file."
-    }
-  },
-  "mcu-panel.panel.delete-name": {
-    "text": "Delete {name}",
-    "note": "Screen reader label of the delete button on a template row. {name} is the template name.",
-    "max": 25,
-    "vars": {
-      "name": "The value that replaces name in the text."
     }
   },
   "mcu-panel.panel.delete-name-this-action-cannot-be-undone": {
@@ -249,6 +274,14 @@
     "note": "Button that makes the picture and saves it to the user's device.",
     "max": 14
   },
+  "mcu-panel.panel.download-name": {
+    "text": "Download {name}",
+    "note": "Screen reader label of the Download button on a Forum shot row. {name} is the card name.",
+    "max": 40,
+    "vars": {
+      "name": "The value that replaces name in the text."
+    }
+  },
   "mcu-panel.panel.drawing-icons-and-shapes-here-needs": {
     "text": "Drawing icons and shapes here needs Magic Card {version} or newer. Update Magic Card.",
     "note": "Notice in the Icons and Shapes tabs when the installed Magic Card is too old. {version} is the lowest Magic Card version that can draw them.",
@@ -275,14 +308,6 @@
     "note": "Error in the duplicate window when the copy could not be made and the server gave no reason.",
     "max": 30
   },
-  "mcu-panel.panel.duplicate-name": {
-    "text": "Duplicate {name}",
-    "note": "Screen reader label of the duplicate button on a template row. {name} is the template name.",
-    "max": 30,
-    "vars": {
-      "name": "The value that replaces name in the text."
-    }
-  },
   "mcu-panel.panel.duplicate-template": {
     "text": "Duplicate template",
     "note": "Title of the window where you name and make a copy of a template.",
@@ -300,7 +325,7 @@
   },
   "mcu-panel.panel.edit-name": {
     "text": "Edit {name}",
-    "note": "Screen reader label of the edit button on a template row. {name} is the template name.",
+    "note": "Screen reader label of the Edit button on a template card. {name} is the template name.",
     "max": 20,
     "vars": {
       "name": "The value that replaces name in the text."
@@ -309,11 +334,6 @@
   "mcu-panel.panel.edit-template": {
     "text": "Edit Template",
     "note": "Screen reader name of the template window while it is in edit mode.",
-    "max": 25
-  },
-  "mcu-panel.panel.edit-template-2": {
-    "text": "Edit template",
-    "note": "Screen reader label of the button in the template preview that switches to editing.",
     "max": 25
   },
   "mcu-panel.panel.edit-the-card-using-the-editor-on-the": {
@@ -406,6 +426,11 @@
     "note": "Short introduction under the heading of the forum shot area.",
     "max": 90
   },
+  "mcu-panel.panel.home": {
+    "text": "Home",
+    "note": "Label of the Home tab in the panel tab bar: the start view with quick-create buttons and recent changes.",
+    "max": 10
+  },
   "mcu-panel.panel.icon": {
     "text": "Icon",
     "note": "Type line in the inspector for a saved icon.",
@@ -415,6 +440,11 @@
     "text": "Icons",
     "note": "Label of the Icons tab in the panel tab bar.",
     "max": 15
+  },
+  "mcu-panel.panel.icons-shapes-images-and-presets": {
+    "text": "Icons, shapes, images and presets.",
+    "note": "One-line description on the Library card of the Home view.",
+    "max": 50
   },
   "mcu-panel.panel.id": {
     "text": "ID",
@@ -473,6 +503,26 @@
     "note": "Label of the field that tells how an animation is built (keyframes, path or particles).",
     "max": 15
   },
+  "mcu-panel.panel.kind-keyframes": {
+    "text": "Keyframes",
+    "note": "Kind of an animation, shown on its card: it moves properties between key moments on a timeline.",
+    "max": 20
+  },
+  "mcu-panel.panel.kind-particles": {
+    "text": "Particles",
+    "note": "Kind of an animation, shown on its card: it scatters many small moving particles.",
+    "max": 20
+  },
+  "mcu-panel.panel.kind-path": {
+    "text": "Path",
+    "note": "Kind of an animation, shown on its card: it moves something along a drawn path.",
+    "max": 20
+  },
+  "mcu-panel.panel.kind-sequence": {
+    "text": "Sequence",
+    "note": "Kind of an animation, shown on its card: it plays other animations one after the other.",
+    "max": 20
+  },
   "mcu-panel.panel.larger-rows": {
     "text": "Larger rows",
     "note": "Accessible name of the button that makes the list rows larger.",
@@ -483,15 +533,40 @@
     "note": "Label of the Library tab in the panel tab bar.",
     "max": 15
   },
+  "mcu-panel.panel.library-content": {
+    "text": "Library content",
+    "note": "Accessible name of the row of filter chips at the top of the Library tab.",
+    "max": 30
+  },
   "mcu-panel.panel.light-and-dark": {
     "text": "Light and dark",
     "note": "Summary of a theme that has a light and a dark mode.",
     "max": 20
   },
+  "mcu-panel.panel.loading": {
+    "text": "Loading",
+    "note": "Accessible name of the loading placeholder on the Home view.",
+    "max": 20
+  },
+  "mcu-panel.panel.loading-animations": {
+    "text": "Loading animations",
+    "note": "Screen reader label of the placeholder cards shown while the animations load.",
+    "max": 30
+  },
+  "mcu-panel.panel.loading-templates": {
+    "text": "Loading templates",
+    "note": "Screen reader label of the placeholder cards shown while the templates load.",
+    "max": 25
+  },
   "mcu-panel.panel.loading-the-forum-shot": {
     "text": "Loading the forum shot",
     "note": "Spoken label of the progress indicator while the Forum shot tab loads.",
     "max": 35
+  },
+  "mcu-panel.panel.loading-themes": {
+    "text": "Loading themes",
+    "note": "Screen reader label of the placeholder cards shown while the themes load.",
+    "max": 30
   },
   "mcu-panel.panel.local-only": {
     "text": "The picture is made in your browser. Nothing leaves Home Assistant, and Magic Card does not keep a copy.",
@@ -581,6 +656,14 @@
     "note": "Switch in the details panel that shows only the fields you changed.",
     "max": 25
   },
+  "mcu-panel.panel.more-actions-for-name": {
+    "text": "More actions for {name}",
+    "note": "Screen reader label and tooltip of the \"...\" button on a template card that opens its menu. {name} is the template name.",
+    "max": 40,
+    "vars": {
+      "name": "The template name."
+    }
+  },
   "mcu-panel.panel.n-linked-cards": {
     "text": "{n, plural, one {# linked card} other {# linked cards}}",
     "note": "Part of the second line of a template row: how many cards use the template.",
@@ -633,8 +716,23 @@
     }
   },
   "mcu-panel.panel.new-animation": {
-    "text": "Open animation studio",
-    "note": "Button above the animation list: opens the animation studio at its list, where animations are made, imported and edited.",
+    "text": "New animation",
+    "note": "Primary button above the animation list: opens the animation studio on a new animation, where animations are made, imported and edited.",
+    "max": 24
+  },
+  "mcu-panel.panel.new-icon": {
+    "text": "New icon",
+    "note": "Quick-create button on the Home view: opens the icon editor on an empty icon.",
+    "max": 24
+  },
+  "mcu-panel.panel.new-image": {
+    "text": "New image",
+    "note": "Quick-create button on the Home view: opens the image editor on an empty image.",
+    "max": 24
+  },
+  "mcu-panel.panel.new-shape": {
+    "text": "New shape",
+    "note": "Quick-create button on the Home view: opens the shape editor on an empty shape.",
     "max": 24
   },
   "mcu-panel.panel.new-template": {
@@ -648,8 +746,8 @@
     "max": 30
   },
   "mcu-panel.panel.new-theme": {
-    "text": "Open theme editor",
-    "note": "Button above the theme list: opens the theme editor at its list, where themes are made, imported and edited.",
+    "text": "New theme",
+    "note": "Primary button above the theme list: opens the theme editor on a new theme, where themes are made, imported and edited.",
     "max": 24
   },
   "mcu-panel.panel.no-animations-match-search": {
@@ -711,6 +809,11 @@
     "text": "No themes saved yet",
     "note": "Message in place of the theme list when there are no theme files.",
     "max": 40
+  },
+  "mcu-panel.panel.nothing-has-changed-yet-create-something-above": {
+    "text": "Nothing has changed yet. Create something above and it shows up here.",
+    "note": "Message on the Home view when no template, animation or theme has a change date yet, for example on a fresh install.",
+    "max": 100
   },
   "mcu-panel.panel.nothing-selected": {
     "text": "Nothing selected",
@@ -775,6 +878,11 @@
     "note": "Placeholder in the preview box of the Forum shot details pane until a picture has been made for the selected card.",
     "max": 60
   },
+  "mcu-panel.panel.pictures-of-your-cards-to-share": {
+    "text": "Pictures of your cards to share.",
+    "note": "One-line description on the Forum shot card of the Home view.",
+    "max": 45
+  },
   "mcu-panel.panel.points": {
     "text": "{n, plural, one {# point} other {# points}}",
     "note": "Detail line on a shape in the Shapes tab. {n} is how many points the shape has.",
@@ -798,6 +906,11 @@
     "note": "Text alternative of the preview image.",
     "max": 40
   },
+  "mcu-panel.panel.preview-unavailable": {
+    "text": "Preview unavailable",
+    "note": "Shown in the picture area of a template card when its live preview cannot be shown.",
+    "max": 30
+  },
   "mcu-panel.panel.privacy-check": {
     "text": "Check the picture before you post it. A card can show names, places, camera images and the state of your devices, and everyone who sees your post can see them too.",
     "note": "Privacy warning shown before the Download button.",
@@ -807,6 +920,21 @@
     "text": "Read only",
     "note": "Tag on a theme row that cannot be edited here.",
     "max": 15
+  },
+  "mcu-panel.panel.recent-label": {
+    "text": "{name}, {kind}, {when}",
+    "note": "Accessible name of a button in the Recently changed list on the Home view: the item name, its kind (template, animation or theme) and when it changed, separated so a screen reader reads them as three parts.",
+    "max": 60,
+    "vars": {
+      "kind": "What it is: Template, Animation or Theme.",
+      "name": "The name of the template, animation or theme.",
+      "when": "When it was last changed, as a relative time such as 2 hours ago."
+    }
+  },
+  "mcu-panel.panel.recently-changed": {
+    "text": "Recently changed",
+    "note": "Heading of the Home list that shows the templates, animations and themes changed last.",
+    "max": 30
   },
   "mcu-panel.panel.remote-asset-lock": {
     "text": "This card loads an image, a web address or another file from outside Home Assistant that cannot be checked. It cannot be used for a forum shot, because making the picture would contact an unchecked server.",
@@ -827,6 +955,11 @@
     "text": "Resize details",
     "note": "Accessible name of the draggable divider between the list and the details panel.",
     "max": 35
+  },
+  "mcu-panel.panel.reusable-card-setups": {
+    "text": "Reusable card setups.",
+    "note": "One-line description on the Templates card of the Home view.",
+    "max": 40
   },
   "mcu-panel.panel.row-size": {
     "text": "Row size",
@@ -863,6 +996,11 @@
     "note": "Label of the search box above the card list on the Forum shot tab. It filters by card, dashboard or view name.",
     "max": 30
   },
+  "mcu-panel.panel.search-library": {
+    "text": "Search library",
+    "note": "Placeholder and accessible name of the search field above the Library cards.",
+    "max": 30
+  },
   "mcu-panel.panel.search-templates": {
     "text": "Search templates",
     "note": "Label of the search field above the templates table. It filters rows by name, description or card type.",
@@ -873,6 +1011,11 @@
     "note": "Label of the search box above the theme list on the Themes tab.",
     "max": 30
   },
+  "mcu-panel.panel.sections": {
+    "text": "Sections",
+    "note": "Heading of the Home cards that jump to the other tabs.",
+    "max": 20
+  },
   "mcu-panel.panel.select-name": {
     "text": "Select {name}",
     "note": "Screen reader label of the checkbox on a template row. {name} is the template name.",
@@ -880,6 +1023,11 @@
     "vars": {
       "name": "The template name."
     }
+  },
+  "mcu-panel.panel.selected": {
+    "text": "Selected",
+    "note": "Hidden text read by a screen reader after the name of a selected card or table row, so that the selection is announced and not only drawn.",
+    "max": 20
   },
   "mcu-panel.panel.shape": {
     "text": "Shape",
@@ -911,10 +1059,20 @@
     "note": "Heading of the left-hand pane of the template editor, above the name, description and card type.",
     "max": 15
   },
-  "mcu-panel.panel.template-preview": {
-    "text": "Template Preview",
-    "note": "Screen reader name of the template window while it only shows the card.",
+  "mcu-panel.panel.template-deleted": {
+    "text": "Template deleted",
+    "note": "Brief message shown after a template was deleted.",
+    "max": 25
+  },
+  "mcu-panel.panel.template-duplicated": {
+    "text": "Template duplicated",
+    "note": "Brief message shown after a template was duplicated.",
     "max": 30
+  },
+  "mcu-panel.panel.template-saved": {
+    "text": "Template saved",
+    "note": "Brief message shown after a template was saved.",
+    "max": 25
   },
   "mcu-panel.panel.templates": {
     "text": "Templates",
@@ -1020,10 +1178,30 @@
     "note": "Error above the theme list when the list of theme files cannot be read.",
     "max": 60
   },
+  "mcu-panel.panel.the-yaml-could-not-be-copied": {
+    "text": "The YAML could not be copied.",
+    "note": "Error shown above the template list when copying the YAML to the clipboard failed.",
+    "max": 45
+  },
   "mcu-panel.panel.theme": {
     "text": "Theme",
     "note": "Type shown under the name of the selected theme and heading of its details group.",
     "max": 15
+  },
+  "mcu-panel.panel.theme-deleted": {
+    "text": "Theme deleted",
+    "note": "Brief message shown after a theme was deleted.",
+    "max": 25
+  },
+  "mcu-panel.panel.theme-exported": {
+    "text": "Theme exported",
+    "note": "Brief message shown after a theme was exported to a file.",
+    "max": 25
+  },
+  "mcu-panel.panel.theme-files-for-your-dashboards": {
+    "text": "Theme files for your dashboards.",
+    "note": "One-line description on the Themes card of the Home view.",
+    "max": 45
   },
   "mcu-panel.panel.theme-files-off": {
     "text": "Themes are saved in Magic Card Utils. Home Assistant applies a theme only once it is in the themes folder, and saving there is off. An administrator can turn on Allow themes to be saved in the themes folder in Settings > Devices & services > Magic Card Utils > Configure.",
@@ -1054,6 +1232,16 @@
     "text": "Themes folder copy is older",
     "note": "Status of a theme changed since it was last saved to /config/themes.",
     "max": 40
+  },
+  "mcu-panel.panel.theme-not-loaded": {
+    "text": "Not loaded in Home Assistant",
+    "note": "Shown on a theme card instead of its colours when Home Assistant has not loaded that theme yet.",
+    "max": 40
+  },
+  "mcu-panel.panel.theme-presets": {
+    "text": "Theme presets",
+    "note": "Library filter chip that shows only the saved theme presets.",
+    "max": 24
   },
   "mcu-panel.panel.themes": {
     "text": "Themes",
@@ -1114,5 +1302,20 @@
       "h": "The view box height.",
       "w": "The view box width."
     }
+  },
+  "mcu-panel.panel.view-yaml": {
+    "text": "View YAML",
+    "note": "Menu item on a template card that shows the template as YAML in the details pane.",
+    "max": 15
+  },
+  "mcu-panel.panel.yaml": {
+    "text": "YAML",
+    "note": "Title of the group in the template details that holds the template as YAML text.",
+    "max": 10
+  },
+  "mcu-panel.panel.yaml-copied": {
+    "text": "YAML copied to the clipboard",
+    "note": "Brief message shown after the template YAML was copied.",
+    "max": 40
   }
 }

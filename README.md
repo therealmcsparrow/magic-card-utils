@@ -20,8 +20,8 @@ Magic Card Utils is the Home Assistant integration behind [Magic Card](https://g
 - **Linked card tracking:** the integration counts which cards use each template and won't delete a template that's still in use.
 - **Templates panel:** browse, preview, edit, duplicate and delete templates, or open one straight into the full-screen Magic Card studio.
 - **Animation library:** keep the custom animations from the Magic Card animation studio in one place, for every card and every user.
-- **Icon and shape library:** draw icons and shapes without a card, in the Library, Icons and Shapes tabs. Saved icons appear in Home Assistant's icon picker after a reload, and Magic Card draws them in full colour. Home Assistant's own cards show them as one-colour silhouettes.
-- **Image library:** draw images in Magic Card's image editor, keep them in the Images tab and show them in image modules and background layers. Saved images are included in Home Assistant backups, and every user can see them. See [Images](documentation/panel/images.md) and the [Images section](#images) below.
+- **Icon and shape library:** draw icons and shapes without a card, on the Icons and Shapes chips of the Library tab. Saved icons appear in Home Assistant's icon picker after a reload, and Magic Card draws them in full colour. Home Assistant's own cards show them as one-colour silhouettes.
+- **Image library:** draw images in Magic Card's image editor, keep them on the Images chip of the Library tab and show them in image modules and background layers. Saved images are included in Home Assistant backups, and every user can see them. See [Images](documentation/panel/images.md) and the [Images section](#images) below.
 - **Forum shot:** turn one of your Magic Cards into a picture to post in a forum, in light, dark or both. The forum shot comes with Magic Card Utils, so it does not depend on the Magic Card version. The picture is made in your browser. For a card with web fonts, your browser asks the font sites shown on the tab for them. See [Forum shot](documentation/panel/forum-shot.md).
 - **Look gallery:** an optional switch that lets the Magic Card editor browse looks that other people shared. Off by default. Turn it on under Settings → Devices & services → Magic Card Utils → Configure → **Look gallery**, confirm the two screens, then reload the page. Turning the gallery on does not change Load Google Fonts; Utils suggests turning it on. See [Look gallery](documentation/look-gallery.md).
 - **Google Fonts:** an optional switch that gives every Magic Card font picker the full Google Fonts catalogue. Off by default. Turn it on under Settings → Devices & services → Magic Card Utils → Configure → **Load Google Fonts**, then reload the page. See [Google Fonts](documentation/google-fonts/README.md).
@@ -38,11 +38,12 @@ Magic Card Utils is the Home Assistant integration behind [Magic Card](https://g
 - The integration icon and logo show in Home Assistant from **2026.3**. They also show in the Marketplace list on Home Assistant 2026.11 and newer. Older versions and the older HACS list show a placeholder.
 - [Magic Card](https://github.com/therealmcsparrow/magic-card), installed through the Marketplace or HACS (or added as a dashboard resource of type JavaScript module). The panel uses the installed Magic Card; Magic Card Utils doesn't ship its own copy.
 - Magic Card **2026.10.01** or newer for the Animations tab.
-- Magic Card **2026.10.11-beta.1** or newer for the Library, Icons and Shapes tabs and for icons in Home Assistant's icon picker.
+- Magic Card **2026.10.11-beta.1** or newer for the Library tab and for icons in Home Assistant's icon picker.
 - Magic Card **2026.10.11-beta.2** or newer for template cards that non-admin users can see.
-- Magic Card **2026.11.04** or newer for the Images tab and for library images on cards.
+- Magic Card **2026.11.04** or newer for the Images chip and for library images on cards.
+- Magic Card **2026.12.02** or newer for the Library as cards under the panel toolbar. Older versions show the Library as a list.
 
-Magic Card 2026.11.04 meets all of these. The Themes tab and the Forum shot tab need no particular Magic Card version, because their files are part of Magic Card Utils.
+Magic Card 2026.12.02 meets all of these. The Themes tab and the Forum shot tab need no particular Magic Card version, because their files are part of Magic Card Utils.
 
 ## Check a genuine release
 
@@ -86,15 +87,16 @@ The theme editor and the forum shot are in the same zip. They end up in `custom_
 2. Click **+ Add Integration** and search for **Magic Card Utils**.
 3. Choose whether to show the side panel, then click **Submit**.
 
-The **Magic Card Templates** panel then appears in the sidebar of admin users. It has seven tabs:
+The **Magic Card Templates** panel then appears in the sidebar of admin users. It has six tabs. Every tab (apart from Home and the Library) has one toolbar: search on the left, a count, then Import and Export all, then the New button. Items are cards. Click a card to see its details; double-click it or press Enter to open it. The main action is a button, and the rest are in the More actions menu. See [Panel layout](documentation/panel/layout.md).
 
-- **Templates:** every template with its card type, linked cards and last update, and buttons to open it in the studio, edit it (YAML with a live preview, then the Magic Card editor), duplicate it or delete it. Above the list you can search, export, add and import templates.
-- **Library:** your saved icons, shapes, animations and theme presets, with New icon, New shape, Edit, Rename, Delete, Export and Import.
-- **Animations:** the Magic Card animation studio, with the shared animation library.
+- **Home:** buttons to start a new template, animation, theme, icon, shape or image, your last changes, and a card for each section.
+- **Templates:** every template with its card type, linked cards and last update, and buttons to edit it (the Magic Card editor) or open it in the studio. Duplicate, Export and Delete are in the More actions menu, and the details pane shows the YAML with a Copy button and a live preview. Above the cards you can search, export, add and import templates.
+- **Animations:** your animations as cards, with a button to open each in the Magic Card animation studio and the shared animation library.
 - **Themes:** the theme editor, which comes with Magic Card Utils. It lists the themes saved in Magic Card Utils and the theme files in `/config/themes`, and creates, edits, saves and deletes themes. Saving to the themes folder is off until an administrator turns on **Allow themes to be saved in the themes folder** under Configure, which shows a disclaimer first. The editor changes or deletes only files it wrote itself; other files are read only and can be copied under a new name. Saving to the themes folder also needs the include lines in `configuration.yaml`, which the tab shows when they are missing. The [Magic Card theme documentation](https://github.com/therealmcsparrow/magic-card/blob/main/documentation/themes/README.md) covers the editor itself.
-- **Icons:** your saved icons, with New icon, Edit, Rename, Delete and Export.
-- **Shapes:** your saved shapes, each with a thumbnail and its point count, and with New shape, Edit, Rename, Delete and Export.
-- **Images:** your library images, with New image, Duplicate, Rename, Delete and Export all images. Every user can see them; only admins change them.
+- **Library:** five chips: Icons, Shapes, Images, Animation presets and Theme presets. It opens on Icons. Each chip lets you create, edit, rename, delete, export and import its items, with the controls of Magic Card's library view.
+- **Forum shot:** your Magic Cards in a table, with a Download button on every row. See [Forum shot](documentation/panel/forum-shot.md).
+
+Library images (the Images chip) can be seen by every user; only admins change them.
 
 Only admin users can create, change, rename, delete or import library items.
 
@@ -109,10 +111,10 @@ Library images are drawings you make in Magic Card's image editor and save to th
 - An image can carry an animation made in Magic Card's image animator. It is saved in the image itself, so every card that shows the image plays it.
 - Uploaded or pasted SVG stays untrusted. Any animation inside it is removed on import, apart from the path morphs that the image editor writes itself.
 - Every user who can log in to Home Assistant can see and use the images. Only administrators can create, change, rename, delete or import them.
-- The Images tab lists the images. Each row has Duplicate, Rename and Delete, and Export all images saves every image to a file on your device.
-- The Images tab needs Magic Card **2026.11.04** or newer. Images over 256 KiB and animated images need the Magic Card release that matches this version. An older card still works, but it shows the large images as missing and the animated ones without motion.
+- The Images chip of the Library tab lists the images. Each image has Duplicate, Rename and Delete, and Export all images saves every image to a file on your device.
+- The Images chip needs Magic Card **2026.11.04** or newer. Images over 256 KiB and animated images need the Magic Card release that matches this version. An older card still works, but it shows the large images as missing and the animated ones without motion.
 
-A drawing can show the layout of your home, so check what goes into it. For what is stored, who can read it and what an export file holds, see the [Magic Card privacy page for images](https://github.com/therealmcsparrow/magic-card/blob/main/documentation/images/privacy.md). The [Images tab page](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/panel/images.md) covers the tab in detail.
+A drawing can show the layout of your home, so check what goes into it. For what is stored, who can read it and what an export file holds, see the [Magic Card privacy page for images](https://github.com/therealmcsparrow/magic-card/blob/main/documentation/images/privacy.md). The [Images page](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/panel/images.md) covers the chip in detail.
 
 ## Card suggestions
 
@@ -133,9 +135,9 @@ The [documentation](https://github.com/therealmcsparrow/magic-card-utils/tree/ma
 | Topic | Covers |
 | --- | --- |
 | [Getting started](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/getting-started/README.md) | Requirements, installing, setting up, updating and removing |
-| [Panel](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/panel/README.md) | All seven tabs |
-| [Forum shot](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/panel/forum-shot.md) | The card table, locked cards, fonts, the three looks, the privacy warning and what the area sends |
-| [Library](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/panel/library.md) | Icons, shapes, animations and theme presets, the Icons and Shapes tabs, import and export, and the icon picker |
+| [Panel](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/panel/README.md) | All six tabs, the toolbar, cards and details pane |
+| [Forum shot](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/panel/forum-shot.md) | The card table, Download on every row, locked cards, fonts, the three looks, the privacy warning and what the area sends |
+| [Library](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/panel/library.md) | The five chips (Icons, Shapes, Images, Animation presets and Theme presets), import and export, and the icon picker |
 | [Languages](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/panel/languages.md) | English (UK), English (US) and Dutch, and what follows your profile language |
 | [Google Fonts](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/google-fonts/README.md) | The Load Google Fonts switch, the font pickers, theme fonts, image text and privacy |
 | [Look gallery](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/look-gallery.md) | The Look gallery switch, its two confirmation screens, turning it off and privacy |

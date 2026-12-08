@@ -1,5 +1,5 @@
 // Drafting layout of the Magic Card Utils panel: pure helpers (breakpoints, density, keyboard, Modified only,
-// dark mode, font faces), the inspector and density pill templates, and the panel styles. Plain JS, no build step.
+// font faces), the inspector and density pill templates, and the panel styles. Plain JS, no build step.
 import { html, css } from "./lit-core.min.js";
 import { mcUiKit } from "./mc-ui-kit.js";
 import { FONT_FACES, loadPanelFonts } from "./mc-panel-fonts.js";
@@ -81,10 +81,6 @@ export function filterModified(fields, on) {
   return fields.filter((f) => f.kind === "field" && f.default !== undefined && f.value !== f.default);
 }
 
-export function modeFor(hass) {
-  return hass && hass.themes && hass.themes.darkMode ? "dark" : "light";
-}
-
 export function sheetKey(key, state) {
   return key === "Escape" && state.open && state.sheet ? "close" : null;
 }
@@ -118,14 +114,12 @@ export function renderDensityPill(s, pct, onStep, inert = false) {
 }
 
 /**
- * The body grid: ruler, main area (inert while the sheet is open), and, when there is an inspector, the grip and the
+ * The body grid: main area (inert while the sheet is open), and, when there is an inspector, the grip and the
  * inspector. `parts` holds main, inspector, grip and pill templates.
  */
 export function renderBody(ctx, parts) {
-  return html`<div class="bp-grid ${parts.inspector ? "has-inspector" : ""}" style=${parts.inspector ? `--iw:${ctx.width}px` : nothing}>
-    <div class="ruler-y" aria-hidden="true"></div>
+  return html`<div class="bp-grid ${parts.inspector ? "has-inspector" : ""}" style=${parts.inspector ? `--iw:${ctx.width}px` : nothing} ?inert=${!!ctx.dialogOpen}>
     <div class="main ${parts.pill ? "has-pill" : ""}" style=${`--z:${ctx.z}`} ?inert=${ctx.sheetOpen}>
-      <div class="ruler-x" aria-hidden="true"></div>
       ${parts.main}
     </div>
     ${parts.inspector ? html`${ctx.sheet ? nothing : parts.grip}${parts.inspector}` : nothing}
@@ -173,7 +167,7 @@ function renderGroup(s, ctx, group, fields) {
     <button type="button" class="grp-head" aria-expanded=${open ? "true" : "false"} aria-controls=${bodyId} @click=${() => ctx.onToggleGroup(group.id)}>
       <span class="chev" aria-hidden="true">${glyph("chevron", 18)}</span>
       <h3>${group.title}</h3>
-      <span class="grp-sum" title=${group.summary || ""}>
+      <span class="grp-sum ${group.mono ? "mono" : ""}" title=${group.summary || ""}>
         ${group.swatch ? html`<i class="swatch" style=${`background:${group.swatch}`}></i>` : nothing}${group.summary || ""}
       </span>
     </button>
@@ -186,7 +180,8 @@ function renderGroup(s, ctx, group, fields) {
 
 /**
  * The inspector for the current selection. `model` is null for no selection, else
- * `{ name, type, groups: [{ id, title, summary, swatch?, body?, fields? }], footer? }`; `ctx` carries the open
+ * `{ name, type, typeMono?, groups: [{ id, title, summary, mono?, swatch?, body?, fields? }], footer? }`; `mono` and `typeMono`
+ * mark an id, card type, path or YAML (shown in the code font); every other text stays in the normal font; `ctx` carries the open
  * groups, the Modified only switch, whether it shows as a sheet, and the callbacks.
  * Modified only filters the fields here, so fields that drop out are not in the DOM at all.
  */
@@ -199,7 +194,7 @@ export function renderInspector(s, ctx, model) {
       ${ctx.sheet ? html`<button type="button" class="btn btn-secondary ins-back" @click=${ctx.onClose}>${glyph("back", 18)}${s.back}</button>` : nothing}
       <div class="ins-title">
         <h2>${model ? model.name : s.nothing}</h2>
-        <span>${model ? model.type : s.pick}</span>
+        <span class=${model && model.typeMono ? "mono" : ""}>${model ? model.type : s.pick}</span>
       </div>
     </div>
     ${model
@@ -239,6 +234,37 @@ export function fitListElement(el) {
   if (!root.adoptedStyleSheets.includes(fitSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, fitSheet];
 }
 
+/**
+ * Whether an <mc-library-view> class speaks the card layout (Magic Card transfer contract 2.1.0): it has the methods a host
+ * toolbar drives it with. An older Magic Card (2.0.0) has none of them and keeps its own toolbar and rows.
+ */
+export function libraryViewHasCards(ctor) {
+  const proto = ctor && ctor.prototype;
+  if (!proto) return false;
+  return ["create", "importFile", "exportAll", "exportSelected"].every((m) => typeof proto[m] === "function");
+}
+
+/**
+ * What the panel's Library toolbar shows for the last `mc-library-state` detail (null before the first one).
+ * `count` is the number of items shown, `total` is set only when a search hides some; the buttons follow `can`.
+ */
+export function libraryToolbarModel(state) {
+  const ok = !!state && state.status === "ok";
+  const can = (state && state.can) || {};
+  const count = ok ? Number(state.count) || 0 : null;
+  const total = ok ? Number(state.total) || 0 : null;
+  const selected = ok ? Number(state.selectedCount) || 0 : 0;
+  return {
+    count,
+    filtered: ok && count !== total ? total : null,
+    showCreate: !!can.create,
+    importDisabled: !can.importFile,
+    exportSelected: selected > 0,
+    selected,
+    exportDisabled: selected > 0 ? !can.exportSelected : !can.exportAll,
+  };
+}
+
 export const draftingStyles = [
   mcUiKit,
   css`
@@ -248,49 +274,55 @@ export const draftingStyles = [
       height: 100vh;
       height: 100dvh;
       overflow: hidden;
-      font-family: "MCU Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-      --bp-mono: "MCU JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
-      --bp-bg: #f8f5f1;
-      --bp-sheet: #fcfaf6;
-      --bp-surf: #fefdfb;
-      --bp-surf2: #f3f0ea;
-      --bp-hair: #eae7e2;
-      --bp-hair2: #e1ded7;
-      --bp-line: #d7d4cd;
-      --bp-edge: #7b8187;
-      --bp-ink: #21272e;
-      --bp-mute: #555c63;
-      --bp-acc: #43668a;
-      --bp-acc-ink: #fdfcf9;
-      --bp-acc-soft: #dceaf8;
-      --bp-warn: #9a4729;
+      font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, Roboto, system-ui, sans-serif));
+      --bp-mono: var(--code-font-family, "MCU JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace);
+      --bp-bg: var(--primary-background-color, #fafafa);
+      --bp-sheet: var(--card-background-color, var(--ha-card-background, #fff));
+      --bp-surf: var(--card-background-color, var(--ha-card-background, #fff));
+      --bp-surf2: var(--secondary-background-color, #f1f1f1);
+      --bp-hair: var(--divider-color, #e0e0e0);
+      --bp-hair2: var(--divider-color, #e0e0e0);
+      --bp-line: var(--divider-color, #e0e0e0);
+      --bp-edge: var(--secondary-text-color, #727272);
+      --bp-ink: var(--primary-text-color, #212121);
+      --bp-mute: var(--secondary-text-color, #727272);
+      --bp-acc: var(--primary-color, #03a9f4);
+      --bp-acc-ink: var(--text-primary-color, #fff);
+      --bp-acc-text: var(--primary-color, #03a9f4);
+      --bp-acc-soft: rgba(3, 169, 244, 0.12);
+      --bp-warn: var(--error-color, #db4437);
+      /* Text, borders and rings that carry meaning need 3:1 (4.5:1 for text). The raw theme colours do not always reach it,
+         so these start from the text colour (always readable) and only a browser with color-mix() mixes the accent in. */
+      --bp-focus: var(--bp-ink);
+      --bp-sel: var(--bp-ink);
+      --bp-warn-ink: var(--bp-ink);
+      --bp-r-card: var(--ha-card-border-radius, 12px);
+      --bp-r-ctl: 8px;
+      --bp-s1: 4px;
+      --bp-s2: 8px;
+      --bp-s3: 12px;
+      --bp-s4: 16px;
+      --bp-s5: 24px;
       background: var(--bp-bg);
       color: var(--bp-ink);
-      color-scheme: light;
     }
-    :host([data-bp-mode="dark"]) {
-      --bp-bg: #161b20;
-      --bp-sheet: #1a1f24;
-      --bp-surf: #21272d;
-      --bp-surf2: #2b3138;
-      --bp-hair: #20252a;
-      --bp-hair2: #272c32;
-      --bp-line: #3a4148;
-      --bp-edge: #747b83;
-      --bp-ink: #e4e8ed;
-      --bp-mute: #a4acb4;
-      --bp-acc: #91aecd;
-      --bp-acc-ink: #0f171f;
-      --bp-acc-soft: #273442;
-      --bp-warn: #e59e77;
-      color-scheme: dark;
+    @supports (color: color-mix(in srgb, red, blue)) {
+      :host {
+        --bp-acc-soft: color-mix(in srgb, var(--bp-acc) 12%, transparent);
+        --bp-acc-text: color-mix(in srgb, var(--bp-acc) 65%, var(--bp-ink));
+        --bp-focus: color-mix(in srgb, var(--bp-acc) 55%, var(--bp-ink));
+        --bp-sel: color-mix(in srgb, var(--bp-acc) 55%, var(--bp-ink));
+        --bp-warn-ink: color-mix(in srgb, var(--bp-warn) 65%, var(--bp-ink));
+      }
     }
     .header {
       display: flex;
       flex: none;
       align-items: center;
-      height: 48px;
-      padding: 0 12px;
+      min-width: 0;
+      min-height: 48px;
+      padding-left: var(--bp-s2);
+      padding-right: var(--bp-s2);
       background: var(--bp-sheet);
       color: var(--bp-ink);
       border-bottom: 1px solid var(--bp-line);
@@ -299,20 +331,9 @@ export const draftingStyles = [
       z-index: 4;
     }
     .header ha-menu-button {
+      flex: none;
       --mdc-icon-button-size: 40px;
       color: inherit;
-    }
-    .title {
-      margin-block: 0;
-      margin-inline-start: 8px;
-      font-size: 1.125rem;
-      font-weight: 500;
-      line-height: 1;
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
     .content {
       display: flex;
@@ -326,34 +347,13 @@ export const draftingStyles = [
     .content > * {
       flex: none;
     }
-    .content > .rows,
-    .content > .tiles {
-      flex: 1 1 auto;
-      min-height: 160px;
-      overflow-y: auto;
-      padding-bottom: var(--mcu-list-pad, 0);
-    }
-    .content > .rows,
-    .content > .tiles {
-      align-content: start;
-      grid-auto-rows: max-content;
-    }
-    .content > .rows > .rows-head {
-      position: sticky;
-      top: 0;
-      z-index: 1;
-      background: var(--bp-bg);
-    }
     .tabs {
-      flex: none;
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
       gap: 2px;
-      padding: 0 10px;
-      background: var(--bp-sheet);
-      border-bottom: 1px solid var(--bp-line);
-      position: sticky;
-      top: 48px;
-      z-index: 3;
+      padding-left: var(--bp-s1);
+      padding-right: var(--bp-s1);
       overflow-x: auto;
       scrollbar-width: none;
     }
@@ -391,50 +391,53 @@ export const draftingStyles = [
     }
     .tab[aria-selected="true"] {
       color: var(--bp-ink);
+      font-weight: 700;
     }
     .tab[aria-selected="true"]::after {
       content: "";
       position: absolute;
-      inset-inline: 10px;
+      left: 10px;
+      right: 10px;
       bottom: 0;
-      height: 2px;
+      height: 3px;
       border-radius: 2px;
-      background: var(--bp-acc);
+      background: var(--bp-sel);
     }
-    .tab:focus-visible,
-    .dbtn:focus-visible,
-    .grip:focus-visible,
-    .grp-head:focus-visible,
+    .tab:focus-visible {
+      outline: 2px solid var(--bp-focus);
+      outline-offset: -3px;
+      border-radius: 6px;
+    }
+    .dbtn:focus-visible {
+      outline: 2px solid var(--bp-focus);
+      outline-offset: -3px;
+      border-radius: 6px;
+    }
+    .grip:focus-visible {
+      outline: 2px solid var(--bp-focus);
+      outline-offset: -3px;
+      border-radius: 6px;
+    }
+    .grp-head:focus-visible {
+      outline: 2px solid var(--bp-focus);
+      outline-offset: -3px;
+      border-radius: 6px;
+    }
     .reset:focus-visible {
-      outline: 2px solid var(--bp-acc);
+      outline: 2px solid var(--bp-focus);
       outline-offset: -3px;
       border-radius: 6px;
     }
     .bp-grid {
       display: grid;
-      grid-template-columns: 18px minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
       position: relative;
       flex: 1 1 auto;
       min-height: 0;
       grid-template-rows: minmax(0, 1fr);
     }
     .bp-grid.has-inspector {
-      grid-template-columns: 18px minmax(0, 1fr) 7px var(--iw, 360px);
-    }
-    .ruler-y {
-      border-inline-end: 1px solid var(--bp-hair2);
-      background: repeating-linear-gradient(to bottom, var(--bp-hair2) 0 1px, transparent 1px 40px);
-      background-size: 8px 100%;
-      background-repeat: repeat-y;
-      background-position: right top;
-    }
-    .ruler-x {
-      height: 18px;
-      border-bottom: 1px solid var(--bp-hair2);
-      background: repeating-linear-gradient(to right, var(--bp-hair2) 0 1px, transparent 1px 40px);
-      background-size: 100% 8px;
-      background-repeat: repeat-x;
-      background-position: left bottom;
+      grid-template-columns: minmax(0, 1fr) 7px var(--iw, 360px);
     }
     .main {
       display: flex;
@@ -442,9 +445,6 @@ export const draftingStyles = [
       min-width: 0;
       min-height: 0;
       overflow: hidden;
-    }
-    .main > .ruler-x {
-      flex: none;
     }
     .main > [role="tabpanel"] {
       display: flex;
@@ -455,130 +455,10 @@ export const draftingStyles = [
     .main.has-pill {
       --mcu-list-pad: 90px;
     }
-    .main.has-pill .rows .row {
-      padding-block: calc(2px * var(--z, 1));
-    }
-    .tiles {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(calc(150px * var(--z, 1)), 1fr));
-      gap: 12px;
-    }
-    .tile {
-      display: grid;
-      gap: 4px;
-      min-width: 0;
-      padding: 12px;
-      border: 1px solid var(--bp-hair2);
-      border-radius: 12px;
-      background: var(--bp-sheet);
-      color: var(--bp-ink);
-      font: inherit;
-      text-align: start;
-      cursor: pointer;
-    }
-    .tile:hover {
-      border-color: var(--bp-line);
-    }
-    .tile[aria-current="true"] {
-      border-color: var(--bp-acc);
-      box-shadow: 0 0 0 1px var(--bp-acc);
-    }
-    .tile b {
-      font-family: var(--bp-mono);
-      font-size: 0.78rem;
-      font-weight: 500;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .tile small {
-      color: var(--bp-mute);
-      font-size: 0.75rem;
-    }
     .content .empty {
       padding: 24px 8px;
       border: 0;
       color: var(--bp-mute);
-    }
-    .main .row {
-      border-bottom: 1px solid var(--bp-hair2);
-    }
-    .main .row:hover {
-      background: var(--bp-surf2);
-    }
-    .row .name {
-      color: var(--bp-ink);
-    }
-    .row .name[aria-current="true"] {
-      font-weight: 600;
-    }
-    .row .name small {
-      color: var(--bp-mute);
-    }
-    .rows-head,
-    .rows [role="row"].row {
-      display: grid;
-      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(76px, auto);
-      align-items: center;
-      gap: 10px;
-    }
-    .rows-head {
-      padding: 0 8px;
-      border-bottom: 1px solid var(--bp-line);
-      color: var(--bp-mute);
-      font-family: var(--bp-mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    .sort-col {
-      min-width: 0;
-    }
-    .sort {
-      max-width: 100%;
-      min-height: 32px;
-      padding: 0 4px;
-      border: 0;
-      border-radius: 4px;
-      background: none;
-      color: inherit;
-      font: inherit;
-      letter-spacing: inherit;
-      text-transform: inherit;
-      text-align: start;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      cursor: pointer;
-    }
-    .sort:hover,
-    .sort-col[aria-sort="ascending"] .sort,
-    .sort-col[aria-sort="descending"] .sort {
-      color: var(--bp-ink);
-    }
-    .sort:focus-visible {
-      outline: 2px solid var(--bp-acc);
-      outline-offset: 1px;
-    }
-    .rows [role="row"].row {
-      padding: calc(6px * var(--z, 1)) 8px;
-      border-radius: 4px;
-      font-size: 0.8125rem;
-    }
-    .rows [role="cell"] {
-      min-width: 0;
-      overflow: hidden;
-      color: var(--bp-mute);
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .rows [role="cell"] .name {
-      display: block;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-weight: 500;
     }
     .badge {
       display: inline-block;
@@ -586,25 +466,24 @@ export const draftingStyles = [
       border: 1px solid var(--bp-line);
       border-radius: 10px;
       color: var(--bp-mute);
-      font-family: var(--bp-mono);
-      font-size: 0.6875rem;
+      font-size: 0.75rem;
       line-height: 1.4;
     }
     .badge.ok {
-      border-color: var(--bp-acc);
-      color: var(--bp-acc);
+      border-color: var(--bp-sel);
+      color: var(--bp-acc-text);
     }
     .badge.locked {
-      border-color: var(--bp-warn);
-      color: var(--bp-warn);
+      border-color: var(--bp-warn-ink);
+      color: var(--bp-warn-ink);
     }
     .warn {
       margin: 0;
       padding: 8px 10px;
-      border: 1px solid var(--bp-warn);
+      border: 1px solid var(--bp-warn-ink);
       border-inline-start-width: 3px;
       border-radius: 4px;
-      color: var(--bp-warn);
+      color: var(--bp-warn-ink);
       font-size: 0.8125rem;
       line-height: 1.4;
     }
@@ -622,6 +501,9 @@ export const draftingStyles = [
       border-radius: 4px;
       background: var(--bp-surf2);
       overflow: hidden;
+    }
+    .forum-preview .fld-help {
+      color: var(--bp-ink);
     }
     .forum-preview img {
       display: block;
@@ -653,6 +535,15 @@ export const draftingStyles = [
       margin: 0;
       accent-color: var(--bp-acc);
     }
+    :host([data-layout="docked"]) .bp-grid.has-inspector .density {
+      right: calc(var(--iw, 360px) + 7px + 16px);
+    }
+    @supports (inset-inline-end: 0) {
+      :host([data-layout="docked"]) .bp-grid.has-inspector .density {
+        right: auto;
+        inset-inline-end: calc(var(--iw, 360px) + 7px + 16px);
+      }
+    }
     .grip {
       cursor: col-resize;
       background: linear-gradient(var(--bp-line), var(--bp-line)) center / 1px 100% no-repeat;
@@ -671,6 +562,7 @@ export const draftingStyles = [
       overflow: hidden;
     }
     .ins-head {
+      flex: none;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -690,11 +582,15 @@ export const draftingStyles = [
       white-space: nowrap;
     }
     .ins-title span {
-      font-family: var(--bp-mono);
       font-size: 0.75rem;
       color: var(--bp-mute);
     }
+    .ins-title span.mono,
+    .grp-sum.mono {
+      font-family: var(--bp-mono);
+    }
     .ins-filter {
+      flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -751,7 +647,6 @@ export const draftingStyles = [
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-family: var(--bp-mono);
       font-size: 0.75rem;
       color: var(--bp-mute);
       overflow: hidden;
@@ -795,7 +690,7 @@ export const draftingStyles = [
       padding: 0 4px;
       background: none;
       border: 0;
-      color: var(--bp-acc);
+      color: var(--bp-acc-text);
       font: inherit;
       font-size: 0.75rem;
       cursor: pointer;
@@ -808,17 +703,33 @@ export const draftingStyles = [
       clip-path: inset(50%);
       white-space: nowrap;
     }
+    /* The details footer on every tab: the primary first, the rest after it. When the row runs out of room the buttons
+       wrap and each row shares its width evenly, so a lone Delete never hangs at the end of a second row. */
     .if {
+      flex: none;
       display: flex;
       flex-wrap: wrap;
-      justify-content: flex-end;
       gap: 8px;
       padding: 12px 14px;
       border-top: 1px solid var(--bp-hair2);
     }
+    .if > button {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    .if > p,
+    .if > label {
+      flex: 1 1 100%;
+      margin: 0;
+    }
+    /* Delete in the footer: outlined, quiet and still readable as the dangerous one. The kit's secondary button gives the shape. */
+    .if > .mc-danger {
+      border-color: var(--bp-warn-ink);
+      color: var(--bp-warn-ink);
+    }
     .density {
-      position: fixed;
-      inset-inline-end: 16px;
+      position: absolute;
+      right: 16px;
       bottom: 16px;
       display: inline-flex;
       align-items: center;
@@ -830,10 +741,15 @@ export const draftingStyles = [
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
       z-index: 2;
     }
+    @supports (inset-inline-end: 0) {
+      .density {
+        right: auto;
+        inset-inline-end: 16px;
+      }
+    }
     .density output {
       min-width: 46px;
       text-align: center;
-      font-family: var(--bp-mono);
       font-size: 0.75rem;
     }
     .dbtn {
@@ -870,10 +786,11 @@ export const draftingStyles = [
     .forum-host[hidden] {
       display: none;
     }
-    .library-host,
     .icons-host,
     .images-host,
-    .shapes-host {
+    .shapes-host,
+    .anim-presets-host,
+    .theme-presets-host {
       display: flex;
       flex: 1 1 auto;
       flex-direction: column;
@@ -881,11 +798,22 @@ export const draftingStyles = [
       padding: 16px;
       overflow-y: auto;
     }
-    .library-host[hidden],
     .icons-host[hidden],
     .images-host[hidden],
-    .shapes-host[hidden] {
+    .shapes-host[hidden],
+    .anim-presets-host[hidden],
+    .theme-presets-host[hidden] {
       display: none;
+    }
+    .lib-toolbar {
+      padding: var(--bp-s3) var(--bp-s4) 0;
+    }
+    .icons-host.cards,
+    .images-host.cards,
+    .shapes-host.cards,
+    .anim-presets-host.cards,
+    .theme-presets-host.cards {
+      padding-top: var(--bp-s3);
     }
     .images-hint {
       margin: 0;
@@ -929,9 +857,12 @@ export const draftingStyles = [
     }
     .overlay {
       position: fixed;
-      inset: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       background: var(--mc-scrim);
-      z-index: 10;
+      z-index: 30;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -976,12 +907,6 @@ export const draftingStyles = [
       border-bottom: 1px solid var(--mc-divider);
       background: var(--mc-surface-2);
     }
-    .preview-wrap {
-      flex: 1;
-      overflow: auto;
-      padding: 16px;
-      background: var(--mc-ground);
-    }
     .preview-host {
       display: block;
       max-width: 100%;
@@ -1004,10 +929,6 @@ export const draftingStyles = [
     .item-pic small {
       font-family: var(--mc-mono);
       color: var(--mc-text-2);
-    }
-    .row.current {
-      box-shadow: inset 3px 0 0 var(--mc-accent);
-      background: var(--mc-accent-tint);
     }
     .preview-note {
       margin-bottom: 12px;
@@ -1090,50 +1011,27 @@ export const draftingStyles = [
       margin-right: auto;
       min-width: 0;
     }
-    .yaml-body {
-      margin: 0;
-      padding: 16px;
-      background: var(--code-editor-background-color, #1e1e1e);
-      color: var(--primary-text-color);
-      font-family: var(--mc-mono);
-      font-size: 0.75rem;
-      line-height: 1.5;
-      overflow: auto;
-      flex: 1;
-      min-height: 0;
-      white-space: pre;
-    }
     :host([data-layout="sheet"]) .bp-grid.has-inspector {
-      grid-template-columns: 18px minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
     }
     :host([data-layout="sheet"]) .grip {
       display: none;
     }
     :host([data-layout="sheet"]) .inspector.is-sheet {
       position: fixed;
-      inset: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       z-index: 12;
       border-inline-start: 0;
-    }
-    :host([data-layout="sheet"]) .ruler-y {
-      width: 16px;
     }
     :host([data-narrow="true"]) .bp-grid,
     :host([data-narrow="true"]) .bp-grid.has-inspector {
       grid-template-columns: minmax(0, 1fr);
     }
-    :host([data-narrow="true"]) .ruler-x,
-    :host([data-narrow="true"]) .ruler-y {
-      display: none;
-    }
     :host([data-narrow="true"]) .content {
       padding: 16px;
-    }
-    :host([data-narrow="true"]) .tiles {
-      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    }
-    :host([data-narrow="true"]) .main .row {
-      min-height: 56px;
     }
     @media (pointer: coarse) {
       .tab {
@@ -1152,6 +1050,48 @@ export const draftingStyles = [
       .tab,
       .chev {
         transition: none;
+      }
+    }
+    /* Windows high contrast: colours are replaced by the system's, so state is drawn with system colours and borders. */
+    @media (forced-colors: active) {
+      .tab[aria-selected="true"]::after {
+        background: Highlight;
+      }
+      .tab:focus-visible {
+        outline: 3px solid Highlight;
+      }
+      .dbtn:focus-visible {
+        outline: 3px solid Highlight;
+      }
+      .grip:focus-visible {
+        outline: 3px solid Highlight;
+      }
+      .grp-head:focus-visible {
+        outline: 3px solid Highlight;
+      }
+      .reset:focus-visible {
+        outline: 3px solid Highlight;
+      }
+      .badge,
+      .warn,
+      .density,
+      .if,
+      .dialog,
+      .inspector.is-sheet {
+        border-color: CanvasText;
+      }
+      .badge.ok {
+        border-color: Highlight;
+      }
+      .if > .mc-danger {
+        border-color: CanvasText;
+        color: ButtonText;
+      }
+      .if > button:disabled,
+      .dbtn:disabled {
+        color: GrayText;
+        border-color: GrayText;
+        opacity: 1;
       }
     }
   `,

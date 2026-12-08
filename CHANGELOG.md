@@ -4,7 +4,33 @@ All notable changes to Magic Card Utils are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions use calendar versioning (`YYYY.MM.NN`).
 
-## [Unreleased]
+## [2026.12.02] - 2026-12-08
+
+The redesigned side panel, with everything in 2026.12.2-beta.1 below. It needs Magic Card 2026.12.01 or newer; the Library shows cards with Magic Card 2026.12.02 or newer.
+
+### Changed
+- **Library cards.** With Magic Card 2026.12.02 or newer, the Library chips show your icons, shapes, images and presets as cards, under the same toolbar as the other tabs (search, count, Import, Export all and the New button). Older Magic Card versions keep the old list and the view's own toolbar. See [Library](documentation/panel/library.md).
+
+## [2026.12.2-beta.1] - 2026-12-08
+
+Pre-release with the redesigned side panel. It needs Magic Card 2026.12.01 or newer, the same as 2026.12.01.
+
+### Added
+- **Home tab.** The panel can open on a new Home tab with a Create row (New template, New animation, New theme and, for admins, New icon, New shape and New image), Recently changed (up to 8 templates, themes and animations) and a card for each section. See [Home](documentation/panel/home.md).
+- **Panel links.** `?tab=` and `?chip=` open a tab and a Library chip. The panel opens on `?animation=`, then `?theme=`, then `?tab=`, then the tab you used last, then Home. See [Where the panel opens](documentation/panel/README.md#where-the-panel-opens).
+- **Dialogs keep focus.** The Edit, Duplicate and Delete dialogs on Templates are real dialogs: focus moves in, Tab stays inside, Escape closes them, the rest of the panel is switched off, and focus returns to where you were, or to the template's card or the tab when that button is gone.
+- **Download on every Forum shot row.** A row, a double-click or Enter makes the picture without picking the card first.
+
+### Changed
+- **Panel redesign.** The panel has six tabs: Home, Templates, Animations, Themes, Library and Forum shot. The Icons, Shapes and Images tabs are now chips of the Library, next to Animation presets and Theme presets. The Library opens on Icons. Old `tab=library`, `tab=icons`, `tab=shapes` and `tab=images` links open the Library on the matching chip. See [Panel](documentation/panel/README.md) and [Library](documentation/panel/library.md).
+- **One toolbar, cards and a details pane.** Templates, Animations, Themes and Forum shot share one toolbar: search, a count, secondary buttons, then the New button. Items are cards. Click selects a card and shows its details; double-click or Enter opens it. The main action is a button and the rest are in a More actions menu, with the same actions in the details pane. See [Panel layout](documentation/panel/layout.md).
+- **Templates.** The ruled list is now cards with a live preview. The YAML view dialog is gone: the YAML is a group in the details pane, with a Copy button, and **View YAML** in the More actions menu opens it. **Edit** now opens the edit view directly. See [Templates](documentation/panel/templates.md).
+- **Themes and Animations.** Theme cards show colour swatches, or "Not loaded in Home Assistant" when Home Assistant has not loaded the theme. Animation cards show the kind and no live preview. See [Themes](documentation/panel/themes.md) and [Animations](documentation/panel/animations.md).
+- **Size pill on three tabs.** The pill with Smaller rows and Larger rows is on Templates, Animations and Themes, in the same place, and hides while the studio or the theme editor is open.
+- **One footer pattern.** The details pane buttons are filled for the main action, outlined for the rest, and an outlined warning button for Delete. A blocked Delete gives its reason to screen readers.
+- **Home shows load errors.** When the animation or theme list fails to load, Home says so and offers Try again.
+- **Look.** The panel uses your Home Assistant theme colours and font. A monospaced font is used only for ids, card types, paths and YAML. The header and tabs share one row, grey placeholder cards show while a tab loads, and a short message confirms a save, delete or export.
+- An invalid `?animation=` link no longer opens Templates. The panel opens where it would without the link.
 
 ## [2026.12.01] - 2026-12-04
 
@@ -443,7 +469,8 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.01...HEAD
+[2026.12.02]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.02
+[2026.12.2-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.2-beta.1
 [2026.12.01]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.01
 [2026.11.10-beta.2]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.10-beta.2
 [2026.11.10-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.10-beta.1

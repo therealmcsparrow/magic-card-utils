@@ -18,12 +18,12 @@ Find the message you see, or the symptom, below.
 | Message | Cause | Fix |
 | --- | --- | --- |
 | Magic Card isn't installed. Install it from the Marketplace or HACS and add it as a dashboard resource. | No dashboard resource ends in `/magic-card.js` | Install Magic Card through the Marketplace or HACS, or add its resource under **Settings → Dashboards → ⋮ → Resources** as a JavaScript module. Then reload the panel. |
-| Install Magic Card to draw icons and shapes here. | The Library, Icons or Shapes tab can't find Magic Card | Install Magic Card as above, then reload the panel. |
+| Install Magic Card to draw icons and shapes here. | The Library tab can't find Magic Card | Install Magic Card as above, then reload the panel. |
 | Drawing icons and shapes here needs Magic Card 2026.10.11-beta.1 or newer. Update Magic Card. | The installed Magic Card is older than 2026.10.11-beta.1. A Magic Card that doesn't report its version also counts as older. | Update Magic Card. For a pre-release, see [The pre-release isn't listed](#the-pre-release-isnt-listed). Reload the browser tab. See [Version check](../compatibility/README.md#which-magic-card-version-you-need). |
-| Install Magic Card to draw images here. | The Images tab can't find Magic Card | Install Magic Card as above, then reload the panel. |
+| Install Magic Card to draw images here. | The Images chip can't find Magic Card | Install Magic Card as above, then reload the panel. |
 | Drawing images here needs Magic Card 2026.11.04 or newer. Update Magic Card. | The installed Magic Card is older than 2026.11.04, or doesn't report its version | Update Magic Card, then reload the browser tab. For a pre-release, see [The pre-release isn't listed](#the-pre-release-isnt-listed). See [Version check](../compatibility/README.md#which-version-the-editors-need). |
 | Picture not available | An image module or background layer names an image that isn't in the library | Check the id after `mcu-image:` in your YAML, or choose another image. |
-| The library is full. | The Images tab lists 200 images, the most the library holds | Delete an image you don't need, then try again. Export it first if you want to keep a copy. |
+| The library is full. | The Images chip lists 200 images, the most the library holds | Delete an image you don't need, then try again. Export it first if you want to keep a copy. |
 | The library is full (200 images). Delete one to add another. | You saved a new image in the image editor while the library holds 200 | Delete an image you don't need, then save again. |
 | The editor files could not be loaded from Magic Card. Reload the page and try again. | Magic Card is installed, but its editor files didn't load | Reload the page. If it stays, open the browser console (F12) and check for a failed file, then update Magic Card. |
 | Magic Card could not be loaded from *url*. | The resource exists but the file failed to load | Open the URL in your browser to check it exists. For a manual install, check the file is at that path. The browser console (F12) has the exact error. |
@@ -63,7 +63,7 @@ In HACS, pre-releases are hidden until you turn on **Show beta versions** in the
 
 ## A new icon is missing from the icon picker
 
-Home Assistant loads the icon list once for each page load. Reload the page after you save an icon. Check that the icon is in the Library tab first, and that Magic Card is 2026.10.11-beta.1 or newer.
+Home Assistant loads the icon list once for each page load. Reload the page after you save an icon. Check that the icon is on the Icons chip of the Library tab first, and that Magic Card is 2026.10.11-beta.1 or newer.
 
 ## An icon is one colour in a Home Assistant card
 
