@@ -13,7 +13,7 @@ Change it in your Home Assistant profile (your name at the bottom of the sidebar
 
 ## What is translated
 
-- Every label, button, message and dialog in the panel, including the template table, the Library tab and its import and export window, and the Icons and Shapes tabs.
+- Every label, button, message and dialog in the panel, including the template cards, the Home tab, the Library tab with its chips and its import and export window.
 - The setup screen of the integration (title, description and the **Show side panel** option). Home Assistant reads `translations/en.json`, `en-GB.json` and `nl.json` in the integration folder for this.
 - The theme editor and the forum shot come with Magic Card Utils. The other editors and the animation tools come from Magic Card. The theme tools follow your language as soon as Utils is installed. The Magic Card tools follow it only once your Magic Card version includes them, so update Magic Card if one still shows English.
 

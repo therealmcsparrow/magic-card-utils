@@ -14,11 +14,12 @@ The picture is made in your browser, and Magic Card does not keep a copy. Your c
 
 ## Make a picture
 
-1.  Open the Forum shot tab in the panel. The tab reads your dashboards and lists every Magic Card it finds in a table with the columns Dashboard, View, Card and Status. Expected: one row per card.
-2.  Click a header to sort the table by that column. Click it again to reverse the order. Click a row to pick that card. Until you do, the Download button above the table stays unavailable and the area says "Pick a card to continue."
-3.  Under Colours, choose Light and dark, Light only or Dark only. Light and dark puts both versions side by side in one picture.
-4.  Optional: tick the box for the Quiet, Living and Glow looks of animated icons. The picture then has one row per look, with light on the left and dark on the right.
-5.  Read the warning above the button, then choose Download. Expected: "Making the picture…", then a preview and the message "The picture was saved to your downloads."
+1.  Open the Forum shot tab in the panel. The tab reads your dashboards and lists every Magic Card it finds in a table with the columns Card, Dashboard, View and Status. Expected: one row per card. The toolbar has a search field, **Search cards**, and a count. It has no other buttons.
+2.  Click a header to sort the table by that column. Click it again to reverse the order. Click a row to pick that card and show it in the details pane.
+3.  To make the picture straight away, click **Download** on the row, double-click the row or press Enter on it. A Locked card has its Download button greyed out. To change the settings first, pick the row and use the details pane.
+4.  In the details pane, under Colours, choose Light and dark, Light only or Dark only. Light and dark puts both versions side by side in one picture.
+5.  Optional: tick the box for the Quiet, Living and Glow looks of animated icons. The picture then has one row per look, with light on the left and dark on the right.
+6.  Read the warning in the Preview group, then choose Download. Expected: "Making the picture…", then a preview and the message "The picture was saved to your downloads."
 
 The file is a PNG called `magic-card-forum-shot` followed by the date and time. It holds one picture with every frame side by side, because a browser blocks several automatic downloads at once. No text is added to the picture, and the file name does not contain a card, dashboard or entity name.
 
@@ -41,7 +42,7 @@ Google fonts and font addresses in a card are allowed. A usable card that uses t
 
 A Google font that a card names in its font settings is fetched, and listed under "Fonts from", only while the **Load Google Fonts** switch is on. With the switch off, the picture uses the fallback font. See [Google Fonts](../google-fonts/README.md).
 
-If a font cannot be loaded, Download stops with "A font could not be loaded, so no picture was made. Check your connection and try again." No picture is saved when a font fails, so you never get a picture with the wrong font.
+When a download fails, the message shows in the details pane and also in a red alert above the list, so you see it without opening the pane. If a font cannot be loaded, Download stops with "A font could not be loaded, so no picture was made. Check your connection and try again." No picture is saved when a font fails, so you never get a picture with the wrong font.
 
 An image that comes from an entity, such as a picture attribute that points to another server, is not fetched. The card draws its placeholder in its place, and a note under the preview says: "A picture from outside Home Assistant was replaced by a placeholder, so no other server was contacted. Your card may look different on your dashboard."
 

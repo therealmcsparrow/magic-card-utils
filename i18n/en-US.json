@@ -3,6 +3,10 @@
     "text": "A template named ‘{name}’ already exists.",
     "hash": "bd93b912"
   },
+  "mcu-panel.panel.actions": {
+    "text": "Actions",
+    "hash": "ff8059dc"
+  },
   "mcu-panel.panel.also-remove-file": {
     "text": "Also remove {file} from the themes folder",
     "hash": "775ab119"
@@ -11,9 +15,17 @@
     "text": "Animation",
     "hash": "1dd10f24"
   },
+  "mcu-panel.panel.animation-presets": {
+    "text": "Animation presets",
+    "hash": "54874703"
+  },
   "mcu-panel.panel.animations": {
     "text": "Animations",
     "hash": "7f7c3306"
+  },
+  "mcu-panel.panel.animations-for-your-cards": {
+    "text": "Animations for your cards.",
+    "hash": "2fbdc8e0"
   },
   "mcu-panel.panel.available": {
     "text": "Available",
@@ -38,10 +50,6 @@
   "mcu-panel.panel.cannot-delete-linked-cards": {
     "text": "Cannot delete — {n, plural, one {# linked card} other {# linked cards}}",
     "hash": "259c2b7a"
-  },
-  "mcu-panel.panel.cannot-delete-name-linked-cards": {
-    "text": "Cannot delete {name}: {n, plural, one {# linked card} other {# linked cards}}",
-    "hash": "b411ae21"
   },
   "mcu-panel.panel.cannot-delete-still-linked-to-cards": {
     "text": "{n, plural, one {Cannot delete — still linked to # card.} other {Cannot delete — still linked to # cards.}}",
@@ -87,6 +95,10 @@
     "text": "Copies the config, description, and card type. Created and updated timestamps reset to now.",
     "hash": "79e6d149"
   },
+  "mcu-panel.panel.copy": {
+    "text": "Copy",
+    "hash": "e21f935f"
+  },
   "mcu-panel.panel.corner-shape": {
     "text": "Corner shape",
     "hash": "7833e955"
@@ -111,6 +123,10 @@
     "text": "{n, plural, one {# theme} other {# themes}}",
     "hash": "ded85d0d"
   },
+  "mcu-panel.panel.create": {
+    "text": "Create",
+    "hash": "4759498a"
+  },
   "mcu-panel.panel.custom-card-lock": {
     "text": "This card holds another card inside it (a custom-card module). That card can load pictures from outside Home Assistant and nothing here can check it, so this card cannot be used for a forum shot.",
     "hash": "78df6dc2"
@@ -134,10 +150,6 @@
   "mcu-panel.panel.delete-file-question": {
     "text": "Delete {file}? Home Assistant no longer applies this theme. This action cannot be undone.",
     "hash": "f33f0168"
-  },
-  "mcu-panel.panel.delete-name": {
-    "text": "Delete {name}",
-    "hash": "3cf8146e"
   },
   "mcu-panel.panel.delete-name-this-action-cannot-be-undone": {
     "text": "Delete {name}? This action cannot be undone.",
@@ -167,6 +179,10 @@
     "text": "Download",
     "hash": "d6eafe82"
   },
+  "mcu-panel.panel.download-name": {
+    "text": "Download {name}",
+    "hash": "c807156b"
+  },
   "mcu-panel.panel.drawing-icons-and-shapes-here-needs": {
     "text": "Drawing icons and shapes here needs Magic Card {version} or newer. Update Magic Card.",
     "hash": "c4aa6503"
@@ -182,10 +198,6 @@
   "mcu-panel.panel.duplicate-failed": {
     "text": "Duplicate failed",
     "hash": "9e3b1adc"
-  },
-  "mcu-panel.panel.duplicate-name": {
-    "text": "Duplicate {name}",
-    "hash": "fe06d16b"
   },
   "mcu-panel.panel.duplicate-template": {
     "text": "Duplicate template",
@@ -206,10 +218,6 @@
   "mcu-panel.panel.edit-template": {
     "text": "Edit Template",
     "hash": "b42b895a"
-  },
-  "mcu-panel.panel.edit-template-2": {
-    "text": "Edit template",
-    "hash": "708c9a5c"
   },
   "mcu-panel.panel.edit-the-card-using-the-editor-on-the": {
     "text": "Edit the card using the editor on the right. Its changes are captured live.",
@@ -275,6 +283,10 @@
     "text": "Pick one of your Magic Cards and save it as a picture to post in a forum.",
     "hash": "87c3964a"
   },
+  "mcu-panel.panel.home": {
+    "text": "Home",
+    "hash": "3a786953"
+  },
   "mcu-panel.panel.icon": {
     "text": "Icon",
     "hash": "a35abcd6"
@@ -282,6 +294,10 @@
   "mcu-panel.panel.icons": {
     "text": "Icons",
     "hash": "eae96e02"
+  },
+  "mcu-panel.panel.icons-shapes-images-and-presets": {
+    "text": "Icons, shapes, images and presets.",
+    "hash": "bdc19d80"
   },
   "mcu-panel.panel.id": {
     "text": "ID",
@@ -323,6 +339,22 @@
     "text": "Kind",
     "hash": "f5387f9b"
   },
+  "mcu-panel.panel.kind-keyframes": {
+    "text": "Keyframes",
+    "hash": "170414a6"
+  },
+  "mcu-panel.panel.kind-particles": {
+    "text": "Particles",
+    "hash": "e73735cf"
+  },
+  "mcu-panel.panel.kind-path": {
+    "text": "Path",
+    "hash": "62fa5a5b"
+  },
+  "mcu-panel.panel.kind-sequence": {
+    "text": "Sequence",
+    "hash": "0740f4ba"
+  },
   "mcu-panel.panel.larger-rows": {
     "text": "Larger rows",
     "hash": "5174d318"
@@ -331,13 +363,33 @@
     "text": "Library",
     "hash": "dc20b3d5"
   },
+  "mcu-panel.panel.library-content": {
+    "text": "Library content",
+    "hash": "4f6ae31e"
+  },
   "mcu-panel.panel.light-and-dark": {
     "text": "Light and dark",
     "hash": "59644334"
   },
+  "mcu-panel.panel.loading": {
+    "text": "Loading",
+    "hash": "dc380888"
+  },
+  "mcu-panel.panel.loading-animations": {
+    "text": "Loading animations",
+    "hash": "ff350cd8"
+  },
+  "mcu-panel.panel.loading-templates": {
+    "text": "Loading templates",
+    "hash": "c5c2c487"
+  },
   "mcu-panel.panel.loading-the-forum-shot": {
     "text": "Loading the forum shot",
     "hash": "a2cc7b19"
+  },
+  "mcu-panel.panel.loading-themes": {
+    "text": "Loading themes",
+    "hash": "68dba03b"
   },
   "mcu-panel.panel.local-only": {
     "text": "The picture is made in your browser. Nothing leaves Home Assistant, and Magic Card does not keep a copy.",
@@ -403,6 +455,10 @@
     "text": "Modified only",
     "hash": "d5f0ab19"
   },
+  "mcu-panel.panel.more-actions-for-name": {
+    "text": "More actions for {name}",
+    "hash": "fa2c04db"
+  },
   "mcu-panel.panel.n-linked-cards": {
     "text": "{n, plural, one {# linked card} other {# linked cards}}",
     "hash": "72f415cb"
@@ -432,8 +488,20 @@
     "hash": "6a434cf4"
   },
   "mcu-panel.panel.new-animation": {
-    "text": "Open animation studio",
-    "hash": "cb5ba04a"
+    "text": "New animation",
+    "hash": "cd620440"
+  },
+  "mcu-panel.panel.new-icon": {
+    "text": "New icon",
+    "hash": "01e1cc9d"
+  },
+  "mcu-panel.panel.new-image": {
+    "text": "New image",
+    "hash": "1699c319"
+  },
+  "mcu-panel.panel.new-shape": {
+    "text": "New shape",
+    "hash": "02601748"
   },
   "mcu-panel.panel.new-template": {
     "text": "New template",
@@ -444,8 +512,8 @@
     "hash": "0a05447d"
   },
   "mcu-panel.panel.new-theme": {
-    "text": "Open theme editor",
-    "hash": "38c4b2f1"
+    "text": "New theme",
+    "hash": "56ce19dd"
   },
   "mcu-panel.panel.no-animations-match-search": {
     "text": "No animations match your search.",
@@ -495,6 +563,10 @@
     "text": "No themes saved yet",
     "hash": "fb75ab71"
   },
+  "mcu-panel.panel.nothing-has-changed-yet-create-something-above": {
+    "text": "Nothing has changed yet. Create something above and it shows up here.",
+    "hash": "4e11123a"
+  },
   "mcu-panel.panel.nothing-selected": {
     "text": "Nothing selected",
     "hash": "f8c10424"
@@ -543,6 +615,10 @@
     "text": "The picture shows here after you press Download.",
     "hash": "66f0ba32"
   },
+  "mcu-panel.panel.pictures-of-your-cards-to-share": {
+    "text": "Pictures of your cards to share.",
+    "hash": "06fdc218"
+  },
   "mcu-panel.panel.points": {
     "text": "{n, plural, one {# point} other {# points}}",
     "hash": "0dbf0152"
@@ -559,6 +635,10 @@
     "text": "Preview of the forum shot picture",
     "hash": "51beebfe"
   },
+  "mcu-panel.panel.preview-unavailable": {
+    "text": "Preview unavailable",
+    "hash": "b99fa6c0"
+  },
   "mcu-panel.panel.privacy-check": {
     "text": "Check the picture before you post it. A card can show names, places, camera images and the state of your devices, and everyone who sees your post can see them too.",
     "hash": "7be450e3"
@@ -566,6 +646,14 @@
   "mcu-panel.panel.read-only": {
     "text": "Read only",
     "hash": "8ac76735"
+  },
+  "mcu-panel.panel.recent-label": {
+    "text": "{name}, {kind}, {when}",
+    "hash": "7a7ba7ff"
+  },
+  "mcu-panel.panel.recently-changed": {
+    "text": "Recently changed",
+    "hash": "5c79d33c"
   },
   "mcu-panel.panel.remote-asset-lock": {
     "text": "This card loads an image, a web address or another file from outside Home Assistant that cannot be checked. It cannot be used for a forum shot, because making the picture would contact an unchecked server.",
@@ -582,6 +670,10 @@
   "mcu-panel.panel.resize-details": {
     "text": "Resize details",
     "hash": "53196438"
+  },
+  "mcu-panel.panel.reusable-card-setups": {
+    "text": "Reusable card setups.",
+    "hash": "e68d7129"
   },
   "mcu-panel.panel.row-size": {
     "text": "Row size",
@@ -619,9 +711,17 @@
     "text": "Search themes",
     "hash": "22da14c0"
   },
+  "mcu-panel.panel.sections": {
+    "text": "Sections",
+    "hash": "9bae918a"
+  },
   "mcu-panel.panel.select-name": {
     "text": "Select {name}",
     "hash": "cbe2f067"
+  },
+  "mcu-panel.panel.selected": {
+    "text": "Selected",
+    "hash": "57fd7a0c"
   },
   "mcu-panel.panel.shape": {
     "text": "Shape",
@@ -647,9 +747,17 @@
     "text": "Template",
     "hash": "0575f29d"
   },
-  "mcu-panel.panel.template-preview": {
-    "text": "Template Preview",
-    "hash": "3fb9185a"
+  "mcu-panel.panel.template-deleted": {
+    "text": "Template deleted",
+    "hash": "8fa9d4a8"
+  },
+  "mcu-panel.panel.template-duplicated": {
+    "text": "Template duplicated",
+    "hash": "58b4ef67"
+  },
+  "mcu-panel.panel.template-saved": {
+    "text": "Template saved",
+    "hash": "1b34f8ff"
   },
   "mcu-panel.panel.templates": {
     "text": "Templates",
@@ -727,9 +835,25 @@
     "text": "The theme list could not be loaded.",
     "hash": "16fecb1e"
   },
+  "mcu-panel.panel.the-yaml-could-not-be-copied": {
+    "text": "The YAML could not be copied.",
+    "hash": "0fe0607b"
+  },
   "mcu-panel.panel.theme": {
     "text": "Theme",
     "hash": "efb52e71"
+  },
+  "mcu-panel.panel.theme-deleted": {
+    "text": "Theme deleted",
+    "hash": "0701ae82"
+  },
+  "mcu-panel.panel.theme-exported": {
+    "text": "Theme exported",
+    "hash": "a01c0723"
+  },
+  "mcu-panel.panel.theme-files-for-your-dashboards": {
+    "text": "Theme files for your dashboards.",
+    "hash": "bff90bc6"
   },
   "mcu-panel.panel.theme-files-off": {
     "text": "Themes are saved in Magic Card Utils. Home Assistant applies a theme only once it is in the themes folder, and saving there is off. An administrator can turn on Allow themes to be saved in the themes folder in Settings > Devices & services > Magic Card Utils > Configure.",
@@ -754,6 +878,14 @@
   "mcu-panel.panel.theme-folder-outdated": {
     "text": "Themes folder copy is older",
     "hash": "75196545"
+  },
+  "mcu-panel.panel.theme-not-loaded": {
+    "text": "Not loaded in Home Assistant",
+    "hash": "9ce29ce2"
+  },
+  "mcu-panel.panel.theme-presets": {
+    "text": "Theme presets",
+    "hash": "d14702fe"
   },
   "mcu-panel.panel.themes": {
     "text": "Themes",
@@ -794,5 +926,17 @@
   "mcu-panel.panel.view-box-w-h": {
     "text": "View box {w} × {h}",
     "hash": "6bfc63a8"
+  },
+  "mcu-panel.panel.view-yaml": {
+    "text": "View YAML",
+    "hash": "aaaafeac"
+  },
+  "mcu-panel.panel.yaml": {
+    "text": "YAML",
+    "hash": "9b6e8abe"
+  },
+  "mcu-panel.panel.yaml-copied": {
+    "text": "YAML copied to the clipboard",
+    "hash": "394b3a0d"
   }
 }

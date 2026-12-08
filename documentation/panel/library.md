@@ -1,59 +1,58 @@
 # Library
 
-The Library keeps the things you make in Magic Card, so every card and every dashboard can use them: icons, shapes, animations and theme presets. It lives in your Home Assistant, not in a card's configuration.
+The Library keeps the things you make in Magic Card, so every card and every dashboard can use them: icons, shapes, images, animation presets and theme presets. It lives in your Home Assistant, not in a card's configuration.
 
+- [The chips](#the-chips)
 - [What the library holds](#what-the-library-holds)
-- [The Library tab](#the-library-tab)
-- [The Icons tab](#the-icons-tab)
-- [The Shapes tab](#the-shapes-tab)
+- [The Icons chip](#the-icons-chip)
+- [The Shapes chip](#the-shapes-chip)
 - [Using icons in Home Assistant](#using-icons-in-home-assistant)
+- [Theme presets](#theme-presets)
 - [Import and export](#import-and-export)
 - [Who can change the library](#who-can-change-the-library)
 
-The Library, Icons and Shapes tabs need Magic Card 2026.10.11-beta.1 or newer. See [Magic Card compatibility](../compatibility/README.md#which-magic-card-version-you-need).
+The Library tab needs Magic Card 2026.10.11-beta.1 or newer. The Images chip needs 2026.11.04. See [Magic Card compatibility](../compatibility/README.md#which-magic-card-version-you-need).
+
+## The chips
+
+A row of chips under the tabs picks what the Library shows: **Icons**, **Shapes**, **Images**, **Animation presets** and **Theme presets**. The Library opens on Icons. Click a chip, or move between chips with the arrow keys, Home and End.
+
+The panel used to have separate Icons, Shapes and Images tabs. They are now chips. Old links still work: `tab=icons`, `tab=shapes` and `tab=images` open the Library on that chip, and `tab=library` opens it on Icons. The chip is kept in the URL as `chip=`, for example `?tab=library&chip=shapes`.
+
+Under the chips, the panel shows Magic Card's own library view, narrowed to that chip. The view keeps its own search, buttons and rows, so the toolbar of the other tabs is not used here. Each chip has what it needs for its kind: New and Import, and on each item Edit, Rename, Delete and Export. Magic Card's editor fills the panel's content area; closing it returns you to the Library, with focus on the button you used.
+
+An empty chip shows a short message with its New button, for example "No shapes here yet."
 
 ## What the library holds
 
-| Kind | Made in | Used by |
+| Chip | Made in | Used by |
 | --- | --- | --- |
 | Icons | The SVG editor (New icon) | Any card's icon, and Home Assistant's icon picker |
 | Shapes | The shape editor (New shape) | Cards that draw a shape |
-| Animations | The animation studio (Animations tab) | Any card's animation |
+| Images | The image editor (New image). See [Images](images.md). | Image modules and background layers |
+| Animation presets | The animation studio (Animations tab) | Any card's animation |
 | Theme presets | The theme editor (Themes tab), which comes with Magic Card Utils | Your themes |
 
-## The Library tab
+## The Icons chip
 
-The Library tab lists all four kinds with a search box and a kind selector. Each row has:
+The Icons chip shows your saved icons. **New icon** opens an empty icon editor. Each icon has Edit, Rename, Delete and Export.
 
-- **Edit:** opens the item in its editor. Magic Card's editor fills the panel's content area; closing it returns you to the tab, with focus on the button you used.
-- **Rename:** changes the name in place.
-- **Delete:** removes the item after a confirmation.
-- **Export:** saves the item as a file. See [Import and export](#import-and-export).
+When you have no icons yet, the chip says "No icons here yet."
 
-At the top, **New icon** and **New shape** open an empty editor, and **Import** opens the Import window.
+## The Shapes chip
 
-An empty kind shows a short message and the New button above it, for example "No shapes here yet."
-
-## The Icons tab
-
-The Icons tab shows only your saved icons. It sits before the Shapes tab. Each row has the same buttons as in the Library tab: Edit, Rename, Delete and Export. At the top, **New icon** opens an empty icon editor. Icons also still appear in the Library tab.
-
-When you have no icons yet, the tab says "No icons here yet." with New icon above it. New shape is not on this tab; use the Shapes tab for that.
-
-## The Shapes tab
-
-The Shapes tab shows only your shapes, with the same buttons: New shape, Edit, Rename, Delete and Export. Shapes also still appear in the Library tab.
+The Shapes chip shows your shapes, with New shape, Edit, Rename, Delete and Export.
 
 Each row has a small outline thumbnail and its point count, such as "10 points", or "Corner shape" for a shape made of corners. The thumbnail is a hint of the outline, not the editor's exact output.
 
-A note at the top of the Shapes tab explains how cards use a shape:
+A note at the top of the chip explains how cards use a shape:
 
 -   Cards that picked the shape from the library follow your changes.
 -   A card that holds its own copy, such as a shape drawn in the card editor, keeps its points. To use this version there, pick the shape again under **My shapes** in the card editor.
 
-After you save a shape, the editor stays open over the page, and a status line starts with "Saved to the library." It shows on the Shapes tab and on the Library tab when you come back, and it clears when you change tab.
+After you save a shape, the note changes to "Saved to the library." with the same advice. It clears when you change tab.
 
-When you close an editor after saving, the lists in the Library, Icons and Shapes tabs refresh to show the change.
+When you close an editor after saving, the lists refresh to show the change.
 
 ## Using icons in Home Assistant
 
@@ -65,17 +64,17 @@ If a new icon doesn't appear, reload the page. See [Troubleshooting](../troubles
 
 ## Theme presets
 
-In the Themes tab, **Save as my preset** keeps the theme you are editing in the shared library in Home Assistant. Your presets are listed in the Library tab as theme presets, where you can rename, delete, export and import them.
+In the Themes tab, **Save as my preset** keeps the theme you are editing in the shared library in Home Assistant. Your presets are listed on the Theme presets chip, where you can rename, delete, export and import them.
 
 ## Import and export
 
 ### Exporting
 
-Export on a row saves that item as a file. Exported files hold your presets and, if you fill it in, the author name you typed. They name the Magic Card version that made them. They contain no date, no computer name and no Home Assistant address. Check the author field before you share a file.
+Export on an item saves it as a file. Exported files hold your presets and, if you fill it in, the author name you typed. They name the Magic Card version that made them. They contain no date, no computer name and no Home Assistant address. Check the author field before you share a file.
 
 ### Importing
 
-Click **Import** in the Library tab, then **Choose a file**. Magic Card checks the file before anything is saved:
+Click **Import** in the Library, then **Choose a file**. Magic Card checks the file before anything is saved:
 
 - A file larger than 1 MB is not read.
 - Files are read with a safe YAML reader. Merge keys (`<<`) are not allowed.

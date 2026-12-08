@@ -13,7 +13,6 @@ import {
   gripKey,
   layoutFor,
   loadPanelFonts,
-  modeFor,
   renderBody,
   renderDensityPill,
   renderGrip,
@@ -24,6 +23,31 @@ import {
   tabKeyTarget,
   tabWrapTarget,
 } from "./mc-panel-drafting.js";
+import {
+  ActionMenuController,
+  LazyPreviews,
+  blocksStyles,
+  firstFocusable,
+  notify,
+  renderCardGrid,
+  renderSkeletonGrid,
+  renderSkeletonRows,
+  renderToolbar,
+  themeSwatches,
+} from "./mc-panel-blocks.js";
+import {
+  DEFAULT_CHIP,
+  LIBRARY_CHIPS,
+  RECENTS_LIMIT,
+  chipKeyTarget,
+  homeStyles,
+  landingView,
+  mergeRecents,
+  queryForView,
+  relativeTime,
+  resolveTab,
+  viewFromQuery,
+} from "./mc-panel-home.js";
 import { setI18nLocale } from "./mc-i18n.js";
 import { t as tr, tx as trx, locale } from "./mc-i18n-panel.js";
 
@@ -191,19 +215,35 @@ function _compareCalVer(a, b) {
   return x.pre.length - y.pre.length;
 }
 const TABS = [
+  ["home", () => tr("mcu-panel.panel.home")],
   ["templates", () => tr("mcu-panel.panel.templates")],
-  ["library", () => tr("mcu-panel.panel.library")],
   ["animations", () => tr("mcu-panel.panel.animations")],
   ["themes", () => tr("mcu-panel.panel.themes")],
-  ["icons", () => tr("mcu-panel.panel.icons")],
-  ["shapes", () => tr("mcu-panel.panel.shapes")],
-  ["images", () => tr("mcu-panel.panel.images")],
+  ["library", () => tr("mcu-panel.panel.library")],
   ["forum-shot", () => tr("mcu-panel.panel.forum-shot")],
 ];
+// The Library chips (single-select filters of the Library tab). The old Icons, Shapes and Images tabs are chips now.
+const CHIP_LABELS = {
+  icons: () => tr("mcu-panel.panel.icons"),
+  shapes: () => tr("mcu-panel.panel.shapes"),
+  images: () => tr("mcu-panel.panel.images"),
+  "animation-presets": () => tr("mcu-panel.panel.animation-presets"),
+  "theme-presets": () => tr("mcu-panel.panel.theme-presets"),
+};
+// One hosted <mc-library-view> per chip. `p` prefixes the fields (`<p>El`, `<p>Status`, `<p>Message`); `kinds` narrows the view
+// to exactly one kind (a view with several kinds shows its own kind tab row, which would repeat the chips); `ensure` is what _ensureEditors loads; images take no preset backend.
+const LIB_SLOTS = {
+  icons: { p: "_icons", host: "icons-host", kinds: ["icon"], ensure: "library", presets: true, mount: "_mountIconsView", attach: "_attachIconsView" },
+  shapes: { p: "_shapes", host: "shapes-host", kinds: ["shape"], ensure: "library", presets: true, mount: "_mountShapesView", attach: "_attachShapesView" },
+  images: { p: "_images", host: "images-host", kinds: ["image"], ensure: "images", presets: false, mount: "_mountImagesView", attach: "_attachImagesView" },
+  "animation-presets": { p: "_animPresets", host: "anim-presets-host", kinds: ["animation"], ensure: "library", presets: true, mount: "_mountAnimPresetsView", attach: "_attachAnimPresetsView" },
+  "theme-presets": { p: "_themePresets", host: "theme-presets-host", kinds: ["theme"], ensure: "library", presets: true, mount: "_mountThemePresetsView", attach: "_attachThemePresetsView" },
+};
 // Kept for the page's lifetime: the editor holds the draft and the dashboard trial, and the trial
 // bar's "Back to theme editor" re-opens the panel, which builds a new panel element.
 let _themeElCache = null;
 let _lastTab = null;
+let _lastChip = null;
 
 /** The deep-linked theme (`?theme=<name>`), if the name is well formed. */
 function _themeFromUrl() {
@@ -587,7 +627,7 @@ class MagicCardUtilsPanel extends LitElement {
       _error: { type: String, state: true },
       // template detail overlay
       _viewRow: { type: Object, state: true },
-      _viewMode: { type: String, state: true }, // 'yaml' | 'edit'
+      _templatesLoaded: { type: Boolean, state: true },
       _previewError: { type: String, state: true },
       // edit mode state
       _editConfig: { type: Object, state: true },
@@ -635,8 +675,6 @@ class MagicCardUtilsPanel extends LitElement {
       _forumSaved: { type: Boolean, state: true },
       _forumPreview: { state: true },
       // library, icons and shapes tabs
-      _libraryStatus: { type: String, state: true }, // '' | 'loading' | 'ready' | 'error'
-      _libraryMessage: { type: String, state: true },
       _shapesStatus: { type: String, state: true }, // '' | 'loading' | 'ready' | 'error'
       _shapesMessage: { type: String, state: true },
       _shapeSavedNote: { type: Boolean, state: true },
@@ -647,6 +685,11 @@ class MagicCardUtilsPanel extends LitElement {
       _iconsMessage: { type: String, state: true },
       _imagesStatus: { type: String, state: true }, // '' | 'loading' | 'ready' | 'error'
       _imagesMessage: { type: String, state: true },
+      _animPresetsStatus: { type: String, state: true },
+      _animPresetsMessage: { type: String, state: true },
+      _themePresetsStatus: { type: String, state: true },
+      _themePresetsMessage: { type: String, state: true },
+      _chip: { type: String, state: true }, // the Library tab's filter chip
     };
   }
 
@@ -669,7 +712,16 @@ class MagicCardUtilsPanel extends LitElement {
     this.addEventListener("mc-editor-fullscreen", () => this.requestUpdate());
     this._error = "";
     this._viewRow = null;
-    this._viewMode = "yaml";
+    this._templatesLoaded = false;
+    this._dialogOpener = null;
+    this._dialogCardKey = null;
+    this._dialogFocusKey = "";
+    this._menu = new ActionMenuController(this);
+    this._previews = new LazyPreviews({
+      cap: 12,
+      mount: (host, key) => this._mountCardPreview(host, key),
+      unmount: (host) => this._unmountCardPreview(host),
+    });
     this._previewEl = null;
     this._previewError = "";
     // edit mode
@@ -684,11 +736,15 @@ class MagicCardUtilsPanel extends LitElement {
     // animations tab
     this._selectedAnimation = _animationFromUrl();
     this._selectedTheme = _themeFromUrl();
-    this._tab = this._selectedAnimation
-      ? "animations"
-      : this._selectedTheme || (_themeElCache && _lastTab === "themes")
-      ? "themes"
-      : "templates";
+    const land = landingView({
+      animation: this._selectedAnimation,
+      theme: this._selectedTheme,
+      themeKept: !!(_themeElCache && _lastTab === "themes"),
+      query: viewFromQuery(window.location.search),
+      last: _lastTab ? { tab: _lastTab, chip: _lastChip } : null,
+    });
+    this._tab = land.tab;
+    this._chip = land.chip || DEFAULT_CHIP;
     this._themeStatus = "";
     this._themeMessage = "";
     this._themeEl = null;
@@ -726,9 +782,6 @@ class MagicCardUtilsPanel extends LitElement {
     this._animError = "";
     this._studioEl = null;
     // library, icons and shapes tabs
-    this._libraryStatus = "";
-    this._libraryMessage = "";
-    this._libraryEl = null;
     this._libraryStale = false;
     this._shapesStatus = "";
     this._shapesMessage = "";
@@ -746,6 +799,12 @@ class MagicCardUtilsPanel extends LitElement {
     this._imagesStatus = "";
     this._imagesMessage = "";
     this._imagesEl = null;
+    this._animPresetsStatus = "";
+    this._animPresetsMessage = "";
+    this._animPresetsEl = null;
+    this._themePresetsStatus = "";
+    this._themePresetsMessage = "";
+    this._themePresetsEl = null;
   }
 
   _processTemplates(templates) {
@@ -781,22 +840,15 @@ class MagicCardUtilsPanel extends LitElement {
     });
   }
 
-  _openTemplate(row) {
-    // updated() builds the preview once the overlay has rendered.
-    this._viewRow = row;
-    this._viewMode = "yaml";
-    this._previewError = "";
-    this._previewEl = null;
-  }
-
   _openEditTemplate(row) {
     const source =
       row.raw && typeof row.raw === "object" && row.raw.config &&
       typeof row.raw.config === "object"
         ? JSON.parse(JSON.stringify(row.raw.config))
         : JSON.parse(JSON.stringify(row.raw || {}));
+    this._dialogOpener = this._deepActiveElement();
+    this._dialogCardKey = row.name || null;
     this._viewRow = row;
-    this._viewMode = "edit";
     this._editConfig = source;
     this._editMeta = {
       name: row.name,
@@ -828,40 +880,20 @@ class MagicCardUtilsPanel extends LitElement {
     this._editConfig = { ...e.detail.config };
   }
 
-  async _buildPreview(row = this._viewRow) {
-    const host = this.shadowRoot.querySelector(".preview-host");
-    if (!host) return;
-    // A newer build may start while this one awaits the card; only the latest may render.
-    const build = (this._previewBuild = (this._previewBuild || 0) + 1);
-    host.innerHTML = "";
-    this._previewEl = null;
-
-    // In edit mode, the preview is the Magic Card editor itself
-    if (row === this._viewRow && this._viewMode === "edit") return;
-
+  /**
+   * Builds the live Magic Card (or other card) element for a template row, without attaching it anywhere.
+   * Resolves to { el } or { error } with a message for the user.
+   */
+  async _createPreviewEl(row) {
     const config = row?.raw?.config || row?.raw || null;
-    if (!config || typeof config !== "object") {
-      this._previewError = tr("mcu-panel.panel.no-config-to-preview");
-      return;
-    }
+    if (!config || typeof config !== "object") return { error: tr("mcu-panel.panel.no-config-to-preview") };
     const card_type = row?.card_type || "";
-    const renderConfig =
-      config.type
-        ? config
-        : card_type
-        ? { type: card_type, ...config }
-        : null;
-    if (!renderConfig) {
-      this._previewError =
-        tr("mcu-panel.panel.no-card-type-available-neither-the");
-      return;
-    }
+    const renderConfig = config.type ? config : card_type ? { type: card_type, ...config } : null;
+    if (!renderConfig) return { error: tr("mcu-panel.panel.no-card-type-available-neither-the") };
     // Card helpers only exist once a dashboard has loaded; magic-card can be built directly.
     const isMagicCard = renderConfig.type === "custom:magic-card";
     if (!isMagicCard && typeof window.loadCardHelpers !== "function") {
-      this._previewError =
-        tr("mcu-panel.panel.lovelace-card-helpers-are-unavailable");
-      return;
+      return { error: tr("mcu-panel.panel.lovelace-card-helpers-are-unavailable") };
     }
     try {
       let el;
@@ -874,20 +906,76 @@ class MagicCardUtilsPanel extends LitElement {
         const helpers = await window.loadCardHelpers();
         el = helpers.createCardElement(renderConfig);
       }
-      if (build !== this._previewBuild) return;
       el.hass = this.hass;
-      host.appendChild(el);
-      this._previewEl = el;
-      this._previewError = "";
+      return { el };
     } catch (err) {
-      if (build !== this._previewBuild) return;
       console.error("[magic_card_utils] preview failed", err);
-      this._previewError =
-        (err && (err.message || String(err))) || tr("mcu-panel.panel.failed-to-render-preview");
+      return { error: (err && (err.message || String(err))) || tr("mcu-panel.panel.failed-to-render-preview") };
     }
   }
 
+  async _buildPreview(row = this._viewRow) {
+    const host = this.shadowRoot.querySelector(".preview-host");
+    if (!host) return;
+    // A newer build may start while this one awaits the card; only the latest may render.
+    const build = (this._previewBuild = (this._previewBuild || 0) + 1);
+    host.innerHTML = "";
+    this._previewEl = null;
+
+    // While a template is being edited, the preview is the Magic Card editor itself
+    if (row === this._viewRow) return;
+
+    const made = await this._createPreviewEl(row);
+    if (build !== this._previewBuild) return;
+    if (made.error) {
+      this._previewError = made.error;
+      return;
+    }
+    host.appendChild(made.el);
+    this._previewEl = made.el;
+    this._previewError = "";
+  }
+
+  /** Mounts the live preview of one template card (called by LazyPreviews when the card comes into view). */
+  async _mountCardPreview(host, key) {
+    const name = String(key).split("\u0001")[0];
+    const row = this._templates.find((r) => r.name === name);
+    if (!row) return;
+    const made = await this._createPreviewEl(row);
+    // The card may have scrolled away, been torn down or changed while the element was being built.
+    if (!made.el || !this._previews.isMounted(host, key) || host.firstChild) return;
+    made.el.setAttribute("inert", "");
+    host.appendChild(made.el);
+  }
+
+  _unmountCardPreview(host) {
+    host.replaceChildren();
+  }
+
+  /** A short signature of a template's config: the preview key changes with it, so a changed card is built again. */
+  _previewKey(row) {
+    let text = "";
+    try {
+      text = JSON.stringify((row.raw && (row.raw.config || row.raw)) || {}) || "";
+    } catch (_err) {
+      text = "";
+    }
+    let h = 5381;
+    for (let i = 0; i < text.length; i += 1) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+    return `${row.name}\u0001${h.toString(36)}`;
+  }
+
   updated(changedProps) {
+    if (this._tab === "templates") this._previews.sync(this.shadowRoot);
+    else this._previews.disconnect();
+    this._menu.afterRender();
+    this._syncDialogFocus();
+    if (changedProps.has("hass") && this.hass) {
+      this._previews.forEachMounted((host) => {
+        const el = host.firstElementChild;
+        if (el) el.hass = this.hass;
+      });
+    }
     if (this._tab === "templates" && !this._viewRow && this._templateSelected) {
       // The inspector preview host is a new element after the sheet opens, the dialog closes or the layout switches.
       const host = this.shadowRoot.querySelector(".preview-host");
@@ -909,30 +997,22 @@ class MagicCardUtilsPanel extends LitElement {
     }
     if (changedProps.has("hass") && this.hass) {
       this._syncEditorHass();
-      if (this._libraryEl) this._libraryEl.hass = this.hass;
-      if (this._shapesEl) this._shapesEl.hass = this.hass;
-      if (this._iconsEl) this._iconsEl.hass = this.hass;
-      if (this._imagesEl) this._imagesEl.hass = this.hass;
+      for (const s of Object.values(LIB_SLOTS)) if (this[s.p + "El"]) this[s.p + "El"].hass = this.hass;
     }
     if (this._editorOpen) {
       this._attachEditor();
     } else {
-      if (this._tab === "library" && this.hass && !this._libraryEl && this._libraryStatus === "") {
-        this._mountLibraryView();
+      const slot = this._slot();
+      if (slot) {
+        const s = LIB_SLOTS[slot];
+        if (this.hass && !this[s.p + "El"] && this[s.p + "Status"] === "") this[s.mount]();
+        if (this[s.p + "Status"] === "ready") this[s.attach]();
       }
-      if (this._tab === "library" && this._libraryStatus === "ready") this._attachLibraryView();
-      if (this._tab === "icons" && this.hass && !this._iconsEl && this._iconsStatus === "") {
-        this._mountIconsView();
-      }
-      if (this._tab === "icons" && this._iconsStatus === "ready") this._attachIconsView();
-      if (this._tab === "shapes" && this.hass && !this._shapesEl && this._shapesStatus === "") {
-        this._mountShapesView();
-      }
-      if (this._tab === "shapes" && this._shapesStatus === "ready") this._attachShapesView();
-      if (this._tab === "images" && this.hass && !this._imagesEl && this._imagesStatus === "") {
-        this._mountImagesView();
-      }
-      if (this._tab === "images" && this._imagesStatus === "ready") this._attachImagesView();
+    }
+    // Home reuses what the Animations and Themes tabs load, and loads it the same lazy way.
+    if (this._tab === "home" && this.hass) {
+      if (this._animLoad === "") this._loadAnimations();
+      if (this._themeListLoad === "") this._loadThemeFiles();
     }
     if (this._tab === "themes" && this.hass && this._themeListLoad === "") this._loadThemeFiles();
     if (this._tab === "themes" && this.hass && this._themeEditorOpen && !this._themeEl && this._themeStatus === "") {
@@ -947,17 +1027,13 @@ class MagicCardUtilsPanel extends LitElement {
     if (this._tab === "animations" && this.hass && this._studioOpen && !this._studioEl && this._animStatus === "") {
       this._mountAnimationStudio();
     }
-    if (changedProps.has("_viewMode") || changedProps.has("_editConfig") || changedProps.has("_viewRow")) {
-      const fromEditor =
-        this._configFromEditor && !changedProps.has("_viewMode") && !changedProps.has("_viewRow");
+    if (changedProps.has("_editConfig") || changedProps.has("_viewRow")) {
+      const fromEditor = this._configFromEditor && !changedProps.has("_viewRow");
       this._configFromEditor = false;
-      if (this._viewMode === "edit") {
+      if (this._viewRow) {
         if (!fromEditor) this.updateComplete.then(() => this._mountEditor());
       } else {
         this._unmountEditor();
-        if (this._viewRow) {
-          this.updateComplete.then(() => this._buildPreview());
-        }
       }
     }
   }
@@ -1023,7 +1099,7 @@ class MagicCardUtilsPanel extends LitElement {
       }
     }
     const host = this.shadowRoot.querySelector(".editor-host");
-    if (!host || this._viewMode !== "edit") return;
+    if (!host || !this._viewRow) return;
     if (!el) {
       host.textContent = message;
       return;
@@ -1053,16 +1129,61 @@ class MagicCardUtilsPanel extends LitElement {
   _closeOverlay() {
     this._studioOnMount = false;
     this._viewRow = null;
-    this._viewMode = "yaml";
     this._editConfig = null;
     this._editMeta = { name: "", description: "", card_type: "" };
     this._editError = "";
     this._previewEl = null;
     this._previewError = "";
+    this._restoreDialogFocus();
+  }
+
+  /**
+   * Puts focus back on the control that opened the edit, duplicate or delete dialog. When that control is gone (the
+   * list re-rendered, the menu closed, or the dialog came from Home's recent list), it goes to the template's card,
+   * and when that is gone too (a delete) to the tab, so focus never falls back to the page.
+   */
+  _restoreDialogFocus() {
+    const opener = this._dialogOpener;
+    const key = this._dialogCardKey;
+    this._dialogOpener = null;
+    this._dialogCardKey = null;
+    this.updateComplete.then(() => {
+      const target = firstFocusable([opener, key == null ? null : this._cardEl(key), this._tabButton(this._tab)]);
+      if (target) target.focus();
+    });
+  }
+
+  /** The card element of an item in the open list, or null. */
+  _cardEl(key) {
+    const root = this.shadowRoot;
+    if (!root) return null;
+    for (const el of root.querySelectorAll(".mc-card[data-card]")) if (el.getAttribute("data-card") === key) return el;
+    return null;
+  }
+
+  /** True while the edit dialog or the duplicate/delete dialog is up; the rest of the panel is then inert. */
+  _dialogOpen() {
+    return !!this._viewRow || (!!this._actionMode && !!this._actionRow);
+  }
+
+  /** Moves focus into a dialog once, as it opens: the first field, or the least destructive button for Delete. */
+  _syncDialogFocus() {
+    const key = this._viewRow ? "edit" : this._actionMode && this._actionRow ? this._actionMode : "";
+    if (key === this._dialogFocusKey) return;
+    this._dialogFocusKey = key;
+    if (!key) return;
+    const sel = key === "edit" ? "#mcu-meta-name" : key === "duplicate" ? "#mcu-duplicate-name" : ".action-footer .btn-secondary";
+    const el = this.shadowRoot.querySelector(sel);
+    if (!el) return;
+    el.focus();
+    if (key !== "delete" && typeof el.select === "function") el.select();
   }
 
   _onOverlayKeydown(e) {
-    if (e.key === "Escape") this._closeOverlay();
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      this._closeOverlay();
+    } else if (e.key === "Tab") this._trapTab(e, this.shadowRoot.querySelector(".overlay .dialog"));
   }
 
   async _saveEditedTemplate() {
@@ -1093,6 +1214,7 @@ class MagicCardUtilsPanel extends LitElement {
     try {
       await this.hass.callWS(payload);
       this._closeOverlay();
+      notify(this, tr("mcu-panel.panel.template-saved"));
     } catch (err) {
       console.error("[magic_card_utils] save failed", err);
       this._editError = this._wsErrorMessage(err, tr("mcu-panel.panel.the-template-could-not-be-saved"));
@@ -1102,6 +1224,8 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   _openDuplicate(row) {
+    this._dialogOpener = this._deepActiveElement();
+    this._dialogCardKey = row.name;
     this._actionRow = row;
     this._duplicateName = this._uniqueCopyName(row.name);
     this._actionError = "";
@@ -1109,6 +1233,8 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   _openDelete(row) {
+    this._dialogOpener = this._deepActiveElement();
+    this._dialogCardKey = row.name;
     this._actionRow = row;
     this._actionError = "";
     this._actionMode = "delete";
@@ -1120,6 +1246,7 @@ class MagicCardUtilsPanel extends LitElement {
     this._duplicateName = "";
     this._actionError = "";
     this._submitting = false;
+    this._restoreDialogFocus();
   }
 
   _uniqueCopyName(base, existing = new Set(this._templates.map((t) => t.name))) {
@@ -1133,7 +1260,10 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   _onActionOverlayKeydown(e) {
-    if (e.key === "Escape" && !this._submitting) this._closeAction();
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      if (!this._submitting) this._closeAction();
+    } else if (e.key === "Tab") this._trapTab(e, this.shadowRoot.querySelector(".overlay .action-dialog"));
   }
 
   async _submitDuplicate() {
@@ -1165,6 +1295,7 @@ class MagicCardUtilsPanel extends LitElement {
     try {
       await this.hass.callWS(payload);
       this._closeAction();
+      notify(this, tr("mcu-panel.panel.template-duplicated"));
     } catch (err) {
       console.error("[magic_card_utils] duplicate failed", err);
       this._actionError =
@@ -1188,7 +1319,10 @@ class MagicCardUtilsPanel extends LitElement {
         type: "magic_card_utils/delete_template",
         name: row.name,
       });
+      if (this._templateSelected === row.name) this._templateSelected = null;
+      if (this._templatePicked.has(row.name)) this._pickTemplate(row.name, false);
       this._closeAction();
+      notify(this, tr("mcu-panel.panel.template-deleted"));
     } catch (err) {
       console.error("[magic_card_utils] delete failed", err);
       this._actionError =
@@ -1203,14 +1337,49 @@ class MagicCardUtilsPanel extends LitElement {
 
   // ---- Animations tab ----------------------------------------------------
 
-  _setTab(tab) {
-    // The tab that was called "editors" is the Icons tab now.
-    if (tab === "editors") tab = "icons";
-    if (this._tab === tab) return;
-    this._tab = tab;
+  /**
+   * Show a tab. The old ids still work: "icons", "shapes" and "images" open the Library tab on that chip, "library" opens
+   * it on Icons (or on `chip`), and "editors" was the Icons tab.
+   */
+  _setTab(id, chip) {
+    const r = resolveTab(id, chip);
+    if (!r) return;
+    const nextChip = r.tab === "library" ? r.chip : this._chip;
+    if (this._tab === r.tab && this._chip === nextChip) return;
+    this._tab = r.tab;
+    this._chip = nextChip;
     this._shapeSavedNote = false;
-    _lastTab = tab;
-    this._syncTabQuery(tab);
+    _lastTab = r.tab;
+    _lastChip = nextChip;
+    this._syncTabQuery(r.tab);
+  }
+
+  /** The Library chip being shown, or null on any other tab. */
+  _slot() {
+    return this._tab === "library" && LIB_SLOTS[this._chip] ? this._chip : null;
+  }
+
+  /** Arrow keys follow the reading direction: in a right-to-left page Left is "next". */
+  _dirKey(key) {
+    let rtl = false;
+    try {
+      rtl = getComputedStyle(this).direction === "rtl";
+    } catch (_err) {
+      rtl = false;
+    }
+    return rtl ? (key === "ArrowLeft" ? "ArrowRight" : key === "ArrowRight" ? "ArrowLeft" : key) : key;
+  }
+
+  _onChipKeydown(e) {
+    const j = chipKeyTarget(this._dirKey(e.key), LIBRARY_CHIPS.indexOf(this._chip), LIBRARY_CHIPS.length);
+    if (j < 0) return;
+    e.preventDefault();
+    const next = LIBRARY_CHIPS[j];
+    this._setTab("library", next);
+    this.updateComplete.then(() => {
+      const btn = this.shadowRoot.querySelector(`.mc-chip[data-chip="${next}"]`);
+      if (btn) btn.focus();
+    });
   }
 
   /** Keep only the active tab's deep-link key in the URL. */
@@ -1222,6 +1391,12 @@ class MagicCardUtilsPanel extends LitElement {
       else url.searchParams.set(THEME_QUERY_KEY, this._selectedTheme);
       if (tab !== "animations") url.searchParams.delete("animation");
       else if (this._selectedAnimation) url.searchParams.set("animation", this._selectedAnimation);
+      // The tab (and the Library chip) survive a reload; Home is the default and writes nothing.
+      const q = queryForView(tab, this._chip);
+      if (q.tab) url.searchParams.set("tab", q.tab);
+      else url.searchParams.delete("tab");
+      if (q.chip) url.searchParams.set("chip", q.chip);
+      else url.searchParams.delete("chip");
       if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
     } catch (_err) {
       // The deep link just isn't updated.
@@ -1230,7 +1405,7 @@ class MagicCardUtilsPanel extends LitElement {
 
   _onTabKeydown(e) {
     const j = tabKeyTarget(
-      e.key,
+      this._dirKey(e.key),
       TABS.findIndex(([t]) => t === this._tab),
       TABS.length
     );
@@ -1410,6 +1585,9 @@ class MagicCardUtilsPanel extends LitElement {
       animation_id: id,
     });
     if (e.detail) e.detail.result = result;
+    result.then(() => {
+      if (this._selectedAnimation === id) this._selectedAnimation = null;
+    }, () => {});
     result.catch((err) => {
       console.error("[magic_card_utils] delete animation failed", err);
       if (this._studioOpen) return;
@@ -1455,13 +1633,13 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   /** Marks an animation for the inspector (and `?animation=`); below 1024 px that opens the sheet. */
-  _selectAnimation(id, opener) {
+  _selectAnimation(id, opener, inspect = true) {
     if (typeof id !== "string" || !ANIMATION_ID_RE.test(id) || !Object.prototype.hasOwnProperty.call(this._animations || {}, id)) return;
     if (this._selectedAnimation == null) this._openGroups = new Set([...this._openGroups, "preview", "details"]);
     this._selectedAnimation = id;
     this._syncTabQuery("animations");
     if (this._studioEl) this._studioEl.selectedId = id;
-    this._openInspector(opener);
+    if (inspect) this._openInspector(opener);
   }
 
   /** The inspector content for the selected animation: a still preview note and its details. */
@@ -1485,6 +1663,7 @@ class MagicCardUtilsPanel extends LitElement {
           id: "details",
           title: tr("mcu-panel.panel.details"),
           summary: id,
+          mono: true,
           fields: [
             { kind: "field", label: tr("mcu-panel.panel.name"), value: name },
             { kind: "field", label: tr("mcu-panel.panel.id"), value: id },
@@ -1519,7 +1698,7 @@ class MagicCardUtilsPanel extends LitElement {
     const opener = this._studioOpener;
     this._studioOpener = null;
     this._studioOpen = false;
-    this._refocus(opener, this._selectedAnimation ? `.tile[data-id="${this._selectedAnimation}"]` : ".tile");
+    this._refocus(opener, this._selectedAnimation ? `.mc-card[data-card="${this._selectedAnimation}"]` : ".mc-card");
   }
 
   /** Puts focus back on the control that opened a view; its node is new after the list re-renders, so fall back to `selector`. */
@@ -1530,10 +1709,55 @@ class MagicCardUtilsPanel extends LitElement {
     });
   }
 
+  /** The icon and the label of an animation kind. There is no live preview in the panel, so the card shows these. */
+  _animationKind(kind) {
+    switch (kind) {
+      case "keyframes": return { icon: "mdi:vector-polyline", label: tr("mcu-panel.panel.kind-keyframes") };
+      case "particles": return { icon: "mdi:shimmer", label: tr("mcu-panel.panel.kind-particles") };
+      case "path": return { icon: "mdi:vector-curve", label: tr("mcu-panel.panel.kind-path") };
+      case "sequence": return { icon: "mdi:format-list-numbered", label: tr("mcu-panel.panel.kind-sequence") };
+      default: return { icon: "mdi:animation-play-outline", label: typeof kind === "string" && kind ? kind : tr("mcu-panel.panel.animation") };
+    }
+  }
+
+  /** Opens the studio on one animation: selects it without opening the details sheet, then shows the studio. */
+  _openAnimationById(id, opener) {
+    this._selectAnimation(id, opener, false);
+    if (this._selectedAnimation === id) this._openAnimationStudio(opener);
+  }
+
+  /** The card model for one animation; the one action is Open in studio. The panel has no delete or export of its own. */
+  _animationCard(d) {
+    const name = d.name || d.id;
+    const kind = this._animationKind(d.kind);
+    return {
+      id: d.id,
+      name,
+      sub: [kind.label, d.id].filter(Boolean).join(" · "),
+      selected: this._selectedAnimation === d.id,
+      selectedLabel: tr("mcu-panel.panel.selected"),
+      icon: kind.icon,
+      placeholder: kind.label,
+      onSelect: (e) => this._selectAnimation(d.id, e && e.currentTarget),
+      onActivate: (e) => this._openAnimationById(d.id, e && e.currentTarget),
+      buttons: [
+        {
+          id: "studio",
+          primary: true,
+          label: tr("mcu-panel.panel.open-in-studio"),
+          ariaLabel: tr("mcu-panel.panel.open-name-in-studio", { name }),
+          onClick: (e) => this._openAnimationById(d.id, e.currentTarget),
+        },
+      ],
+      menu: null,
+    };
+  }
+
   _renderAnimationsTab() {
     if (this._studioOpen) return this._renderStudioView();
     const shown = this._filteredAnimations();
     const total = Object.keys(this._animations || {}).length;
+    const loading = !this._animError && (!this._animLoad || this._animLoad === "loading") && total === 0;
     return html`<div class="content">
       ${this._animError
         ? html`<div class="notice error" role="alert">
@@ -1547,30 +1771,27 @@ class MagicCardUtilsPanel extends LitElement {
             <button type="button" class="icon-btn sm close-btn" aria-label=${tr("mcu-panel.panel.dismiss")} title=${tr("mcu-panel.panel.dismiss")} @click=${() => (this._animError = "")}>${glyph("close")}</button>
           </div>`
         : ""}
-      <div class="bar">
-        <button type="button" class="btn btn-primary" data-a="new" @click=${(e) => this._startAnimationStudio(e.currentTarget)}>
-          <ha-icon icon="mdi:open-in-new"></ha-icon>${tr("mcu-panel.panel.new-animation")}
-        </button>
-      </div>
-      <div class="field">
-        <div class="field-head"><label for="mcu-anim-search">${tr("mcu-panel.panel.search-animations")}</label></div>
-        <div class="with-icon">
-          <ha-icon icon="mdi:magnify"></ha-icon>
-          <input id="mcu-anim-search" class="input" type="search" .value=${this._animFilter || ""}
-            @input=${(e) => (this._animFilter = e.target.value)} />
-        </div>
-      </div>
-      <div role="status" aria-live="polite" class="help">${tr("mcu-panel.panel.count-animations", { n: shown.length })}</div>
-      ${this._animLoad === "loading"
-        ? html`<div class="studio-status"><ha-circular-progress active></ha-circular-progress></div>`
+      ${renderToolbar({
+        label: tr("mcu-panel.panel.animations"),
+        searchId: "mcu-anim-search",
+        search: {
+          value: this._animFilter || "",
+          label: tr("mcu-panel.panel.search-animations"),
+          placeholder: tr("mcu-panel.panel.search-animations"),
+          onInput: (v) => (this._animFilter = v),
+        },
+        count: tr("mcu-panel.panel.count-animations", { n: shown.length }),
+        // Import lives in the studio's own list, so both buttons open it there, with nothing picked.
+        secondary: [{ label: tr("mcu-panel.panel.import"), icon: "mdi:import", onClick: (e) => this._startAnimationStudio(e.currentTarget) }],
+        primary: { label: tr("mcu-panel.panel.new-animation"), icon: "mdi:plus", onClick: (e) => this._startAnimationStudio(e.currentTarget) },
+      })}
+      ${loading
+        ? renderSkeletonGrid(6, tr("mcu-panel.panel.loading-animations"))
         : total === 0
         ? html`<div class="empty"><strong>${tr("mcu-panel.panel.no-animations-saved-yet")}</strong></div>`
         : shown.length
-        ? html`<div class="tiles" role="list">${shown.map(
-            (d) => html`<button type="button" class="tile" role="listitem" data-id="${d.id}" aria-current="${this._selectedAnimation === d.id ? "true" : "false"}"
-              @click=${(e) => this._selectAnimation(d.id, e.currentTarget)}><b title="${d.id}">${d.name || d.id}</b><small>${d.kind || ""}</small></button>`
-          )}</div>`
-        : html`<p class="empty">${tr("mcu-panel.panel.no-animations-match-search")}</p>`}
+        ? renderCardGrid(shown.map((d) => this._animationCard(d)), this._menu, tr("mcu-panel.panel.animations"))
+        : html`<p class="help">${tr("mcu-panel.panel.no-animations-match-search")}</p>`}
     </div>`;
   }
 
@@ -1703,6 +1924,10 @@ class MagicCardUtilsPanel extends LitElement {
       this._themeWrites = !(res && res.writes_enabled === false);
       this._themeListError = "";
       this._themeListLoad = "ready";
+      if (this._selectedTheme != null && !(this._themeFiles || []).some((f) => f.name === this._selectedTheme)) {
+        this._selectedTheme = null;
+        this._syncTabQuery("themes");
+      }
     } catch (err) {
       console.error("[magic_card_utils] theme list unavailable", err);
       this._themeListError = tr("mcu-panel.panel.the-theme-list-could-not-be-loaded");
@@ -1717,14 +1942,14 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   /** Marks a theme file for the inspector and `?theme=`; below 1024 px that opens the sheet. */
-  _selectTheme(name, opener) {
+  _selectTheme(name, opener, inspect = true) {
     if (typeof name !== "string" || !THEME_NAME_RE.test(name) || !(this._themeFiles || []).some((f) => f.name === name)) return;
     if (this._selectedTheme == null) this._openGroups = new Set([...this._openGroups, "theme"]);
     this._selectedTheme = name;
     this._themeDeleteAsk = "";
     this._themeDeleteFile = false;
     this._syncTabQuery("themes");
-    this._openInspector(opener);
+    if (inspect) this._openInspector(opener);
   }
 
   /** Where a theme stands in /config/themes, as a short label (theme-files 2.0.0 `stored` + `folder`). */
@@ -1751,9 +1976,7 @@ class MagicCardUtilsPanel extends LitElement {
     const row = (label, value) => html`<div class="fld"><div class="fld-head"><span class="fld-label">${label}</span></div><span class="fld-value">${value}</span></div>`;
     const ask = this._themeDeleteAsk === f.name;
     const path = `/config/${f.file}`;
-    const writes = this._themeWrites !== false;
-    const canDelete = f.editable && (f.stored || writes);
-    const fileBox = f.stored && writes && (f.folder === "current" || f.folder === "outdated");
+    const { canDelete, fileBox } = this._themeDeleteRules(f);
     const open = html`<button type="button" class="btn btn-primary" data-a="studio" @click=${(e) => this._openThemeEditor(e.currentTarget)}>${glyph("fullscreen", 18)}${tr("mcu-panel.panel.open-in-studio")}</button>`;
     const exportBtn = html`<button type="button" class="btn btn-secondary" data-a="export" @click=${() => this._exportTheme(f.name)}>${tr("mcu-panel.panel.export")}</button>`;
     let footer = f.editable ? html`${open}${exportBtn}` : open;
@@ -1767,9 +1990,9 @@ class MagicCardUtilsPanel extends LitElement {
                   @change=${(e) => (this._themeDeleteFile = e.target.checked)} />${tr("mcu-panel.panel.also-remove-file", { file: path })}</label>`
               : ""}
             <button type="button" class="btn btn-secondary" @click=${() => (this._themeDeleteAsk = "")}>${tr("mcu-panel.panel.cancel")}</button>
-            <button type="button" class="btn btn-danger" data-a="del" @click=${() => this._deleteTheme(f.name, !f.stored || (fileBox && !!this._themeDeleteFile))}>${glyph("delete", 18)}${tr("mcu-panel.panel.delete")}</button>`
+            <button type="button" class="btn btn-secondary mc-danger" data-a="del" @click=${() => this._deleteTheme(f.name, !f.stored || (fileBox && !!this._themeDeleteFile))}>${glyph("delete", 18)}${tr("mcu-panel.panel.delete")}</button>`
         : html`${open}${exportBtn}
-            <button type="button" class="btn btn-danger" data-a="del" @click=${() => { this._themeDeleteFile = false; this._themeDeleteAsk = f.name; }}>${glyph("delete", 18)}${tr("mcu-panel.panel.delete")}</button>`;
+            <button type="button" class="btn btn-secondary mc-danger" data-a="del" @click=${() => { this._themeDeleteFile = false; this._themeDeleteAsk = f.name; }}>${glyph("delete", 18)}${tr("mcu-panel.panel.delete")}</button>`;
     }
     const where = f.stored && (f.folder === "none" || !f.folder)
       ? this._themeFolderLabel(f)
@@ -1804,6 +2027,7 @@ class MagicCardUtilsPanel extends LitElement {
         this._selectedTheme = null;
         this._syncTabQuery("themes");
       }
+      notify(this, tr("mcu-panel.panel.theme-deleted"));
       await this._loadThemeFiles();
     } catch (err) {
       console.error("[magic_card_utils] delete theme failed", err);
@@ -1825,6 +2049,7 @@ class MagicCardUtilsPanel extends LitElement {
       link.download = `${name}.json`;
       link.click();
       URL.revokeObjectURL(url);
+      notify(this, tr("mcu-panel.panel.theme-exported"));
     } catch (err) {
       console.error("[magic_card_utils] export theme failed", err);
       this._themeListError = tr("mcu-panel.panel.the-theme-could-not-be-exported");
@@ -1853,13 +2078,89 @@ class MagicCardUtilsPanel extends LitElement {
     const opener = this._themeEditorOpener;
     this._themeEditorOpener = null;
     this._themeEditorOpen = false;
-    this._refocus(opener, this._selectedTheme ? `.row[data-id="${this._selectedTheme}"] button` : ".row button");
+    this._refocus(opener, this._selectedTheme ? `.mc-card[data-card="${this._selectedTheme}"]` : ".mc-card");
     this._loadThemeFiles();
+  }
+
+  /** The swatch strip of a theme that Home Assistant has loaded, or none (then the card shows a placeholder). */
+  _themeSwatchStrip(name) {
+    const themes = this.hass && this.hass.themes && this.hass.themes.themes;
+    if (!themes || typeof themes !== "object" || !Object.prototype.hasOwnProperty.call(themes, name)) return { loaded: false, strip: null };
+    const swatches = themeSwatches(themes[name], !!this.hass.themes.darkMode);
+    if (!swatches.length) return { loaded: true, strip: null };
+    // Every colour here passed safeColour(), so it is a plain colour and safe in a style.
+    return {
+      loaded: true,
+      strip: html`<div class="mc-swatches">${swatches.map((s) => html`<i class="mc-swatch ${s.key === "primary-background-color" ? "is-bg" : ""}" style=${`background:${s.colour}`}></i>`)}</div>`,
+    };
+  }
+
+  /** Opens the editor on one theme: selects it without opening the details sheet, then shows the editor. */
+  _openThemeByName(name, opener) {
+    this._selectTheme(name, opener, false);
+    if (this._selectedTheme === name) this._openThemeEditor(opener);
+  }
+
+  /** Can this theme file be deleted, and does the delete question offer to remove the file as well? */
+  _themeDeleteRules(f) {
+    const writes = this._themeWrites !== false;
+    return {
+      canDelete: !!f.editable && (!!f.stored || writes),
+      fileBox: !!f.stored && writes && (f.folder === "current" || f.folder === "outdated"),
+    };
+  }
+
+  /** Selects the theme and shows its delete question in the details (the menu itself deletes nothing). */
+  _askDeleteTheme(name, opener) {
+    this._selectTheme(name, opener);
+    if (this._selectedTheme !== name) return;
+    this._themeDeleteFile = false;
+    this._themeDeleteAsk = name;
+  }
+
+  /** The card model for one theme; the actions are Open in studio, then the menu with Export and Delete. */
+  _themeCard(f) {
+    const { loaded, strip } = this._themeSwatchStrip(f.name);
+    const rules = this._themeDeleteRules(f);
+    const items = [];
+    if (f.editable) items.push({ id: "export", label: tr("mcu-panel.panel.export"), onSelect: () => this._exportTheme(f.name) });
+    if (rules.canDelete) {
+      items.push({ id: "delete", label: tr("mcu-panel.panel.delete"), danger: true, onSelect: () => this._askDeleteTheme(f.name, this._deepActiveElement()) });
+    }
+    const sub = [
+      tr("mcu-panel.panel.n-variables", { n: f.var_count || 0 }),
+      f.has_modes ? tr("mcu-panel.panel.light-and-dark") : "",
+      this._themeFolderLabel(f),
+    ].filter(Boolean).join(" · ");
+    return {
+      id: f.name,
+      name: f.name,
+      sub,
+      selected: this._selectedTheme === f.name,
+      selectedLabel: tr("mcu-panel.panel.selected"),
+      preview: strip || undefined,
+      icon: "mdi:palette-outline",
+      placeholder: loaded ? tr("mcu-panel.panel.preview-unavailable") : tr("mcu-panel.panel.theme-not-loaded"),
+      onSelect: (e) => this._selectTheme(f.name, e && e.currentTarget),
+      onActivate: (e) => this._openThemeByName(f.name, e && e.currentTarget),
+      buttons: [
+        {
+          id: "studio",
+          primary: true,
+          label: tr("mcu-panel.panel.open-in-studio"),
+          ariaLabel: tr("mcu-panel.panel.open-name-in-studio", { name: f.name }),
+          onClick: (e) => this._openThemeByName(f.name, e.currentTarget),
+        },
+      ],
+      menu: items.length ? { id: `theme-${f.name}`, label: tr("mcu-panel.panel.more-actions-for-name", { name: f.name }), items } : null,
+    };
   }
 
   _renderThemesTab() {
     if (this._themeEditorOpen) return this._renderThemeEditorView();
     const shown = this._filteredThemes();
+    const files = this._themeFiles || [];
+    const loading = !this._themeListError && (!this._themeListLoad || this._themeListLoad === "loading") && !files.length;
     return html`<div class="content">
       ${this._themeListError
         ? html`<div class="notice error" role="alert">
@@ -1873,38 +2174,27 @@ class MagicCardUtilsPanel extends LitElement {
       ${this._themeWrites === false
         ? html`<div class="notice info" role="note" data-a="theme-files-off">${glyph("info", 20)}<div class="body"><p>${tr("mcu-panel.panel.theme-files-off")}</p></div></div>`
         : ""}
-      <div class="bar">
-        <button type="button" class="btn btn-primary" data-a="new" @click=${(e) => this._startThemeEditor(e.currentTarget)}>
-          <ha-icon icon="mdi:open-in-new"></ha-icon>${tr("mcu-panel.panel.new-theme")}
-        </button>
-      </div>
-      <div class="field">
-        <div class="field-head"><label for="mcu-theme-search">${tr("mcu-panel.panel.search-themes")}</label></div>
-        <div class="with-icon">
-          <ha-icon icon="mdi:magnify"></ha-icon>
-          <input id="mcu-theme-search" class="input" type="search" .value=${this._themeFilter || ""}
-            @input=${(e) => (this._themeFilter = e.target.value)} />
-        </div>
-      </div>
-      <div role="status" aria-live="polite" class="help">${tr("mcu-panel.panel.count-themes", { n: shown.length })}</div>
-      ${this._themeListLoad === "loading" && !(this._themeFiles || []).length
-        ? html`<div class="studio-status"><ha-circular-progress active></ha-circular-progress></div>`
-        : !(this._themeFiles || []).length
+      ${renderToolbar({
+        label: tr("mcu-panel.panel.themes"),
+        searchId: "mcu-theme-search",
+        search: {
+          value: this._themeFilter || "",
+          label: tr("mcu-panel.panel.search-themes"),
+          placeholder: tr("mcu-panel.panel.search-themes"),
+          onInput: (v) => (this._themeFilter = v),
+        },
+        count: tr("mcu-panel.panel.count-themes", { n: shown.length }),
+        // Import lives in the editor's own start view, so both buttons open it there, with nothing picked.
+        secondary: [{ label: tr("mcu-panel.panel.import"), icon: "mdi:import", onClick: (e) => this._startThemeEditor(e.currentTarget) }],
+        primary: { label: tr("mcu-panel.panel.new-theme"), icon: "mdi:plus", onClick: (e) => this._startThemeEditor(e.currentTarget) },
+      })}
+      ${loading
+        ? renderSkeletonGrid(6, tr("mcu-panel.panel.loading-themes"))
+        : !files.length
         ? html`<div class="empty"><strong>${tr("mcu-panel.panel.no-themes-saved-yet")}</strong></div>`
         : shown.length
-        ? html`<div class="rows" role="list">${shown.map((t) => {
-            const sub = [
-              t.stored ? "" : `/config/${t.file}`,
-              tr("mcu-panel.panel.n-variables", { n: t.var_count || 0 }),
-              t.has_modes ? tr("mcu-panel.panel.light-and-dark") : "",
-              this._themeFolderLabel(t),
-            ].filter(Boolean).join(" · ");
-            return html`<div class="row" role="listitem" data-id="${t.name}">
-              <button type="button" class="name" aria-current="${this._selectedTheme === t.name ? "true" : "false"}"
-                @click=${(e) => this._selectTheme(t.name, e.currentTarget)}><bdi>${t.name}</bdi><small>${sub}</small></button>
-            </div>`;
-          })}</div>`
-        : html`<p class="empty">${tr("mcu-panel.panel.no-themes-match-search")}</p>`}
+        ? renderCardGrid(shown.map((f) => this._themeCard(f)), this._menu, tr("mcu-panel.panel.themes"))
+        : html`<p class="help">${tr("mcu-panel.panel.no-themes-match-search")}</p>`}
     </div>`;
   }
 
@@ -2104,13 +2394,13 @@ class MagicCardUtilsPanel extends LitElement {
     this._forumSort = { key, dir: same && this._forumSort.dir === "ascending" ? "descending" : "ascending" };
   }
 
-  _selectForumCard(key, opener) {
+  _selectForumCard(key, opener, inspect = true) {
     if (!this._forumCardByKey(key)) return;
     if (this._selectedForumCard == null) this._openGroups = new Set([...this._openGroups, "card", "colours", "preview"]);
     this._selectedForumCard = key;
     this._forumError = "";
     this._forumSaved = false;
-    this._openInspector(opener);
+    if (inspect) this._openInspector(opener);
   }
 
   _dropForumPreview() {
@@ -2122,7 +2412,7 @@ class MagicCardUtilsPanel extends LitElement {
   async _downloadForumShot() {
     const key = this._selectedForumCard;
     const card = this._forumCardByKey(key);
-    if (!card || card.lock != null || this._forumBusy || !this._forumApi) return;
+    if (!this._forumCanDownload(card) || !this._forumApi) return;
     this._forumBusy = true;
     this._forumError = "";
     this._forumSaved = false;
@@ -2132,6 +2422,7 @@ class MagicCardUtilsPanel extends LitElement {
       this._dropForumPreview();
       this._forumPreview = { key, sheet, url };
       this._forumSaved = true;
+      notify(this, tr("mcu-panel.panel.saved-to-downloads"));
     } catch (err) {
       const code = err && typeof err === "object" ? err.code : "";
       if (code === "hosts_changed" || code === "remote_asset") await this._loadForumCards();
@@ -2140,12 +2431,24 @@ class MagicCardUtilsPanel extends LitElement {
     this._forumBusy = false;
   }
 
+  /** Can this card be downloaded right now? The same rule for the row button and the details button. */
+  _forumCanDownload(c) {
+    return !!c && c.lock == null && !this._forumBusy;
+  }
+
+  /** One-click Download for a row: the card becomes the selection (the details show its picture), then it downloads. */
+  _downloadForumRow(c) {
+    const key = this._forumKey(c);
+    if (!this._forumCanDownload(c) || !this._forumApi) return;
+    if (this._selectedForumCard !== key) this._selectForumCard(key, null, false);
+    this._downloadForumShot();
+  }
+
   _renderForumShotTab() {
+    const skeleton = html`<div class="content">${renderSkeletonRows(6, tr("mcu-panel.panel.loading-the-forum-shot"))}</div>`;
     if (this._forumEl) {
       return html`
-        ${this._forumStatus === "loading" || this._forumStatus === ""
-          ? html`<div class="studio-status" role="status" aria-label=${tr("mcu-panel.panel.loading-the-forum-shot")}><ha-circular-progress active></ha-circular-progress></div>`
-          : ""}
+        ${this._forumStatus === "loading" || this._forumStatus === "" ? skeleton : ""}
         ${this._forumStatus === "error"
           ? html`<div class="content">
               <div class="notice error" role="alert">
@@ -2157,9 +2460,7 @@ class MagicCardUtilsPanel extends LitElement {
         <div class="forum-host" ?hidden=${this._forumStatus !== "ready"}></div>
       `;
     }
-    if (!this._forumStatus || this._forumStatus === "loading") {
-      return html`<div class="studio-status" role="status" aria-label=${tr("mcu-panel.panel.loading-the-forum-shot")}><ha-circular-progress active></ha-circular-progress></div>`;
-    }
+    if (!this._forumStatus || this._forumStatus === "loading") return skeleton;
     if (this._forumStatus === "error") {
       return html`<div class="content">
         <div class="notice error" role="alert">
@@ -2171,7 +2472,38 @@ class MagicCardUtilsPanel extends LitElement {
     return this._renderForumList();
   }
 
-  /** The drafting list: search, a count, sortable columns and one ruled row per Magic Card. */
+  /** One table row: the card, its dashboard, view and status, and the one-click Download. */
+  _forumRow(c) {
+    const key = this._forumKey(c);
+    const on = this._selectedForumCard === key;
+    const can = this._forumCanDownload(c);
+    const busy = this._forumBusy && on;
+    const reason = c.lock != null ? this._forumLockReason(c.lock) : "";
+    const own = (e) => !e.target.closest(".mc-cell-action");
+    return html`<div class="mc-table-row ${on ? "selected" : ""}" role="row" tabindex="0" data-row="${key}"
+      @click=${(e) => own(e) && this._selectForumCard(key, e.currentTarget)}
+      @dblclick=${(e) => own(e) && this._downloadForumRow(c)}
+      @keydown=${(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter") {
+          e.preventDefault();
+          this._downloadForumRow(c);
+        } else if (e.key === " ") {
+          e.preventDefault();
+          this._selectForumCard(key, e.currentTarget);
+        }
+      }}>
+      <span role="cell" class="mc-cell-name"><bdi>${c.cardName}</bdi>${on ? html`<span class="vh">${tr("mcu-panel.panel.selected")}</span>` : ""}</span>
+      <span role="cell">${this._forumDashboardName(c)}</span>
+      <span role="cell">${c.view}</span>
+      <span role="cell"><span class="badge ${c.lock == null ? "ok" : "locked"}">${c.lock == null ? tr("mcu-panel.panel.available") : tr("mcu-panel.panel.locked")}</span></span>
+      <span role="cell" class="mc-cell-action"><button type="button" class="btn btn-sm btn-primary" data-action="download" ?disabled=${!can}
+        aria-busy=${busy ? "true" : "false"} aria-label=${tr("mcu-panel.panel.download-name", { name: c.cardName })} title=${reason}
+        @click=${() => this._downloadForumRow(c)}>${tr("mcu-panel.panel.download")}</button></span>
+    </div>`;
+  }
+
+  /** The list: search, a count, sortable columns and one card-like row per Magic Card. */
   _renderForumList() {
     const cards = this._forumCards;
     if (this._forumListError) {
@@ -2186,45 +2518,42 @@ class MagicCardUtilsPanel extends LitElement {
       </div>`;
     }
     if (cards == null) {
-      return html`<div class="content"><p class="help" role="status">${tr("mcu-panel.panel.looking-for-your-magic-cards")}</p></div>`;
+      return html`<div class="content">${renderSkeletonRows(6, tr("mcu-panel.panel.looking-for-your-magic-cards"))}</div>`;
     }
     const rows = this._forumRows();
     const sort = this._forumSort;
-    const head = (key, label) => html`<div class="sort-col" role="columnheader" aria-sort=${sort && sort.key === key ? sort.dir : "none"}>
-      <button type="button" class="sort" @click=${() => this._sortForumBy(key)}>${label}<span aria-hidden="true">${sort && sort.key === key ? (sort.dir === "ascending" ? " ▲" : " ▼") : ""}</span></button>
+    const head = (key, label) => html`<div class="mc-sort-col" role="columnheader" aria-sort=${sort && sort.key === key ? sort.dir : "none"}>
+      <button type="button" class="mc-sort" @click=${() => this._sortForumBy(key)}>${label}<span aria-hidden="true">${sort && sort.key === key ? (sort.dir === "ascending" ? " ▲" : " ▼") : ""}</span></button>
     </div>`;
     return html`<div class="content">
       ${this.hass && this.hass.user && this.hass.user.is_admin === false
         ? html`<div class="notice info" role="note">${glyph("info", 20)}<div class="body"><p>${tr("mcu-panel.panel.forum-admin-only")}</p></div></div>`
         : ""}
-      <div class="field">
-        <div class="field-head"><label for="mcu-forum-search">${tr("mcu-panel.panel.search-cards")}</label></div>
-        <div class="with-icon">
-          <ha-icon icon="mdi:magnify"></ha-icon>
-          <input id="mcu-forum-search" class="input" type="search" .value=${this._forumFilter || ""}
-            @input=${(e) => (this._forumFilter = e.target.value)} />
-        </div>
-      </div>
-      <div role="status" aria-live="polite" class="help">${tr("mcu-panel.panel.count-cards", { n: rows.length })}</div>
+      ${renderToolbar({
+        label: tr("mcu-panel.panel.forum-shot"),
+        searchId: "mcu-forum-search",
+        search: {
+          value: this._forumFilter || "",
+          label: tr("mcu-panel.panel.search-cards"),
+          placeholder: tr("mcu-panel.panel.search-cards"),
+          onInput: (v) => (this._forumFilter = v),
+        },
+        count: tr("mcu-panel.panel.count-cards", { n: rows.length }),
+      })}
+      ${this._forumError
+        ? html`<div class="notice error" role="alert" data-a="forum-error">${glyph("error", 20)}<div class="body"><p>${this._forumError}</p></div></div>`
+        : ""}
       ${!cards.length
         ? html`<p class="empty">${tr("mcu-panel.panel.no-magic-cards-found")}</p>`
         : rows.length
-        ? html`<div class="rows" role="table" aria-label=${tr("mcu-panel.panel.forum-shot")}>
-            <div class="rows-head" role="row">
+        ? html`<div class="mc-table" role="table" aria-label=${tr("mcu-panel.panel.forum-shot")}>
+            <div class="mc-table-head" role="row">
               ${head("card", tr("mcu-panel.panel.card"))}${head("dashboard", tr("mcu-panel.panel.dashboard"))}${head("view", tr("mcu-panel.panel.view"))}${head("status", tr("mcu-panel.panel.status"))}
+              <span class="mc-head-action" role="columnheader"><span class="vh">${tr("mcu-panel.panel.actions")}</span></span>
             </div>
-            ${rows.map((c) => {
-              const key = this._forumKey(c);
-              const on = this._selectedForumCard === key;
-              return html`<div class="row ${on ? "current" : ""}" role="row" data-id="${key}" aria-current="${on ? "true" : "false"}">
-                <span role="cell"><button type="button" class="name" @click=${(e) => this._selectForumCard(key, e.currentTarget)}><bdi>${c.cardName}</bdi></button></span>
-                <span role="cell">${this._forumDashboardName(c)}</span>
-                <span role="cell">${c.view}</span>
-                <span role="cell"><span class="badge ${c.lock == null ? "ok" : "locked"}">${c.lock == null ? tr("mcu-panel.panel.available") : tr("mcu-panel.panel.locked")}</span></span>
-              </div>`;
-            })}
+            ${rows.map((c) => this._forumRow(c))}
           </div>`
-        : html`<p class="empty">${tr("mcu-panel.panel.no-cards-match-your-search")}</p>`}
+        : html`<p class="help">${tr("mcu-panel.panel.no-cards-match-your-search")}</p>`}
       <p class="fld-help">${tr("mcu-panel.panel.forum-shot-intro")}</p>
     </div>`;
   }
@@ -2243,9 +2572,9 @@ class MagicCardUtilsPanel extends LitElement {
     const pv = this._forumPreview && this._forumPreview.key === this._selectedForumCard ? this._forumPreview : null;
     const placeholder = pv && pv.sheet && Array.isArray(pv.sheet.notices) && pv.sheet.notices.includes("remote_placeholder");
     const modeLabel = colours === "light" ? tr("mcu-panel.panel.colours-light") : colours === "dark" ? tr("mcu-panel.panel.colours-dark") : tr("mcu-panel.panel.colours-both");
-    const button = locked || this._forumBusy
-      ? html`<button type="button" class="btn btn-primary" data-a="dl" disabled aria-busy=${this._forumBusy ? "true" : "false"}>${tr("mcu-panel.panel.download")}</button>`
-      : html`<button type="button" class="btn btn-primary" data-a="dl" aria-busy="false" @click=${() => this._downloadForumShot()}>${tr("mcu-panel.panel.download")}</button>`;
+    const button = this._forumCanDownload(c)
+      ? html`<button type="button" class="btn btn-primary" data-a="dl" aria-busy="false" @click=${() => this._downloadForumShot()}>${tr("mcu-panel.panel.download")}</button>`
+      : html`<button type="button" class="btn btn-primary" data-a="dl" disabled aria-busy=${this._forumBusy ? "true" : "false"}>${tr("mcu-panel.panel.download")}</button>`;
     return {
       name: c.cardName,
       type: tr("mcu-panel.panel.card"),
@@ -2275,7 +2604,7 @@ class MagicCardUtilsPanel extends LitElement {
               ? html`<img src=${pv.url} width=${pv.sheet.width / 2} height=${pv.sheet.height / 2} alt=${tr("mcu-panel.panel.preview-alt")} />`
               : html`<p class="fld-help">${tr("mcu-panel.panel.picture-shows-after-download")}</p>`}</div>
             ${this._forumBusy ? html`<p class="fld-help" role="status">${tr("mcu-panel.panel.making-the-picture")}</p>` : ""}
-            ${this._forumError ? html`<p class="warn" role="alert">${this._forumError}</p>` : ""}
+            ${this._forumError ? html`<p class="warn">${this._forumError}</p>` : ""}
             ${this._forumSaved && !this._forumBusy ? html`<p class="fld-help" role="status">${tr("mcu-panel.panel.saved-to-downloads")}</p>` : ""}
             ${placeholder ? html`<p class="fld-help">${fonts.length ? tr("mcu-panel.panel.notice-remote-placeholder-font") : tr("mcu-panel.panel.notice-remote-placeholder")}</p>` : ""}
             <p class="fld-help">${tr("mcu-panel.panel.privacy-check")}</p>
@@ -2431,6 +2760,14 @@ class MagicCardUtilsPanel extends LitElement {
     this._libraryStale = true;
   }
 
+  /** Drop every hosted Library view (the view has no refresh call): the next visit builds a fresh one. */
+  _resetLibraryViews() {
+    for (const s of Object.values(LIB_SLOTS)) {
+      this[s.p + "El"] = null;
+      if (this[s.p + "Status"] !== "error") this[s.p + "Status"] = "";
+    }
+  }
+
   async _closeEditor() {
     const el = this._editorEl;
     if (!el) return;
@@ -2446,14 +2783,7 @@ class MagicCardUtilsPanel extends LitElement {
     if (this._libraryStale) {
       // The Library view has no refresh call: build a fresh one for the changed lists.
       this._libraryStale = false;
-      this._libraryEl = null;
-      if (this._libraryStatus !== "error") this._libraryStatus = "";
-      this._shapesEl = null;
-      if (this._shapesStatus !== "error") this._shapesStatus = "";
-      this._iconsEl = null;
-      if (this._iconsStatus !== "error") this._iconsStatus = "";
-      this._imagesEl = null;
-      if (this._imagesStatus !== "error") this._imagesStatus = "";
+      this._resetLibraryViews();
     }
     await this.updateComplete;
     await this._restoreFocus(opener, key);
@@ -2488,133 +2818,63 @@ class MagicCardUtilsPanel extends LitElement {
     return a && a !== document.body ? a : null;
   }
 
-  async _mountLibraryView() {
-    if (this._libraryEl || this._libraryStatus === "loading") return;
-    this._libraryStatus = "loading";
-    this._libraryMessage = "";
-    const status = await this._ensureEditors("library");
+  /**
+   * Build and host the Library view of one chip: the same <mc-library-view>, narrowed to that chip's kinds
+   * (it keeps its own New, Edit, Rename, Delete, Export and Import controls).
+   */
+  async _mountView(slot) {
+    const s = LIB_SLOTS[slot];
+    const p = s.p;
+    if (this[p + "El"] || this[p + "Status"] === "loading") return;
+    this[p + "Status"] = "loading";
+    this[p + "Message"] = "";
+    const status = await this._ensureEditors(s.ensure);
     if (!status.ok) {
-      this._libraryStatus = "error";
-      this._libraryMessage = status.message;
+      this[p + "Status"] = "error";
+      this[p + "Message"] = status.message;
       return;
     }
     const el = document.createElement(LIBRARY_VIEW_TAG);
     el.context = "mcu-panel";
+    if (s.kinds) el.kinds = s.kinds;
     el.hass = this.hass;
-    el.presets = _createPresetBackend(_makeCall(() => this.hass));
+    if (s.presets) el.presets = _createPresetBackend(_makeCall(() => this.hass));
     el.addEventListener("mc-library-open", (e) => this._onLibraryOpen(e));
     el.addEventListener("mc-library-select", (e) => this._onItemSelect(e));
-    this._libraryEl = el;
-    this._libraryStatus = "ready";
+    this[p + "El"] = el;
+    this[p + "Status"] = "ready";
     await this.updateComplete;
-    this._attachLibraryView();
+    this._attachView(slot);
+    if (slot === "shapes") this._wireShapeRows(el);
   }
 
-  /** The Shapes tab: the same Library view, narrowed to the shapes kind (it keeps New shape, Edit, Rename, Delete, Export). */
-  async _mountShapesView() {
-    if (this._shapesEl || this._shapesStatus === "loading") return;
-    this._shapesStatus = "loading";
-    this._shapesMessage = "";
-    const status = await this._ensureEditors("library");
-    if (!status.ok) {
-      this._shapesStatus = "error";
-      this._shapesMessage = status.message;
-      return;
-    }
-    const el = document.createElement(LIBRARY_VIEW_TAG);
-    el.context = "mcu-panel";
-    el.kinds = ["shape"];
-    el.hass = this.hass;
-    el.presets = _createPresetBackend(_makeCall(() => this.hass));
-    el.addEventListener("mc-library-open", (e) => this._onLibraryOpen(e));
-    el.addEventListener("mc-library-select", (e) => this._onItemSelect(e));
-    this._shapesEl = el;
-    this._shapesStatus = "ready";
-    await this.updateComplete;
-    this._attachShapesView();
-    this._wireShapeRows(el);
-  }
-
-  /** The Icons tab: the same Library view, narrowed to the icons kind (it keeps New icon, Edit, Rename, Delete, Export). */
-  async _mountIconsView() {
-    if (this._iconsEl || this._iconsStatus === "loading") return;
-    this._iconsStatus = "loading";
-    this._iconsMessage = "";
-    const status = await this._ensureEditors("library");
-    if (!status.ok) {
-      this._iconsStatus = "error";
-      this._iconsMessage = status.message;
-      return;
-    }
-    const el = document.createElement(LIBRARY_VIEW_TAG);
-    el.context = "mcu-panel";
-    el.kinds = ["icon"];
-    el.hass = this.hass;
-    el.presets = _createPresetBackend(_makeCall(() => this.hass));
-    el.addEventListener("mc-library-open", (e) => this._onLibraryOpen(e));
-    el.addEventListener("mc-library-select", (e) => this._onItemSelect(e));
-    this._iconsEl = el;
-    this._iconsStatus = "ready";
-    await this.updateComplete;
-    this._attachIconsView();
-  }
-
-  /** The Images tab: the same Library view, narrowed to the images kind (it keeps New image, Edit or View, Rename, Duplicate, Delete, Export, Export all and Import). */
-  async _mountImagesView() {
-    if (this._imagesEl || this._imagesStatus === "loading") return;
-    this._imagesStatus = "loading";
-    this._imagesMessage = "";
-    const status = await this._ensureEditors("images");
-    if (!status.ok) {
-      this._imagesStatus = "error";
-      this._imagesMessage = status.message;
-      return;
-    }
-    const el = document.createElement(LIBRARY_VIEW_TAG);
-    el.context = "mcu-panel";
-    el.kinds = ["image"];
-    el.hass = this.hass;
-    el.addEventListener("mc-library-open", (e) => this._onLibraryOpen(e));
-    el.addEventListener("mc-library-select", (e) => this._onItemSelect(e));
-    this._imagesEl = el;
-    this._imagesStatus = "ready";
-    await this.updateComplete;
-    this._attachImagesView();
-  }
-
-  _attachImagesView() {
-    const host = this.shadowRoot.querySelector(".images-host");
-    if (!host || !this._imagesEl || this._imagesEl.parentNode === host) return;
+  _attachView(slot) {
+    const s = LIB_SLOTS[slot];
+    const el = this[s.p + "El"];
+    const host = this.shadowRoot.querySelector("." + s.host);
+    if (!host || !el || el.parentNode === host) return;
     host.innerHTML = "";
-    host.appendChild(this._imagesEl);
-    fitListElement(this._imagesEl);
+    host.appendChild(el);
+    fitListElement(el);
   }
 
-  _retryImages() {
-    this._imagesStatus = "";
-    this._imagesMessage = "";
+  _retryView(slot) {
+    const p = LIB_SLOTS[slot].p;
+    this[p + "Status"] = "";
+    this[p + "Message"] = "";
   }
 
-  _attachIconsView() {
-    const host = this.shadowRoot.querySelector(".icons-host");
-    if (!host || !this._iconsEl || this._iconsEl.parentNode === host) return;
-    host.innerHTML = "";
-    host.appendChild(this._iconsEl);
-    fitListElement(this._iconsEl);
-  }
+  _mountIconsView() { return this._mountView("icons"); }
+  _mountShapesView() { return this._mountView("shapes"); }
+  _mountImagesView() { return this._mountView("images"); }
+  _mountAnimPresetsView() { return this._mountView("animation-presets"); }
+  _mountThemePresetsView() { return this._mountView("theme-presets"); }
 
-  _retryIcons() {
-    this._iconsStatus = "";
-    this._iconsMessage = "";
-  }
-
-  _attachShapesView() {
-    const host = this.shadowRoot.querySelector(".shapes-host");
-    if (!host || !this._shapesEl || this._shapesEl.parentNode === host) return;
-    host.innerHTML = "";
-    host.appendChild(this._shapesEl);
-    fitListElement(this._shapesEl);
-  }
+  _attachIconsView() { this._attachView("icons"); }
+  _attachShapesView() { this._attachView("shapes"); }
+  _attachImagesView() { this._attachView("images"); }
+  _attachAnimPresetsView() { this._attachView("animation-presets"); }
+  _attachThemePresetsView() { this._attachView("theme-presets"); }
 
   /** What an edit of a saved shape does to cards, as the card resolves it (a ref follows the library, an own copy stays). */
   _shapeCopyNote() {
@@ -2677,24 +2937,6 @@ class MagicCardUtilsPanel extends LitElement {
     this._shapeRowsStop = null;
   }
 
-  _retryShapes() {
-    this._shapesStatus = "";
-    this._shapesMessage = "";
-  }
-
-  _attachLibraryView() {
-    const host = this.shadowRoot.querySelector(".library-host");
-    if (!host || !this._libraryEl || this._libraryEl.parentNode === host) return;
-    host.innerHTML = "";
-    host.appendChild(this._libraryEl);
-    fitListElement(this._libraryEl);
-  }
-
-  _retryLibrary() {
-    this._libraryStatus = "";
-    this._libraryMessage = "";
-  }
-
   _renderEditorNotice() {
     return this._editorNotice
       ? html`<div class="notice warn editor-notice" role="alert">
@@ -2706,93 +2948,176 @@ class MagicCardUtilsPanel extends LitElement {
       : "";
   }
 
+  /** The Library tab: the chip row, then the hosted view of the chosen chip. */
   _renderLibraryTab() {
+    const slot = this._slot() || DEFAULT_CHIP;
     return html`
-      ${this._renderEditorNotice()}
-      ${this._shapeSavedNote ? this._renderShapeNote(this._shapeSavedText(), "status") : ""}
-      ${this._libraryStatus === "loading" || this._libraryStatus === ""
-        ? html`<div class="studio-status"><ha-circular-progress active></ha-circular-progress></div>`
-        : ""}
-      ${this._libraryStatus === "error"
-        ? html`<div class="content">
-            <div class="notice error" role="alert">
-              ${glyph("error", 20)}
-              <div class="body">
-                <p>${this._libraryMessage}</p>
-                <div class="actions"><button type="button" class="btn btn-secondary btn-sm" @click=${() => this._retryLibrary()}>${tr("mcu-panel.panel.try-again")}</button></div>
-              </div>
-            </div>
-          </div>`
-        : ""}
-      <div class="library-host" ?hidden=${this._libraryStatus !== "ready"}></div>
+      <div class="mc-chips" role="radiogroup" aria-label=${tr("mcu-panel.panel.library-content")} @keydown=${(e) => this._onChipKeydown(e)}>
+        ${LIBRARY_CHIPS.map(
+          (c) => html`<button
+            type="button"
+            class="mc-chip"
+            role="radio"
+            data-chip=${c}
+            aria-checked=${slot === c ? "true" : "false"}
+            tabindex=${slot === c ? "0" : "-1"}
+            @click=${() => this._setTab("library", c)}
+          >${CHIP_LABELS[c]()}</button>`
+        )}
+      </div>
+      ${this._renderLibSlot(slot)}
     `;
   }
 
-  _renderShapesTab() {
+  /** One chip's body: notices, the loading or error state, and the host the view is mounted in. */
+  _renderLibSlot(slot) {
+    const s = LIB_SLOTS[slot];
+    const status = this[s.p + "Status"];
     return html`
       ${this._renderEditorNotice()}
-      ${this._shapesStatus === "loading" || this._shapesStatus === ""
+      ${status === "loading" || status === ""
         ? html`<div class="studio-status"><ha-circular-progress active></ha-circular-progress></div>`
         : ""}
-      ${this._shapesStatus === "error"
+      ${status === "error"
         ? html`<div class="content">
             <div class="notice error" role="alert">
               ${glyph("error", 20)}
               <div class="body">
-                <p>${this._shapesMessage}</p>
-                <div class="actions"><button type="button" class="btn btn-secondary btn-sm" @click=${() => this._retryShapes()}>${tr("mcu-panel.panel.try-again")}</button></div>
+                <p>${this[s.p + "Message"]}</p>
+                <div class="actions"><button type="button" class="btn btn-secondary btn-sm" @click=${() => this._retryView(slot)}>${tr("mcu-panel.panel.try-again")}</button></div>
               </div>
             </div>
           </div>`
         : ""}
-      ${this._shapesStatus === "ready" ? this._renderShapeNote(this._shapeSavedNote ? this._shapeSavedText() : this._shapeCopyNote(), this._shapeSavedNote ? "status" : "note") : ""}
-      <div class="shapes-host" ?hidden=${this._shapesStatus !== "ready"}></div>
-    `;
-  }
-
-  _renderImagesTab() {
-    return html`
-      ${this._renderEditorNotice()}
-      ${this._imagesStatus === "loading" || this._imagesStatus === ""
-        ? html`<div class="studio-status"><ha-circular-progress active></ha-circular-progress></div>`
+      ${slot === "shapes" && status === "ready"
+        ? this._renderShapeNote(this._shapeSavedNote ? this._shapeSavedText() : this._shapeCopyNote(), this._shapeSavedNote ? "status" : "note")
         : ""}
-      ${this._imagesStatus === "error"
-        ? html`<div class="content">
-            <div class="notice error" role="alert">
-              ${glyph("error", 20)}
-              <div class="body">
-                <p>${this._imagesMessage}</p>
-                <div class="actions"><button type="button" class="btn btn-secondary btn-sm" @click=${() => this._retryImages()}>${tr("mcu-panel.panel.try-again")}</button></div>
-              </div>
-            </div>
-          </div>`
-        : ""}
-      <div class="images-host" ?hidden=${this._imagesStatus !== "ready"}></div>
-      ${this._imagesStatus === "ready"
+      <div class=${s.host} ?hidden=${status !== "ready"}></div>
+      ${slot === "images" && status === "ready"
         ? html`<p class="images-hint">${tr("mcu-panel.panel.images-are-stored-in-home-assistant-not")}</p>`
         : ""}
     `;
   }
 
-  _renderIconsTab() {
-    return html`
+  // ---- Home --------------------------------------------------------------------------------------------
+
+  /** Try the failed lazy loads of Home again (the next render starts them). */
+  _retryHome() {
+    if (this._animLoad === "error") {
+      this._animError = "";
+      this._animLoad = "";
+    }
+    if (this._themeListLoad === "error") {
+      this._themeListError = "";
+      this._themeListLoad = "";
+    }
+  }
+
+  /** Open an item from "Recently changed": the tab it lives in, then its editor. */
+  _openRecent(r, opener) {
+    if (r.kind === "template") {
+      const row = (this._templates || []).find((t) => t.name === r.id);
+      if (!row) return;
+      this._setTab("templates");
+      this._openEditTemplate(row);
+    } else if (r.kind === "animation") {
+      this._setTab("animations");
+      this._openAnimationById(r.id, opener);
+    } else if (r.kind === "theme") {
+      this._setTab("themes");
+      this._openThemeByName(r.id, opener);
+    }
+  }
+
+  /** The start view: quick-create buttons, recently changed items and a card per section. Reuses what the tabs load. */
+  _renderHomeTab() {
+    const admin = this._isAdmin();
+    // Same rules as the tabs: the three editors are open to everyone, the icon, shape and image editors are admin only.
+    const create = [
+      { id: "template", icon: "mdi:file-document-plus-outline", label: tr("mcu-panel.panel.new-template"), run: () => { this._setTab("templates"); this._openNewTemplate(); } },
+      { id: "animation", icon: "mdi:animation-play-outline", label: tr("mcu-panel.panel.new-animation"), run: (o) => { this._setTab("animations"); this._startAnimationStudio(o); } },
+      { id: "theme", icon: "mdi:palette-outline", label: tr("mcu-panel.panel.new-theme"), run: (o) => { this._setTab("themes"); this._startThemeEditor(o); } },
+      ...(admin
+        ? [
+            { id: "icon", icon: "mdi:star-outline", label: tr("mcu-panel.panel.new-icon"), run: (o) => this._openEditor({ kind: "icon", opener: o }) },
+            { id: "shape", icon: "mdi:shape-outline", label: tr("mcu-panel.panel.new-shape"), run: (o) => this._openEditor({ kind: "shape", opener: o }) },
+            { id: "image", icon: "mdi:image-outline", label: tr("mcu-panel.panel.new-image"), run: (o) => this._openEditor({ kind: "image", opener: o }) },
+          ]
+        : []),
+    ];
+    const tplReady = !!this._templatesLoaded;
+    const animReady = this._animLoad === "ready" || this._animLoad === "error";
+    const themeReady = this._themeListLoad === "ready" || this._themeListLoad === "error";
+    const recents = mergeRecents({ templates: this._templates, themes: this._themeFiles, animations: this._animations }, RECENTS_LIMIT);
+    const loading = !(tplReady && animReady && themeReady);
+    const now = Date.now();
+    const kindLabel = { template: () => tr("mcu-panel.panel.template"), animation: () => tr("mcu-panel.panel.animation"), theme: () => tr("mcu-panel.panel.theme") };
+    const kindIcon = { template: "mdi:file-document-outline", animation: "mdi:animation-play-outline", theme: "mdi:palette-outline" };
+    const cards = [
+      { tab: "templates", icon: "mdi:file-document-outline", title: tr("mcu-panel.panel.templates"), desc: tr("mcu-panel.panel.reusable-card-setups"), count: tplReady ? tr("mcu-panel.panel.count-templates", { n: (this._templates || []).length }) : "" },
+      { tab: "animations", icon: "mdi:animation-play-outline", title: tr("mcu-panel.panel.animations"), desc: tr("mcu-panel.panel.animations-for-your-cards"), count: this._animLoad === "ready" ? tr("mcu-panel.panel.count-animations", { n: Object.keys(this._animations || {}).length }) : "" },
+      { tab: "themes", icon: "mdi:palette-outline", title: tr("mcu-panel.panel.themes"), desc: tr("mcu-panel.panel.theme-files-for-your-dashboards"), count: this._themeListLoad === "ready" ? tr("mcu-panel.panel.count-themes", { n: (this._themeFiles || []).length }) : "" },
+      // The Library and Forum shot counts would each need a call the tabs have not made yet, so these show a line instead.
+      { tab: "library", icon: "mdi:shape-outline", title: tr("mcu-panel.panel.library"), desc: tr("mcu-panel.panel.icons-shapes-images-and-presets"), count: "" },
+      { tab: "forum-shot", icon: "mdi:camera-outline", title: tr("mcu-panel.panel.forum-shot"), desc: tr("mcu-panel.panel.pictures-of-your-cards-to-share"), count: "" },
+    ];
+    // The lazy loads behind the recents can fail; say so here instead of showing an empty list.
+    const loadErrors = [this._animLoad === "error" ? this._animError || tr("mcu-panel.panel.the-animation-library-could-not-be") : "", this._themeListLoad === "error" ? this._themeListError || tr("mcu-panel.panel.the-theme-list-could-not-be-loaded") : ""].filter(Boolean);
+    return html`<div class="content home">
       ${this._renderEditorNotice()}
-      ${this._iconsStatus === "loading" || this._iconsStatus === ""
-        ? html`<div class="studio-status"><ha-circular-progress active></ha-circular-progress></div>`
-        : ""}
-      ${this._iconsStatus === "error"
-        ? html`<div class="content">
-            <div class="notice error" role="alert">
-              ${glyph("error", 20)}
-              <div class="body">
-                <p>${this._iconsMessage}</p>
-                <div class="actions"><button type="button" class="btn btn-secondary btn-sm" @click=${() => this._retryIcons()}>${tr("mcu-panel.panel.try-again")}</button></div>
-              </div>
-            </div>
-          </div>`
-        : ""}
-      <div class="icons-host" ?hidden=${this._iconsStatus !== "ready"}></div>
-    `;
+      ${this._shapeSavedNote ? this._renderShapeNote(this._shapeSavedText(), "status") : ""}
+      ${loadErrors.map(
+        (m) => html`<div class="notice error home-error" role="alert" data-a="home-load-error">
+          ${glyph("error", 20)}
+          <div class="body">
+            <p>${m}</p>
+            <div class="actions"><button type="button" class="btn btn-secondary btn-sm" @click=${() => this._retryHome()}>${tr("mcu-panel.panel.try-again")}</button></div>
+          </div>
+        </div>`
+      )}
+      <section class="home-section" aria-labelledby="mcu-home-create">
+        <h2 id="mcu-home-create">${tr("mcu-panel.panel.create")}</h2>
+        <div class="home-create">
+          ${create.map(
+            (c) => html`<button type="button" class="home-new" data-new=${c.id} @click=${(e) => c.run(e.currentTarget)}>
+              <ha-icon icon=${c.icon}></ha-icon>${c.label}
+            </button>`
+          )}
+        </div>
+      </section>
+      <section class="home-section" aria-labelledby="mcu-home-recent">
+        <h2 id="mcu-home-recent">${tr("mcu-panel.panel.recently-changed")}</h2>
+        ${recents.length
+          ? html`<ul class="home-recents">
+              ${recents.map(
+                (r) => html`<li>
+                  <button type="button" class="home-recent" data-kind=${r.kind}
+                    aria-label=${tr("mcu-panel.panel.recent-label", { name: r.name, kind: kindLabel[r.kind](), when: relativeTime(r.ts, now, locale()) })}
+                    @click=${(e) => this._openRecent(r, e.currentTarget)}>
+                    <ha-icon icon=${kindIcon[r.kind]}></ha-icon>
+                    <span class="home-recent-text"><span class="home-recent-name">${r.name}</span><span class="home-recent-kind" aria-hidden="true">${kindLabel[r.kind]()}</span></span>
+                    <span class="home-recent-when" aria-hidden="true">${relativeTime(r.ts, now, locale())}</span>
+                  </button>
+                </li>`
+              )}
+            </ul>`
+          : loading
+          ? renderSkeletonRows(4, tr("mcu-panel.panel.loading"))
+          : html`<div class="home-empty"><p>${tr("mcu-panel.panel.nothing-has-changed-yet-create-something-above")}</p></div>`}
+      </section>
+      <section class="home-section" aria-labelledby="mcu-home-sections">
+        <h2 id="mcu-home-sections">${tr("mcu-panel.panel.sections")}</h2>
+        <div class="home-cards">
+          ${cards.map(
+            (c) => html`<button type="button" class="home-card" data-go=${c.tab} @click=${() => this._setTab(c.tab)}>
+              <ha-icon icon=${c.icon}></ha-icon>
+              <span class="home-card-title">${c.title}<span class="home-card-count">${c.count}</span></span>
+              <span class="home-card-desc">${c.desc}</span>
+            </button>`
+          )}
+        </div>
+      </section>
+    </div>`;
   }
 
   _subscribe() {
@@ -2806,6 +3131,11 @@ class MagicCardUtilsPanel extends LitElement {
               message && message.templates
             );
             this._error = "";
+            this._templatesLoaded = true;
+            // A template that was deleted or renamed elsewhere is no longer selected (or ticked for export).
+            const names = new Set(this._templates.map((t) => t.name));
+            if (this._templateSelected != null && !names.has(this._templateSelected)) this._templateSelected = null;
+            if ([...this._templatePicked].some((n) => !names.has(n))) this._templatePicked = new Set([...this._templatePicked].filter((n) => names.has(n)));
           },
           { type: "magic_card_utils/subscribe_templates" }
         )
@@ -2813,6 +3143,7 @@ class MagicCardUtilsPanel extends LitElement {
         console.error("[magic_card_utils] subscription failed", err);
         this._error =
           (err && (err.message || err.code)) || "Subscription failed";
+        this._templatesLoaded = true;
         return null;
       });
     } catch (err) {
@@ -2823,6 +3154,8 @@ class MagicCardUtilsPanel extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._menu.close(false);
+    this._previews.disconnect();
     this._stopShapeRows();
     if (this._resizeObserver) this._resizeObserver.disconnect();
     this._resizeObserver = null;
@@ -2844,15 +3177,8 @@ class MagicCardUtilsPanel extends LitElement {
     this._editorEl = null;
     this._editorOpen = false;
     this._editorOpener = null;
-    this._libraryEl = null;
     this._libraryStale = false;
-    if (this._libraryStatus !== "error") this._libraryStatus = "";
-    this._shapesEl = null;
-    if (this._shapesStatus !== "error") this._shapesStatus = "";
-    this._iconsEl = null;
-    if (this._iconsStatus !== "error") this._iconsStatus = "";
-    this._imagesEl = null;
-    if (this._imagesStatus !== "error") this._imagesStatus = "";
+    this._resetLibraryViews();
     if (this._themeStatus !== "error") this._themeStatus = "";
     if (this._animStatus !== "error") this._animStatus = "";
     if (animPending) {
@@ -2924,6 +3250,7 @@ class MagicCardUtilsPanel extends LitElement {
     if (this._tab === "animations") return this._animationInspectorModel();
     if (this._tab === "themes") return this._themeInspectorModel();
     if (this._tab === "forum-shot") return this._forumInspectorModel();
+    if (this._tab === "home") return null;
     return this._itemInspectorModel();
   }
 
@@ -2933,9 +3260,9 @@ class MagicCardUtilsPanel extends LitElement {
     if (!d || typeof d.id !== "string" || !d.id || typeof d.name !== "string" || !ITEM_KINDS.includes(d.kind)) return;
     const str = (v) => (typeof v === "string" ? v : "");
     if (!this._itemSel) this._openGroups = new Set([...this._openGroups, "preview"]);
-    this._itemSel = { tab: this._tab, id: d.id, name: d.name, kind: d.kind, svg: str(d.svg), thumb: str(d.thumb), path: str(d.path) };
-    const views = { library: this._libraryEl, shapes: this._shapesEl, icons: this._iconsEl, images: this._imagesEl };
-    for (const tab of Object.keys(views)) if (views[tab]) views[tab].selectedId = tab === this._tab ? d.id : "";
+    const slot = this._slot();
+    this._itemSel = { tab: slot, id: d.id, name: d.name, kind: d.kind, svg: str(d.svg), thumb: str(d.thumb), path: str(d.path) };
+    for (const [key, s] of Object.entries(LIB_SLOTS)) if (this[s.p + "El"]) this[s.p + "El"].selectedId = key === slot ? d.id : "";
     const path = typeof e.composedPath === "function" ? e.composedPath() : [];
     this._openInspector(path.find((n) => n && n.tagName === "BUTTON") || e.target || null);
     this.requestUpdate();
@@ -2944,7 +3271,7 @@ class MagicCardUtilsPanel extends LitElement {
   /** The inspector content for the picked Library, Icons, Shapes or Images item: its picture and its fields. */
   _itemInspectorModel() {
     const it = this._itemSel;
-    if (!it || it.tab !== this._tab) return null;
+    if (!it || it.tab !== this._slot()) return null;
     const typeText =
       it.kind === "icon"
         ? tr("mcu-panel.panel.icon")
@@ -2964,7 +3291,7 @@ class MagicCardUtilsPanel extends LitElement {
       type: typeText,
       groups: [
         { id: "preview", title: tr("mcu-panel.panel.preview"), summary: pic.caption || typeText, body: pic.body },
-        { id: "details", title: tr("mcu-panel.panel.details"), summary: it.id, fields },
+        { id: "details", title: tr("mcu-panel.panel.details"), summary: it.id, mono: true, fields },
       ],
     };
   }
@@ -3045,7 +3372,6 @@ class MagicCardUtilsPanel extends LitElement {
     if (changed.has("hass") && this.hass) {
       setI18nLocale(this.hass);
       this.setAttribute("lang", locale());
-      this.setAttribute("data-bp-mode", modeFor(this.hass));
     }
     // The same measure drives the code and the CSS, so the sheet and the narrow layout apply together.
     const layout = layoutFor(this._viewWidth);
@@ -3061,18 +3387,17 @@ class MagicCardUtilsPanel extends LitElement {
     const covered = this._editorCoversPanel();
     const behindSheet = this._sheetCoversPanel();
     const activeTab = TABS.find(([t]) => t === this._tab) || TABS[0];
+    const blocked = covered || behindSheet || this._dialogOpen();
     return html`
-      <div class="header" ?inert=${covered || behindSheet}>
+      <div class="header" ?inert=${blocked}>
         <ha-menu-button
           .hass=${this.hass}
           .narrow=${this.narrow}
         ></ha-menu-button>
-        <h1 class="title">${activeTab[1]()}</h1>
-      </div>
-
-      ${this._editorOpen
-        ? html`<div class="editor-host"></div>`
-        : html`<div class="tabs" ?inert=${covered || behindSheet} role="tablist" aria-label=${tr("mcu-panel.panel.magic-card-utils")} data-fade=${this._tabFade} @keydown=${this._onTabKeydown} @scroll=${this._onTabsScroll}>
+        <h1 class="vh">${activeTab[1]()}</h1>
+        ${this._editorOpen
+          ? html``
+          : html`<div class="tabs" ?inert=${blocked} role="tablist" aria-label=${tr("mcu-panel.panel.magic-card-utils")} data-fade=${this._tabFade} @keydown=${this._onTabKeydown} @scroll=${this._onTabsScroll}>
               ${TABS.map(
                 ([tab, label]) => html`<button
                   class="tab"
@@ -3087,9 +3412,13 @@ class MagicCardUtilsPanel extends LitElement {
                   ${label()}
                 </button>`
               )}
-            </div>
+            </div>`}
+      </div>
 
-            ${this._renderDraftingBody(covered)}`}
+      ${this._editorOpen
+        ? html`<div class="editor-host"></div>`
+        : html`
+            ${this._renderDraftingBody(covered)}${this._renderDialogs()}`}
     `;
   }
 
@@ -3102,12 +3431,8 @@ class MagicCardUtilsPanel extends LitElement {
       ? this._renderThemesTab()
       : this._tab === "library"
       ? this._renderLibraryTab()
-      : this._tab === "shapes"
-      ? this._renderShapesTab()
-      : this._tab === "icons"
-      ? this._renderIconsTab()
-      : this._tab === "images"
-      ? this._renderImagesTab()
+      : this._tab === "home"
+      ? this._renderHomeTab()
       : this._renderTemplatesTab();
   }
 
@@ -3118,6 +3443,7 @@ class MagicCardUtilsPanel extends LitElement {
     const ctx = {
       width: this._inspectorWidth,
       z: stepDensity(this._density, 0).z,
+      dialogOpen: this._dialogOpen(),
       sheet: layout.sheet,
       sheetOpen: layout.sheet && this._sheetOpen && !!model,
       openGroups: this._openGroups,
@@ -3145,10 +3471,19 @@ class MagicCardUtilsPanel extends LitElement {
         },
       }),
       pill:
-        ["templates", "library", "icons", "shapes", "images"].includes(this._tab) && !covered
+        this._showDensityPill(covered)
           ? renderDensityPill(strings, this._density, (dir) => (this._density = stepDensity(this._density, dir).pct), ctx.sheetOpen)
           : null,
     });
+  }
+
+  /** The card-size pill sits in the same place on every tab with a card grid; it hides while an editor takes the tab over. */
+  _showDensityPill(covered) {
+    if (covered) return false;
+    if (this._tab === "templates") return true;
+    if (this._tab === "animations") return !this._studioOpen;
+    if (this._tab === "themes") return !this._themeEditorOpen;
+    return false;
   }
 
   _filteredTemplates() {
@@ -3166,7 +3501,11 @@ class MagicCardUtilsPanel extends LitElement {
 
   /** Keeps Tab and Shift+Tab inside the open sheet: from its last control to its first, and back. */
   _holdFocusInSheet(e) {
-    const sheet = this.shadowRoot && this.shadowRoot.querySelector(".inspector.is-sheet");
+    this._trapTab(e, this.shadowRoot && this.shadowRoot.querySelector(".inspector.is-sheet"));
+  }
+
+  /** Keeps Tab and Shift+Tab inside `sheet` (a sheet or a dialog), walking into the shadow roots of the controls in it. */
+  _trapTab(e, sheet) {
     if (!sheet) return;
     const SEL = "button, input, select, textarea, a[href], [tabindex]";
     const list = [];
@@ -3214,7 +3553,11 @@ class MagicCardUtilsPanel extends LitElement {
 
   _exportTemplates() {
     const picked = this._pickedTemplates();
-    const rows = picked.length ? picked : this._templates;
+    this._downloadTemplates(picked.length ? picked : this._templates);
+  }
+
+  /** Downloads the given templates as a JSON file that Import reads back. */
+  _downloadTemplates(rows) {
     const templates = rows.map((row) => ({
       name: row.name,
       description: row.description || "",
@@ -3266,10 +3609,8 @@ class MagicCardUtilsPanel extends LitElement {
         console.error("[magic_card_utils] import failed", err);
       }
     }
-    this._templateNotice =
-      saved === usable.length
-        ? { tone: "success", text: tr("mcu-panel.panel.imported-n-templates", { n: saved }) }
-        : { tone: "error", text: tr("mcu-panel.panel.imported-n-of-total-templates", { n: saved, total: usable.length }) };
+    if (saved === usable.length) notify(this, tr("mcu-panel.panel.imported-n-templates", { n: saved }));
+    else this._templateNotice = { tone: "error", text: tr("mcu-panel.panel.imported-n-of-total-templates", { n: saved, total: usable.length }) };
   }
 
   /** Selects a template for the inspector and renders its live preview there. */
@@ -3280,7 +3621,24 @@ class MagicCardUtilsPanel extends LitElement {
     this.updateComplete.then(() => this._buildTemplatePreview());
   }
 
-  /** The inspector content for the selected template: its details and the live card. */
+  /** "View YAML": selects the template and opens its YAML group (and the sheet on narrow screens). */
+  _viewTemplateYaml(row, opener) {
+    this._openGroups = new Set([...this._openGroups, "yaml"]);
+    this._selectTemplate(row.name, opener);
+  }
+
+  async _copyTemplateYaml(row) {
+    const text = dumpYaml(row.raw && row.raw.config ? row.raw.config : row.raw || {});
+    try {
+      await navigator.clipboard.writeText(text);
+      notify(this, tr("mcu-panel.panel.yaml-copied"));
+    } catch (err) {
+      console.error("[magic_card_utils] copy failed", err);
+      this._templateNotice = { tone: "error", text: tr("mcu-panel.panel.the-yaml-could-not-be-copied") };
+    }
+  }
+
+  /** The inspector content for the selected template: its details, the live card and its YAML. */
   _templatesInspectorModel() {
     const row = this._templateSelected == null ? null : this._templates.find((r) => r.name === this._templateSelected);
     if (!row) return null;
@@ -3292,20 +3650,40 @@ class MagicCardUtilsPanel extends LitElement {
       { kind: "field", label: tr("mcu-panel.panel.n-linked-cards", { n: row.linked_cards }), value: String(row.linked_cards) },
       { kind: "field", label: tr("mcu-panel.panel.updated-date", { date: this._formatDate(row.last_updated) }), value: this._formatDate(row.last_updated) },
     ];
+    const blocked = row.linked_cards > 0;
+    const why = tr("mcu-panel.panel.cannot-delete-linked-cards", { n: row.linked_cards });
     return {
       name: row.name,
       type,
+      typeMono: true,
       groups: [
         { id: "details", title: tr("mcu-panel.panel.details"), summary: row.description || row.name, fields },
         {
           id: "preview",
           title: tr("mcu-panel.panel.preview"),
           summary: type,
+          mono: true,
           body: html`${this._previewError
               ? html`<div class="notice error preview-note" role="alert">${glyph("error", 20)}<div class="body"><p>${this._previewError}</p></div></div>`
               : ""}${this._viewRow ? "" : html`<div class="preview-host"></div>`}`,
         },
+        {
+          id: "yaml",
+          title: tr("mcu-panel.panel.yaml"),
+          summary: "",
+          body: html`<div class="yaml-tools"><button type="button" class="btn btn-secondary btn-sm" data-a="copy-yaml"
+              @click=${() => this._copyTemplateYaml(row)}>${tr("mcu-panel.panel.copy")}</button></div>
+            <pre class="mc-yaml" tabindex="0">${dumpYaml(config)}</pre>`,
+        },
       ],
+      footer: html`<button type="button" class="btn btn-primary" data-a="edit" @click=${() => this._openEditTemplate(row)}>${tr("mcu-panel.panel.edit")}</button>
+        <button type="button" class="btn btn-secondary" data-a="studio" @click=${() => this._openStudio(row)}>${tr("mcu-panel.panel.open-in-studio")}</button>
+        <button type="button" class="btn btn-secondary" data-a="duplicate" @click=${() => this._openDuplicate(row)}>${tr("mcu-panel.panel.duplicate")}</button>
+        <button type="button" class="btn btn-secondary" data-a="export" @click=${() => this._downloadTemplates([row])}>${tr("mcu-panel.panel.export")}</button>
+        ${blocked
+          ? html`<button type="button" class="btn btn-secondary mc-danger" data-a="delete" disabled aria-describedby="mcu-delete-why">${tr("mcu-panel.panel.delete")}</button>
+            <p class="fld-help" id="mcu-delete-why">${why}</p>`
+          : html`<button type="button" class="btn btn-secondary mc-danger" data-a="delete" @click=${() => this._openDelete(row)}>${tr("mcu-panel.panel.delete")}</button>`}`,
     };
   }
 
@@ -3317,81 +3695,110 @@ class MagicCardUtilsPanel extends LitElement {
     await this._buildPreview(row);
   }
 
-  _renderTemplateRow(row) {
-    const checkId = `mcu-template-${this._templates.indexOf(row)}`;
+  /** The card model for one template; the fixed action order is Edit, Open in studio, then the menu. */
+  _templateCard(row) {
     const checked = this._templatePicked.has(row.name);
+    const blocked = row.linked_cards > 0;
     const sub = [
       row.description,
       row.card_type,
       tr("mcu-panel.panel.n-linked-cards", { n: row.linked_cards }),
       tr("mcu-panel.panel.updated-date", { date: this._formatDate(row.last_updated) }),
     ].filter(Boolean).join(" · ");
-    return html`
-      <div class="row ${checked ? "selected" : ""} ${this._templateSelected === row.name ? "current" : ""}" role="listitem">
-        <input type="checkbox" class="check" id=${checkId} aria-label=${tr("mcu-panel.panel.select-name", { name: row.name })}
-          .checked=${checked} @change=${(e) => this._pickTemplate(row.name, e.target.checked)} />
-        <button type="button" class="name" aria-current="${this._templateSelected === row.name ? "true" : "false"}"
-          @click=${(e) => this._selectTemplate(row.name, e.currentTarget)}><bdi>${row.name}</bdi><small>${sub}</small></button>
-        <span class="acts">
-          <button type="button" class="icon-btn xs action-btn studio" title=${tr("mcu-panel.panel.open-in-studio")}
-            aria-label=${tr("mcu-panel.panel.open-name-in-studio", { name: row.name })} @click=${() => this._openStudio(row)}>${glyph("fullscreen")}</button>
-          <button type="button" class="icon-btn xs action-btn edit" title=${tr("mcu-panel.panel.edit")}
-            aria-label=${tr("mcu-panel.panel.edit-name", { name: row.name })} @click=${() => this._openTemplate(row)}>${glyph("pencil")}</button>
-          <button type="button" class="icon-btn xs action-btn duplicate" title=${tr("mcu-panel.panel.duplicate")}
-            aria-label=${tr("mcu-panel.panel.duplicate-name", { name: row.name })} @click=${() => this._openDuplicate(row)}>${glyph("copy")}</button>
-          <button type="button" class="icon-btn xs danger action-btn"
-            title=${row.linked_cards > 0 ? tr("mcu-panel.panel.cannot-delete-linked-cards", { n: row.linked_cards }) : tr("mcu-panel.panel.delete")}
-            aria-label=${row.linked_cards > 0
-              ? tr("mcu-panel.panel.cannot-delete-name-linked-cards", { name: row.name, n: row.linked_cards })
-              : tr("mcu-panel.panel.delete-name", { name: row.name })}
-            ?disabled=${row.linked_cards > 0} @click=${() => this._openDelete(row)}>${glyph("delete")}</button>
-        </span>
-      </div>
-    `;
+    return {
+      id: row.name,
+      name: row.name,
+      sub,
+      selected: this._templateSelected === row.name,
+      selectedLabel: tr("mcu-panel.panel.selected"),
+      picked: checked,
+      previewKey: this._previewKey(row),
+      placeholder: tr("mcu-panel.panel.preview-unavailable"),
+      check: {
+        label: tr("mcu-panel.panel.select-name", { name: row.name }),
+        checked,
+        onChange: (on) => this._pickTemplate(row.name, on),
+      },
+      onSelect: (e) => this._selectTemplate(row.name, e && e.currentTarget),
+      onActivate: () => this._openEditTemplate(row),
+      buttons: [
+        { id: "edit", primary: true, label: tr("mcu-panel.panel.edit"), ariaLabel: tr("mcu-panel.panel.edit-name", { name: row.name }), onClick: () => this._openEditTemplate(row) },
+        { id: "studio", label: tr("mcu-panel.panel.open-in-studio"), ariaLabel: tr("mcu-panel.panel.open-name-in-studio", { name: row.name }), onClick: () => this._openStudio(row) },
+      ],
+      menu: {
+        id: `tpl:${row.name}`,
+        label: tr("mcu-panel.panel.more-actions-for-name", { name: row.name }),
+        items: [
+          { id: "yaml", label: tr("mcu-panel.panel.view-yaml"), onSelect: () => this._viewTemplateYaml(row, this._deepActiveElement()) },
+          { id: "duplicate", label: tr("mcu-panel.panel.duplicate"), onSelect: () => this._openDuplicate(row) },
+          { id: "export", label: tr("mcu-panel.panel.export"), onSelect: () => this._downloadTemplates([row]) },
+          {
+            id: "delete",
+            label: tr("mcu-panel.panel.delete"),
+            danger: true,
+            disabled: blocked,
+            reason: blocked ? tr("mcu-panel.panel.cannot-delete-linked-cards", { n: row.linked_cards }) : "",
+            onSelect: () => this._openDelete(row),
+          },
+        ],
+      },
+    };
   }
 
   _renderTemplatesTab() {
     const shown = this._filteredTemplates();
     const picked = this._pickedTemplates().length;
     const notice = this._templateNotice;
+    const importInput = () => this.shadowRoot.querySelector("#mcu-template-import");
     return html`
       <div class="content">
         ${this._error
           ? html`<div class="notice error" role="alert">${glyph("error", 20)}<div class="body"><p>${this._error}</p></div></div>`
           : ""}
-        <div class="field">
-          <div class="field-head"><label for="mcu-template-search">${tr("mcu-panel.panel.search-templates")}</label></div>
-          <div class="with-icon">
-            <ha-icon icon="mdi:magnify"></ha-icon>
-            <input id="mcu-template-search" class="input" type="search" .value=${this._templateFilter}
-              @input=${(e) => (this._templateFilter = e.target.value)} />
-          </div>
-        </div>
-        <div class="bar">
-          <button type="button" class="btn btn-secondary" ?disabled=${!this._templates.length} @click=${this._exportTemplates}>
-            <ha-icon icon="mdi:export-variant"></ha-icon>${picked ? tr("mcu-panel.panel.export-n-selected", { n: picked }) : tr("mcu-panel.panel.export-all")}
-          </button>
-          <button type="button" class="btn btn-primary" @click=${this._openNewTemplate}>
-            <ha-icon icon="mdi:plus"></ha-icon>${tr("mcu-panel.panel.new-template")}
-          </button>
-          <button type="button" class="btn btn-secondary" @click=${(e) => e.currentTarget.nextElementSibling.click()}>
-            <ha-icon icon="mdi:import"></ha-icon>${tr("mcu-panel.panel.import")}
-          </button>
-          <input type="file" accept=".json,application/json" hidden @change=${this._importTemplates} />
-        </div>
+        ${renderToolbar({
+          label: tr("mcu-panel.panel.templates"),
+          searchId: "mcu-template-search",
+          search: {
+            value: this._templateFilter,
+            label: tr("mcu-panel.panel.search-templates"),
+            placeholder: tr("mcu-panel.panel.search-templates"),
+            onInput: (v) => (this._templateFilter = v),
+          },
+          count: tr("mcu-panel.panel.count-templates", { n: shown.length }),
+          secondary: [
+            { label: tr("mcu-panel.panel.import"), icon: "mdi:import", onClick: () => importInput().click() },
+            {
+              label: picked ? tr("mcu-panel.panel.export-n-selected", { n: picked }) : tr("mcu-panel.panel.export-all"),
+              icon: "mdi:export-variant",
+              disabled: !this._templates.length,
+              onClick: () => this._exportTemplates(),
+            },
+          ],
+          primary: { label: tr("mcu-panel.panel.new-template"), icon: "mdi:plus", onClick: () => this._openNewTemplate() },
+          extra: html`<input id="mcu-template-import" type="file" accept=".json,application/json" hidden @change=${this._importTemplates} />`,
+        })}
         ${notice
           ? html`<div class="notice ${notice.tone}" role=${notice.tone === "error" ? "alert" : "status"}>${glyph(notice.tone, 20)}<div class="body"><p>${notice.text}</p></div></div>`
           : ""}
-        <div role="status" aria-live="polite" class="help">${tr("mcu-panel.panel.count-templates", { n: shown.length })}</div>
-        ${this._templates.length === 0
+        ${!this._templatesLoaded && !this._error
+          ? renderSkeletonGrid(6, tr("mcu-panel.panel.loading-templates"))
+          : this._templates.length === 0
           ? html`<div class="empty"><strong>${tr("mcu-panel.panel.no-templates-saved-yet")}</strong></div>`
           : shown.length
-          ? html`<div class="rows" role="list">${shown.map((row) => this._renderTemplateRow(row))}</div>`
+          ? renderCardGrid(shown.map((row) => this._templateCard(row)), this._menu, tr("mcu-panel.panel.templates"))
           : html`<p class="help">${tr("mcu-panel.panel.no-templates-match-search")}</p>`}
       </div>
+    `;
+  }
 
-      ${this._viewRow
-        ? html`
+
+  /** The two dialogs. They sit outside the tab body, so the rest of the panel can go inert while one is open. */
+  _renderDialogs() {
+    return html`${this._viewRow ? this._renderEditDialog() : ""}${this._actionMode ? this._renderActionDialog() : ""}`;
+  }
+
+  _renderEditDialog() {
+    return html`
             <div
               class="overlay"
               @click=${this._closeOverlay}
@@ -3401,88 +3808,58 @@ class MagicCardUtilsPanel extends LitElement {
               <div
                 class="dialog"
                 role="dialog"
-                aria-label=${this._viewMode === "edit" ? tr("mcu-panel.panel.edit-template") : tr("mcu-panel.panel.template-preview")}
+                aria-modal="true"
+                aria-labelledby="mcu-dlg-edit-title"
                 @click=${(e) => e.stopPropagation()}
               >
                 <div class="dialog-header">
                   <div class="dialog-title">
-                    <span class="dialog-title-name">${this._viewRow.name || tr("mcu-panel.panel.new-template")}</span>
+                    <span class="dialog-title-name" id="mcu-dlg-edit-title"><span class="vh">${tr("mcu-panel.panel.edit-template")}: </span>${this._viewRow.name || tr("mcu-panel.panel.new-template")}</span>
                     ${this._viewRow.card_type
                       ? html`<span class="chip mono">${this._viewRow.card_type}</span>`
                       : ""}
                   </div>
                   <div class="dialog-header-actions">
-                    ${this._viewMode === "yaml"
-                      ? html`<button type="button" class="icon-btn sm" title=${tr("mcu-panel.panel.edit")} aria-label=${tr("mcu-panel.panel.edit-template-2")} @click=${() => this._openEditTemplate(this._viewRow)}>
-                          ${glyph("pencil")}
-                        </button>`
-                      : ""}
                     <button type="button" class="icon-btn sm close-btn" @click=${this._closeOverlay} title=${tr("mcu-panel.panel.close")} aria-label=${tr("mcu-panel.panel.close")}>${glyph("close")}</button>
                   </div>
                 </div>
                 <div class="dialog-body">
-                  ${this._viewMode === "edit"
-                    ? html`
-                        <div class="pane metadata-pane">
-                          <div class="pane-header">${tr("mcu-panel.panel.template")}</div>
-                          <div class="meta-body">
-                            <div class="field">
-                              <div class="field-head"><label for="mcu-meta-name">${tr("mcu-panel.panel.name")}</label></div>
-                              <input id="mcu-meta-name" class="input" type="text" .value=${this._editMeta.name}
-                                @input=${(e) => (this._editMeta = { ...this._editMeta, name: e.target.value })} />
-                            </div>
-                            <div class="field">
-                              <div class="field-head"><label for="mcu-meta-description">${tr("mcu-panel.panel.description")}</label></div>
-                              <input id="mcu-meta-description" class="input" type="text" .value=${this._editMeta.description}
-                                @input=${(e) => (this._editMeta = { ...this._editMeta, description: e.target.value })} />
-                            </div>
-                            <div class="field">
-                              <div class="field-head"><label for="mcu-meta-type">${tr("mcu-panel.panel.card-type")}</label></div>
-                              <input id="mcu-meta-type" class="input mono" type="text" placeholder=${"custom:magic-card"} .value=${this._editMeta.card_type}
-                                @input=${(e) => (this._editMeta = { ...this._editMeta, card_type: e.target.value })} />
-                            </div>
-                            <p class="help">${tr("mcu-panel.panel.edit-the-card-using-the-editor-on-the")}</p>
-                          </div>
-                        </div>
-                      `
-                    : html`
-                        <div class="pane yaml-pane">
-                          <div class="pane-header">YAML</div>
-                          <pre class="yaml-body">${dumpYaml(this._viewRow.raw && this._viewRow.raw.config ? this._viewRow.raw.config : this._viewRow.raw || {})}</pre>
-                        </div>
-                      `}
+                  <div class="pane metadata-pane">
+                    <div class="pane-header">${tr("mcu-panel.panel.template")}</div>
+                    <div class="meta-body">
+                      <div class="field">
+                        <div class="field-head"><label for="mcu-meta-name">${tr("mcu-panel.panel.name")}</label></div>
+                        <input id="mcu-meta-name" class="input" type="text" .value=${this._editMeta.name}
+                          @input=${(e) => (this._editMeta = { ...this._editMeta, name: e.target.value })} />
+                      </div>
+                      <div class="field">
+                        <div class="field-head"><label for="mcu-meta-description">${tr("mcu-panel.panel.description")}</label></div>
+                        <input id="mcu-meta-description" class="input" type="text" .value=${this._editMeta.description}
+                          @input=${(e) => (this._editMeta = { ...this._editMeta, description: e.target.value })} />
+                      </div>
+                      <div class="field">
+                        <div class="field-head"><label for="mcu-meta-type">${tr("mcu-panel.panel.card-type")}</label></div>
+                        <input id="mcu-meta-type" class="input mono" type="text" placeholder=${"custom:magic-card"} .value=${this._editMeta.card_type}
+                          @input=${(e) => (this._editMeta = { ...this._editMeta, card_type: e.target.value })} />
+                      </div>
+                      <p class="help">${tr("mcu-panel.panel.edit-the-card-using-the-editor-on-the")}</p>
+                    </div>
+                  </div>
                   <div class="pane editor-pane">
-                    <div class="pane-header">${this._viewMode === "edit" ? tr("mcu-panel.panel.editor") : tr("mcu-panel.panel.preview")}</div>
-                    ${this._viewMode === "edit"
-                      ? html`<div class="editor-host" @config-changed=${this._onEditorConfigChanged}></div>`
-                      : html`
-                          <div class="preview-wrap">
-                            ${this._previewError
-                              ? html`<div class="notice error preview-note" role="alert">${glyph("error", 20)}<div class="body"><p>${this._previewError}</p></div></div>`
-                              : ""}
-                            <div class="preview-host"></div>
-                          </div>
-                        `}
+                    <div class="pane-header">${tr("mcu-panel.panel.editor")}</div>
+                    <div class="editor-host" @config-changed=${this._onEditorConfigChanged}></div>
                   </div>
                 </div>
-                ${this._viewMode === "edit" ? html`
-                  <div class="dialog-footer">
-                    ${this._editError
-                      ? html`<div class="footer-note"><div class="notice error" role="alert">${glyph("error", 20)}<div class="body"><p>${this._editError}</p></div></div></div>`
-                      : ""}
-                    <button type="button" class="btn btn-secondary" @click=${this._closeOverlay}>${tr("mcu-panel.panel.cancel")}</button>
-                    <button type="button" class="btn btn-primary" @click=${this._saveEditedTemplate} ?disabled=${this._submitting}>${this._submitting ? tr("mcu-panel.panel.saving") : tr("mcu-panel.panel.save")}</button>
-                  </div>
-                ` : ""}
+                <div class="dialog-footer">
+                  ${this._editError
+                    ? html`<div class="footer-note"><div class="notice error" role="alert">${glyph("error", 20)}<div class="body"><p>${this._editError}</p></div></div></div>`
+                    : ""}
+                  <button type="button" class="btn btn-secondary" @click=${this._closeOverlay}>${tr("mcu-panel.panel.cancel")}</button>
+                  <button type="button" class="btn btn-primary" @click=${this._saveEditedTemplate} ?disabled=${this._submitting}>${this._submitting ? tr("mcu-panel.panel.saving") : tr("mcu-panel.panel.save")}</button>
+                </div>
               </div>
             </div>
-          `
-        : ""}
-
-      ${this._actionMode
-        ? this._renderActionDialog()
-        : ""}
-    `;
+          `;
   }
 
   _renderActionDialog() {
@@ -3498,16 +3875,18 @@ class MagicCardUtilsPanel extends LitElement {
         <div
           class="dialog action-dialog"
           role="dialog"
+          aria-modal="true"
+          aria-labelledby="mcu-dlg-action-title mcu-dlg-action-name"
           @click=${(e) => e.stopPropagation()}
         >
           <div class="dialog-header">
             <div class="dialog-title">
-              <span class="dialog-title-name">
+              <span class="dialog-title-name" id="mcu-dlg-action-title">
                 ${this._actionMode === "duplicate"
                   ? tr("mcu-panel.panel.duplicate-template")
                   : tr("mcu-panel.panel.delete-template")}
               </span>
-              <span class="chip mono">${row.name}</span>
+              <span class="chip mono" id="mcu-dlg-action-name">${row.name}</span>
             </div>
             <button
               type="button"
@@ -3613,7 +3992,7 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   static get styles() {
-    return draftingStyles;
+    return [...draftingStyles, blocksStyles, homeStyles];
   }
 }
 
@@ -3627,6 +4006,8 @@ export const _testing = {
   shapeRowExtra: _shapeRowExtra,
   createPresetBackend: _createPresetBackend,
   compareCalVer: _compareCalVer,
+  CHIP_LABELS,
+  LIB_SLOTS,
   FOCUS_KEY_RE,
   MIN_MAGIC_CARD_FOR_EDITORS,
   EDITORS_MIN_CONTRACT_REVISION,

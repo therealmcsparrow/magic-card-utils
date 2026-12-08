@@ -45,13 +45,13 @@ A breaking change to the contract raises `apiVersion`; Magic Card Utils then rai
 
 | Feature | Magic Card |
 | --- | --- |
-| Templates tab: table, template view, preview, editor | Any version |
+| Templates tab: cards, details pane, preview, editor | Any version |
 | Open in studio | A version with the studio |
 | Animations tab | 2026.10.01 or newer, with `magic-card-animation-studio.js` next to `magic-card.js` |
 | Themes tab and Forum shot tab | Any version. Both come with Magic Card Utils, so update Magic Card Utils and Magic Card together. |
-| Library, Icons and Shapes tabs, and icons in Home Assistant's icon picker | 2026.10.11-beta.1 or newer |
+| Library tab (Icons and Shapes chips), and icons in Home Assistant's icon picker | 2026.10.11-beta.1 or newer |
 | Shared templates on cards for non-admin users | 2026.10.11-beta.2 or newer, together with Magic Card Utils 2026.10.11 or newer |
-| Images tab, and library images in image modules and background layers | 2026.11.04 or newer |
+| Images chip of the Library, and library images in image modules and background layers | 2026.11.04 or newer |
 
 Non-admin users need both sides updated. With an older Magic Card Utils, a new Magic Card still shows templates to admin users but tells non-admin users the template couldn't be loaded. With an older Magic Card, admin users see templates as before and non-admin users still don't.
 
@@ -59,7 +59,7 @@ Use the newest Magic Card release where you can. Magic Card's own documentation 
 
 ### Which version the editors need
 
-The Library, Icons and Shapes tabs check the installed Magic Card's `window.MagicCard.version` against 2026.10.11-beta.1. Version numbers are compared like this:
+The Library tab checks the installed Magic Card's `window.MagicCard.version` against 2026.10.11-beta.1. Version numbers are compared like this:
 
 - The three numbers (2026.10.11) decide first.
 - A release is newer than its own pre-releases, so 2026.10.11 satisfies a minimum of 2026.10.11-beta.1.
@@ -68,4 +68,4 @@ The Library, Icons and Shapes tabs check the installed Magic Card's `window.Magi
 
 Magic Card versions below the minimum, or a Magic Card that doesn't report its version, show this message in place of the editors: "Drawing icons and shapes here needs Magic Card 2026.10.11-beta.1 or newer. Update Magic Card." See [Troubleshooting](../troubleshooting/README.md#messages-in-the-panel).
 
-The Images tab uses the same check with its own minimum, 2026.11.04. Magic Card versions below it, or a Magic Card that doesn't report its version, show "Drawing images here needs Magic Card 2026.11.04 or newer. Update Magic Card." in place of the editor. The same comparison rules apply.
+The Images chip uses the same check with its own minimum, 2026.11.04. Magic Card versions below it, or a Magic Card that doesn't report its version, show "Drawing images here needs Magic Card 2026.11.04 or newer. Update Magic Card." in place of the editor. The same comparison rules apply.

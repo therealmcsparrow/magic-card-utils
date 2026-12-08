@@ -9,7 +9,15 @@ The studio itself is part of Magic Card. How to use it is documented in the [Mag
 - [Saving and deleting](#saving-and-deleting)
 - [Open one animation directly](#open-one-animation-directly)
 
-The tab lists your animations. The animation studio, with its own library and editor, fills the whole window, like the icon, shape and image editors. **Close** in its top bar returns to the tab.
+The tab lists your animations as cards. See [Panel layout](layout.md) for the toolbar, cards and details pane.
+
+- Each card shows the name and, under it, the kind (Keyframes, Particles, Path or Sequence) and the id. The panel draws no live preview, so the card shows an icon for the kind. Open the animation in the studio to see it play.
+- Click a card to see its details: Preview, which says to open the animation in the studio, and Details with the name, id and kind.
+- **Open in studio** is the one action. It is the button on the card and in the details pane. Double-clicking a card, or pressing Enter on it, does the same. The cards have no More actions menu: export and delete are in the studio's own list.
+- **New animation** and **Import** in the toolbar both open the studio at its own list, which holds both actions.
+- **Search animations** filters by name, id and kind. With none saved, the tab says "No animations saved yet". With no match, it says "No animations match your search."
+
+The animation studio, with its own library and editor, fills the whole window, like the icon, shape and image editors. **Close** in its top bar returns to the tab.
 
 ## Requirements
 
@@ -19,13 +27,13 @@ The tab lists your animations. The animation studio, with its own library and ed
 
 ## Loading
 
-The tab loads its parts the first time you open it, in this order:
+The tab loads the animation library when you open it. The studio and Magic Card load the first time you open an animation or choose New animation or Import. The order is:
 
 1. The animation library, from the integration.
 2. Magic Card, from your dashboard resource. The studio's preview plays on a real Magic Card.
 3. The animation studio, from `magic-card-animation-studio.js` next to `magic-card.js`.
 
-A spinner shows while it loads. When a step fails, the tab shows a message and a **Try again** button:
+Grey placeholder cards show while the list loads, and a spinner shows while the studio loads. When a step fails, the tab shows a message and a **Try again** button:
 
 | Message | Cause |
 | --- | --- |
@@ -53,4 +61,4 @@ Add `?animation=<id>` to the panel URL to open the Animations tab with that anim
 /magic-card-utils?animation=doorbell-wiggle
 ```
 
-While you work, the panel keeps `?animation=` in the URL in step with the open animation, so you can copy the address to come back to it. An id that isn't a valid animation id (see [Limits](../concepts/animation-library.md#limits)) is ignored and the panel opens on the Templates tab.
+While you work, the panel keeps `?animation=` in the URL in step with the open animation, so you can copy the address to come back to it. An id that isn't a valid animation id (see [Limits](../concepts/animation-library.md#limits)) is ignored, and the panel opens where it would without the link. See [Where the panel opens](README.md#where-the-panel-opens).
