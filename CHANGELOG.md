@@ -23,6 +23,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Look.** The panel uses your Home Assistant theme colours and font. A monospaced font is used only for ids, card types, paths and YAML. The header and tabs share one row, grey placeholder cards show while a tab loads, and a short message confirms a save, delete or export.
 - An invalid `?animation=` link no longer opens Templates. The panel opens where it would without the link.
 
+## [2026.12.01] - 2026-12-04
+
+For Magic Card 2026.12.01. The theme editor, the forum shot and the i18n runtime are exported again from that card release. This release also contains everything in 2026.11.10-beta.1 and 2026.11.10-beta.2.
+
+### Added
+- `images_save` takes an optional `create_only`. With it, a save only creates an image: if the id is taken, the command answers the new `exists` error and the stored image stays unchanged. `create_only` together with `base_updated_at` answers `invalid_format`. `images_list` reports `caps.create_only: true` so a client can tell. The images contract is now 1.4.0. See the [API](documentation/api/README.md).
+
+## [2026.11.10-beta.2] - 2026-11-30
+
+For Magic Card 2026.11.11-beta.2. The theme editor and forum shot are exported again from that card release; nothing else changed.
+
+## [2026.11.10-beta.1] - 2026-11-30
+
+For Magic Card 2026.11.11-beta.1, whose card picker reads your own card-suggestion templates through the new command below.
+
+### Added
+- **Card suggestions.** The new read-only command `magic_card_utils/card_suggestions/list` lists your own card-suggestion templates from `/config/magic-card/card-suggestions/<domain>/*.yaml`, so Magic Card can offer them on the card picker's By entity tab. One file is one look. Files over 64 KiB, files that are not a mapping, YAML errors and anything past 500 files come back in an `errors` list. Names are checked, paths that leave the folder through links are skipped, and `!include`, `!secret` and `!env_var` are not supported. Any signed-in user can call it. The format is in the Magic Card documentation under Card picker templates.
+
 ### Fixed
 - The `dark_logo` brand images are removed because they were identical to `logo`, which Home Assistant already uses in dark mode when there is no dark logo. Hassfest flagged the duplicates, and that blocked the HACS default listing.
 
@@ -442,7 +460,10 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.11.06...HEAD
+[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.01...HEAD
+[2026.12.01]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.01
+[2026.11.10-beta.2]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.10-beta.2
+[2026.11.10-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.10-beta.1
 [2026.11.06]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.06
 [2026.11.05]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.05
 [2026.11.04]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.04

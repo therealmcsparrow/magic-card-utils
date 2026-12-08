@@ -1,6 +1,6 @@
 """Saved full drawings ("library images") for Magic Card: storage, validation and WebSocket API.
 
-Implements the images part of mcu-library 1.3.0, see library_images_contract.py. An index Store holds
+Implements the images part of mcu-library 1.4.0, see library_images_contract.py. An index Store holds
 the small metadata of every image; each body (svg, bindings, animation, thumb, meta) is its own JSON file
 in a folder under .storage, so one 1 MiB drawing never has to be loaded with the others. Magic Card
 sanitises every image again before it renders it; the checks here are defence in depth and size/shape
@@ -44,6 +44,7 @@ from .library import (
 from .library_contract import (
     ATTR_DENY_RE,
     ERR_CONFLICT,
+    ERR_INVALID_FORMAT,
     ERR_SAVE_FAILED,
     LIBRARY_ID_RE,
     SIGNAL_LIBRARY_UPDATED,
@@ -845,19 +846,27 @@ class Images:
 
     # ---- writes
 
-    def check_save(self, image_id: str, base_updated_at: str | None) -> str | None:
+    def check_save(
+        self, image_id: str, base_updated_at: str | None, create_only: bool = False
+    ) -> str | None:
         """Return an error code when the save must be refused, else None."""
         existing = self.index.get(image_id)
+        if create_only:
+            if base_updated_at is not None:
+                return ERR_INVALID_FORMAT
+            return contract.ERR_EXISTS if existing is not None else None
         if existing is None and base_updated_at is not None:
             return ERR_CONFLICT
         if existing is not None and existing["updated_at"] != base_updated_at:
             return ERR_CONFLICT
         return None
 
-    async def async_save(self, image: dict, base_updated_at: str | None) -> tuple[dict | None, str | None]:
+    async def async_save(
+        self, image: dict, base_updated_at: str | None, create_only: bool = False
+    ) -> tuple[dict | None, str | None]:
         """Store a validated image. Returns (summary, None) or (None, error code)."""
         async with self._lock:
-            code = self.check_save(image["id"], base_updated_at)
+            code = self.check_save(image["id"], base_updated_at, create_only)
             if code:
                 return None, code
             image_id = image["id"]
@@ -956,7 +965,11 @@ def ws_images_list(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         msg["id"],
         {
             "images": images.summaries(),
-            "caps": {"image_max_bytes": contract.IMAGE_MAX_BYTES, "animation": contract.IMAGE_CAPS_ANIMATION},
+            "caps": {
+                "image_max_bytes": contract.IMAGE_MAX_BYTES,
+                "animation": contract.IMAGE_CAPS_ANIMATION,
+                "create_only": True,
+            },
         },
     )
 
@@ -994,6 +1007,7 @@ async def ws_images_get(hass: HomeAssistant, connection: websocket_api.ActiveCon
         vol.Required("type"): contract.CMD_IMAGES_SAVE,
         vol.Required("image"): dict,
         vol.Optional("base_updated_at"): str,
+        vol.Optional("create_only"): bool,
     }
 )
 @websocket_api.require_admin
@@ -1009,14 +1023,23 @@ async def ws_images_save(hass: HomeAssistant, connection: websocket_api.ActiveCo
     if errors:
         _send_invalid(connection, msg["id"], "The image is not valid", errors)
         return
+    base_updated_at = msg.get("base_updated_at")
+    create_only = msg.get("create_only", False)
+    if create_only and base_updated_at is not None:
+        _send_invalid(connection, msg["id"], "A create-only save takes no base_updated_at")
+        return
     try:
-        summary, code = await images.async_save(image, msg.get("base_updated_at"))
+        summary, code = await images.async_save(image, base_updated_at, create_only)
     except Exception:  # noqa: BLE001 - log details, answer generically
         _LOGGER.exception("Saving image %r failed", image["id"])
         connection.send_error(msg["id"], ERR_SAVE_FAILED, "The image could not be saved")
         return
-    if code == ERR_CONFLICT:
+    if code == contract.ERR_EXISTS:
+        connection.send_error(msg["id"], code, "An image with this id already exists")
+    elif code == ERR_CONFLICT:
         connection.send_error(msg["id"], code, "The image was changed elsewhere; reload and try again")
+    elif code:
+        connection.send_error(msg["id"], code, "The image could not be saved")
     else:
         connection.send_result(msg["id"], {"image": summary})
 

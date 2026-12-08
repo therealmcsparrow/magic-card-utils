@@ -1,8 +1,8 @@
-"""Contract: mcu-library 1.3.0, images part. Saved full drawings ("library images") for Magic Card.
+"""Contract: mcu-library 1.4.0, images part. Saved full drawings ("library images") for Magic Card.
 
-mcu-library 1.3.0 = library_contract.py (icons, shapes, theme presets, provider, panel) plus this module;
+mcu-library 1.4.0 = library_contract.py (icons, shapes, theme presets, provider, panel) plus this module;
 MCU_LIBRARY_CONTRACT_VERSION in library_contract.py names the same version. Additive over 1.1.0: every new
-field is optional for the caller, and no command or error changes. TypeScript mirror (same version, names
+field is optional for the caller, and the only new error code is ERR_EXISTS. TypeScript mirror (same version, names
 and rules): magic-card src/contracts/mcu-library-images.ts. The morph rule mirrors magic-card
 src/contracts/svg-safety.ts 1.4.0 and the animation record mirrors src/contracts/image-animation.ts 1.1.3.
 Card-side use (reference format, rendering, sanitiser lists): magic-card src/contracts/svg-image.ts.
@@ -33,7 +33,7 @@ Storage (kept apart from icons and shapes because one image can be 1 MiB and the
 Commands (``type``: request -> result). Reads: any authenticated user (@callback / @async_response, never
 @require_admin), because dashboards render for every user. Writes: @require_admin + @async_response.
 - CMD_IMAGES_LIST   {} -> {images: [ImageSummary], caps: ImageCaps}   (includes thumb and animated)
-                    caps is always {image_max_bytes: IMAGE_MAX_BYTES, animation: IMAGE_CAPS_ANIMATION};
+                    caps is always {image_max_bytes: IMAGE_MAX_BYTES, animation: IMAGE_CAPS_ANIMATION, create_only: true};
                     a card that gets no caps treats the server as an older one (256 KiB, no animation).
 - CMD_IMAGES_GET    {ids: [str] (1..MAX_IMAGE_GET_IDS)} -> {images: [SavedImage]}  (unknown ids left out)
                     More than MAX_IMAGE_GET_IDS ids: error ERR_TOO_MANY ("too_many"), no partial result.
@@ -42,8 +42,13 @@ Commands (``type``: request -> result). Reads: any authenticated user (@callback
                     An empty list: invalid_format. Callers split longer lists into calls of at most
                     MAX_IMAGE_GET_IDS (the card never sends more). Eight bodies at IMAGE_MAX_BYTES each
                     fit in one websocket reply.
-- CMD_IMAGES_SAVE   {image: SavedImageInput, base_updated_at?: str} -> {image: ImageSummary}
-                    (the summary, never the body echoed back)
+- CMD_IMAGES_SAVE   {image: SavedImageInput, base_updated_at?: str, create_only?: bool} -> {image: ImageSummary}
+                    (the summary, never the body echoed back). create_only (1.4.0, additive; default
+                    false = the old behaviour): the save only creates. A taken id answers ERR_EXISTS
+                    ("exists") and keeps the stored image; the check runs under the save lock, so two
+                    racing creates cannot both win. create_only together with base_updated_at is
+                    invalid_format. A non-bool create_only is invalid_format. A card sends the key
+                    only when images_list advertises caps.create_only (an older server rejects it).
 - CMD_IMAGES_DELETE {image_id: str} -> {}                    (unknown id: success)
 - The existing CMD_SUBSCRIBE gains {action: "saved", kind: "images", image: ImageEventSummary}
   and {action: "deleted", kind: "images", id}. Events never carry svg, bindings, animation or thumb.
@@ -197,7 +202,7 @@ from __future__ import annotations
 import re
 from typing import Literal, NotRequired, TypedDict
 
-MCU_LIBRARY_IMAGES_CONTRACT_VERSION = "1.3.0"
+MCU_LIBRARY_IMAGES_CONTRACT_VERSION = "1.4.0"
 
 STORAGE_KEY_IMAGES = "magic_card_utils.images"
 IMAGE_DIR = ".storage/magic_card_utils_images"
@@ -210,6 +215,8 @@ CMD_IMAGES_DELETE = "magic_card_utils/images_delete"
 
 # images_get error code for more than MAX_IMAGE_GET_IDS ids.
 ERR_TOO_MANY = "too_many"
+# images_save with create_only on an id that is already stored (1.4.0).
+ERR_EXISTS = "exists"
 # images_get: a list longer than this is refused by the schema (invalid_format) before any id is read.
 MAX_IMAGE_GET_IDS_SCHEMA = 64
 # Validation error message (like "too_large") for a TEXT_DENY word found anywhere in the markup, text
@@ -351,6 +358,7 @@ class ImageSummary(TypedDict):
 class ImageCaps(TypedDict):
     image_max_bytes: int
     animation: int
+    create_only: bool
 
 
 class ImagesListResult(TypedDict):

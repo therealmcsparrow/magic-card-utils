@@ -80,8 +80,8 @@ The panel imports `t`, `tx` and `locale` from `mc-i18n-panel.js`, already bound 
 | Field | Value |
 | --- | --- |
 | Files | `mc-i18n.js`, `mc-i18n-panel.js` |
-| Magic Card commit | the Magic Card main commit written in `.magic-card-ref` (2026.11.09), for both files |
-| SHA-256 `mc-i18n.js` | `aefa56ac90aed1d114571fe8db490c90365dcc072e0db57ecabd7e058f0f92a5` |
+| Magic Card commit | the Magic Card main commit written in `.magic-card-ref` (2026.12.01), for both files |
+| SHA-256 `mc-i18n.js` | `cdef081bbbe418f71af0c2f6e0d2728655d9a1019c6be95654eb61d318a6e1f5` |
 | SHA-256 `mc-i18n-panel.js` | `8ae532896a9c878e6ad59ead3787384d2299c78e575bfb43291a1474c3d6d5e4` |
 | Sources in this repo | `magic_card_utils_panel.js` (the `tr()` calls), `i18n/en-GB.json` (English, notes and length limits), `i18n/nl.json` (written by hand, with the hash of the English it was made from), `i18n/en-US.json` (generated) |
 

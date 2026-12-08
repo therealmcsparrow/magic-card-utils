@@ -115,6 +115,18 @@ Library images are drawings you make in Magic Card's image editor and save to th
 
 A drawing can show the layout of your home, so check what goes into it. For what is stored, who can read it and what an export file holds, see the [Magic Card privacy page for images](https://github.com/therealmcsparrow/magic-card/blob/main/documentation/images/privacy.md). The [Images page](https://github.com/therealmcsparrow/magic-card-utils/blob/main/documentation/panel/images.md) covers the chip in detail.
 
+## Card suggestions
+
+You can add your own looks to Home Assistant's card picker. Put one YAML file per look in `/config/magic-card/card-suggestions/<domain>/`, where `<domain>` is the entity domain, such as `light` or `sensor`. Magic Card offers each file on the picker's **By entity** tab for entities of that domain.
+
+- One file is one look. Only `.yaml` and `.yml` files directly inside a domain folder are read.
+- Domain folder names use lowercase letters, digits and underscores. File names use letters, digits, spaces, dots, dashes and underscores.
+- A file can be up to 64 KiB, and at most 500 files are read. A file that is too big, is not a mapping or has a YAML error is skipped and reported to Magic Card.
+- `!include`, `!secret` and `!env_var` do not work in these files.
+- Edits show up the next time the picker opens, with no restart. Any signed-in user can read the list, and only the files in that folder are read.
+
+The file format is described in the Magic Card documentation, in [Card picker templates](https://github.com/therealmcsparrow/magic-card/blob/main/documentation/editor/README.md#card-picker-templates).
+
 ## Documentation
 
 The [documentation](https://github.com/therealmcsparrow/magic-card-utils/tree/main/documentation) covers everything in detail:
