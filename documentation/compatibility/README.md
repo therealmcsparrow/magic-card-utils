@@ -52,6 +52,7 @@ A breaking change to the contract raises `apiVersion`; Magic Card Utils then rai
 | Library tab (Icons and Shapes chips), and icons in Home Assistant's icon picker | 2026.10.11-beta.1 or newer |
 | Shared templates on cards for non-admin users | 2026.10.11-beta.2 or newer, together with Magic Card Utils 2026.10.11 or newer |
 | Images chip of the Library, and library images in image modules and background layers | 2026.11.04 or newer |
+| Library items as cards under the panel toolbar (search, count, Import, Export all, New) | 2026.12.02 or newer. Older versions show the Library as a list with Magic Card's own buttons. |
 
 Non-admin users need both sides updated. With an older Magic Card Utils, a new Magic Card still shows templates to admin users but tells non-admin users the template couldn't be loaded. With an older Magic Card, admin users see templates as before and non-admin users still don't.
 

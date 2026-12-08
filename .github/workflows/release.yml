@@ -101,7 +101,6 @@ jobs:
           fontsource = os.environ["FONTSOURCE_VERSION"]
           font_comps = []
           for package, file, website in [
-              ("space-grotesk", "space-grotesk-latin-wght-normal.woff2", "https://github.com/floriankarsten/space-grotesk"),
               ("jetbrains-mono", "jetbrains-mono-latin-wght-normal.woff2", "https://github.com/JetBrains/JetBrainsMono"),
           ]:
               font_file = f"{www}/fonts/{file}"

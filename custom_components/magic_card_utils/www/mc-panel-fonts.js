@@ -1,6 +1,5 @@
-// The two faces the panel draws its text in. Both load from www/fonts through the FontFace API, once per page.
+// The face the panel draws its code text in. It loads from www/fonts through the FontFace API, once per page.
 export const FONT_FACES = [
-  { family: "MCU Space Grotesk", file: "./fonts/space-grotesk-latin-wght-normal.woff2" },
   { family: "MCU JetBrains Mono", file: "./fonts/jetbrains-mono-latin-wght-normal.woff2" },
 ];
 
@@ -21,7 +20,7 @@ async function loadFaces() {
   }
 }
 
-/** Adds both faces to the document once. Resolves false when a face or the API is missing (a later call tries again); the system fonts then stay. */
+/** Adds the face to the document once. Resolves false when a face or the API is missing (a later call tries again); the system fonts then stay. */
 export function loadPanelFonts() {
   if (!loading) {
     loading = loadFaces().then((ok) => {
