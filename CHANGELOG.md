@@ -4,7 +4,12 @@ All notable changes to Magic Card Utils are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions use calendar versioning (`YYYY.MM.NN`).
 
-## [Unreleased]
+## [2026.12.02] - 2026-12-08
+
+The redesigned side panel, with everything in 2026.12.2-beta.1 below. It needs Magic Card 2026.12.01 or newer; the Library shows cards with Magic Card 2026.12.02 or newer.
+
+### Changed
+- **Library cards.** With Magic Card 2026.12.02 or newer, the Library chips show your icons, shapes, images and presets as cards, under the same toolbar as the other tabs (search, count, Import, Export all and the New button). Older Magic Card versions keep the old list and the view's own toolbar. See [Library](documentation/panel/library.md).
 
 ## [2026.12.2-beta.1] - 2026-12-08
 
@@ -464,7 +469,7 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.2-beta.1...HEAD
+[2026.12.02]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.02
 [2026.12.2-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.2-beta.1
 [2026.12.01]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.01
 [2026.11.10-beta.2]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.11.10-beta.2
