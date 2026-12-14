@@ -43,7 +43,7 @@ Magic Card Utils is the Home Assistant integration behind [Magic Card](https://g
 - Magic Card **2026.11.04** or newer for the Images chip and for library images on cards.
 - Magic Card **2026.12.02** or newer for the Library as cards under the panel toolbar. Older versions show the Library as a list.
 
-Magic Card 2026.12.02 meets all of these. The Themes tab and the Forum shot tab need no particular Magic Card version, because their files are part of Magic Card Utils.
+Magic Card 2026.12.03 meets all of these. The Themes tab and the Forum shot tab need no particular Magic Card version, because their files are part of Magic Card Utils.
 
 ## Check a genuine release
 
