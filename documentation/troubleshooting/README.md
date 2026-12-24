@@ -11,6 +11,7 @@ Find the message you see, or the symptom, below.
 - [Delete is disabled](#delete-is-disabled)
 - [A linked card stopped finding its template](#a-linked-card-stopped-finding-its-template)
 - [Setting up the integration fails](#setting-up-the-integration-fails)
+- [A KeyError in the log after you save a dashboard](#a-keyerror-in-the-log-after-you-save-a-dashboard)
 - [Reporting a problem](#reporting-a-problem)
 
 ## Messages in the panel
@@ -81,6 +82,12 @@ The template was renamed or deleted. Renaming doesn't change the cards that link
 
 - **"Magic Card Utils is already configured."** The integration can be set up once; it's already there under **Settings → Devices & Services**.
 - **An error in the log during setup:** check you run Home Assistant 2024.7 or newer, and that the integration is up to date.
+
+## A KeyError in the log after you save a dashboard
+
+Magic Card Utils 2026.12.03 and older kept listening for dashboard saves after the integration was unloaded or reloaded. Saving its options reloads it. From then on, every dashboard save wrote `KeyError: 'magic_card_utils'` to the log, and every reload added one more listener.
+
+Update to Magic Card Utils 2026.12.04 or newer and restart Home Assistant. The restart removes the listeners that were left behind.
 
 ## Reporting a problem
 

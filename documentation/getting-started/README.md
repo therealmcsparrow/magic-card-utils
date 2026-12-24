@@ -24,21 +24,23 @@
 On Home Assistant 2026.11 or newer:
 
 1. Go to **Settings → Marketplace**.
-2. Choose **Add from link** and enter `https://github.com/therealmcsparrow/magic-card-utils`. The first time, Home Assistant asks you to accept its risk notice and to connect GitHub.
+2. Search for **Magic Card Utils**.
 3. Install **Magic Card Utils**.
 4. Restart Home Assistant.
 
-Add and install `https://github.com/therealmcsparrow/magic-card` the same way.
+If the search doesn't find it, add it by its link: choose **Add from link** and enter `https://github.com/therealmcsparrow/magic-card-utils`. The first time, Home Assistant asks you to accept its risk notice and to connect GitHub.
+
+Find and install **Magic Card** the same way. Its link is `https://github.com/therealmcsparrow/magic-card`.
 
 ## Install with HACS
 
 On Home Assistant before 2026.11:
 
 1. Open HACS in Home Assistant.
-2. Open the menu (⋮) in the top right and select **Custom repositories**.
-3. Add `https://github.com/therealmcsparrow/magic-card-utils` with type **Integration**.
-4. Search for **Magic Card Utils** in HACS and click **Download**.
-5. Restart Home Assistant.
+2. Search for **Magic Card Utils** and click **Download**.
+3. Restart Home Assistant.
+
+If the search doesn't find it, add it as a custom repository: open the menu (⋮) in the top right, select **Custom repositories**, and add `https://github.com/therealmcsparrow/magic-card-utils` with type **Integration**. Then download it as above.
 
 Install Magic Card in HACS as well. The Images chip of the Library needs Magic Card 2026.11.04 or newer. If your Magic Card is older, the chip says so and asks you to update Magic Card. Magic Card 2026.11.04 meets every requirement of the panel.
 

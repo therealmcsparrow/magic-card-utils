@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.12.04] - 2026-12-25
+
+It works with Magic Card 2026.12.01 or newer, the same as 2026.12.03. The theme editor and Forum shot files come from Magic Card 2026.12.04.
+
+### Added
+- **Source of the minified files.** The README has a new section, [Source of the minified files](README.md#source-of-the-minified-files). It says the `magic-card-*.js` files in `www/` are built from the Magic Card repository, and how to rebuild them.
+
+### Changed
+- **Install steps search first.** The README and [Getting started](documentation/getting-started/README.md) now tell you to search for Magic Card Utils in the Marketplace or in HACS. Adding it by its link, or as a custom repository, is still described for when the search doesn't find it. The HACS badge in the README says Default, because Magic Card Utils is in the HACS default list.
+- **Theme editor and Forum shot files rebuilt from Magic Card 2026.12.04.** They carry its version. They work the same as before.
+
+### Fixed
+- **A listener stayed behind after a reload.** Unloading or reloading the integration (saving its options reloads it) no longer leaves a Lovelace listener behind. Before, every dashboard save after an unload logged a `KeyError`, and every reload added one more listener. The listener now belongs to the config entry and is removed with it. See [A KeyError in the log after you save a dashboard](documentation/troubleshooting/README.md#a-keyerror-in-the-log-after-you-save-a-dashboard).
+
 ## [2026.12.03] - 2026-12-15
 
 It works with Magic Card 2026.12.01 or newer, the same as 2026.12.02. The theme editor and Forum shot files come from Magic Card 2026.12.03.

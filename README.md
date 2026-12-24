@@ -43,7 +43,7 @@ Magic Card Utils is the Home Assistant integration behind [Magic Card](https://g
 - Magic Card **2026.11.04** or newer for the Images chip and for library images on cards.
 - Magic Card **2026.12.02** or newer for the Library as cards under the panel toolbar. Older versions show the Library as a list.
 
-Magic Card 2026.12.03 meets all of these. The Themes tab and the Forum shot tab need no particular Magic Card version, because their files are part of Magic Card Utils.
+Magic Card 2026.12.04 meets all of these. The Themes tab and the Forum shot tab need no particular Magic Card version, because their files are part of Magic Card Utils.
 
 ## Check a genuine release
 
@@ -53,24 +53,24 @@ Releases are built by a GitHub Actions workflow, and the Marketplace and HACS in
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=therealmcsparrow&repository=magic-card-utils&category=integration)
 
-Click the button above to open the repository on your own Home Assistant. On 2026.11 or newer it opens the Marketplace. On older versions it opens HACS, which must be installed. Install it and restart Home Assistant. Or add it by hand:
+Click the button above to open the repository on your own Home Assistant. On 2026.11 or newer it opens the Marketplace. On older versions it opens HACS, which must be installed. Install it and restart Home Assistant.
 
 ### Marketplace (Home Assistant 2026.11 or newer)
 
-Magic Card Utils isn't in the Marketplace catalogue, so you add it by its link.
-
 1. Go to **Settings → Marketplace**.
-2. Choose **Add from link** and enter `https://github.com/therealmcsparrow/magic-card-utils`. The first time, Home Assistant asks you to accept its risk notice and to connect GitHub.
+2. Search for **Magic Card Utils**.
 3. Install **Magic Card Utils**.
 4. Restart Home Assistant.
+
+If the search doesn't find it, add it by its link: choose **Add from link** and enter `https://github.com/therealmcsparrow/magic-card-utils`. The first time, Home Assistant asks you to accept its risk notice and to connect GitHub.
 
 ### HACS (Home Assistant before 2026.11)
 
 1. Open HACS in Home Assistant.
-2. Open the menu (⋮) in the top right and select **Custom repositories**.
-3. Add `https://github.com/therealmcsparrow/magic-card-utils` with type **Integration**.
-4. Search for **Magic Card Utils** in HACS and click **Download**.
-5. Restart Home Assistant.
+2. Search for **Magic Card Utils** and click **Download**.
+3. Restart Home Assistant.
+
+If the search doesn't find it, add it as a custom repository: open the menu (⋮) in the top right, select **Custom repositories**, and add `https://github.com/therealmcsparrow/magic-card-utils` with type **Integration**. Then download it as above.
 
 ### Manual installation
 
@@ -166,6 +166,12 @@ If you'd like to support the project, you can buy me a coffee on [Ko-fi](https:/
 
 Contributions are welcome! Please open an issue or a pull request on [GitHub](https://github.com/therealmcsparrow/magic-card-utils).
 
+## Source of the minified files
+
+The `magic-card-*.js` files in `custom_components/magic_card_utils/www/` are the theme editor, the forum shot and the chunks they load. They are minified builds of code from the [Magic Card repository](https://github.com/therealmcsparrow/magic-card), not from this one. `magic-card-tools.json` in the same folder names the Magic Card version they come from and lists the SHA-256 of each file.
+
+To rebuild them, check out that version's tag in Magic Card (for example `v2026.11.10`) and run `node tools/export-utils-tools.mjs <path to www>` on Linux. The tool builds from the committed tree and writes the same bytes each time. Add `--check` to compare with an existing folder without writing anything.
+
 ## License
 
 This project is licensed under the MIT License. See the [LICENSE](https://github.com/therealmcsparrow/magic-card-utils/blob/main/LICENSE) file for details.
@@ -179,7 +185,7 @@ The MIT License covers the source code. It does not cover the brand assets (the 
 - **Material Design Icons, @mdi/js 7.4.47** (Apache-2.0): a few icon paths are built into `custom_components/magic_card_utils/www/mc-ui-kit.js`. The licence text is in `custom_components/magic_card_utils/www/LICENSE-mdi.txt`.
 
 
-[hacs-badge]: https://img.shields.io/badge/HACS-Custom-41BDF5.svg
+[hacs-badge]: https://img.shields.io/badge/HACS-Default-41BDF5.svg
 [hacs-url]: https://hacs.xyz/
 [version-badge]: https://img.shields.io/github/v/release/therealmcsparrow/magic-card-utils?include_prereleases
 [version-url]: https://github.com/therealmcsparrow/magic-card-utils/releases
