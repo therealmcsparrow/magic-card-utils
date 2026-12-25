@@ -6,6 +6,7 @@ import logging
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
@@ -58,7 +59,7 @@ def _strip_not_synced(obj: dict) -> dict:
     return result
 
 
-async def async_register_websocket(hass: HomeAssistant) -> None:
+async def async_register_websocket(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Load stored templates and register WebSocket commands."""
     store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     data = await store.async_load() or {}
@@ -81,12 +82,15 @@ async def async_register_websocket(hass: HomeAssistant) -> None:
         hass.data[flag] = True
 
     # Re-broadcast linked_cards counts when any Lovelace dashboard is edited
-    # so the panel updates without needing a manual refresh.
+    # so the panel updates without needing a manual refresh. The listener
+    # belongs to the entry, so an unload or reload removes it.
     @callback
     def _on_lovelace_updated(_event):
         hass.async_create_task(async_send_templates_update(hass))
 
-    hass.bus.async_listen("lovelace_updated", _on_lovelace_updated)
+    entry.async_on_unload(
+        hass.bus.async_listen("lovelace_updated", _on_lovelace_updated)
+    )
 
 
 def _walk_for_template_refs(obj, template_names: set, counts: dict) -> None:
@@ -165,6 +169,8 @@ def _template_event(hass: HomeAssistant, name: str) -> dict:
 
 async def async_send_templates_update(hass: HomeAssistant) -> None:
     """Broadcast the current templates (with linked_cards counts) to all subscribers."""
+    if DOMAIN not in hass.data:
+        return
     payload = await _build_templates_payload(hass)
     for connection, sub_id in list(hass.data[DOMAIN]["subscriptions"]):
         connection.send_message(

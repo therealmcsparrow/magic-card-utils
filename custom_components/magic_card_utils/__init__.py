@@ -29,7 +29,7 @@ def _load_manifest_version() -> str:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up from a config entry."""
-    await async_register_websocket(hass)
+    await async_register_websocket(hass, entry)
     await async_setup_animations(hass)
     await async_setup_library(hass)
     async_register_card_suggestions(hass)
