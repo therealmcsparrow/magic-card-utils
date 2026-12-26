@@ -12,7 +12,7 @@
 
 ## Introduction
 
-Magic Card Utils is the Home Assistant integration behind [Magic Card](https://github.com/therealmcsparrow/magic-card). It stores templates, icons, shapes, animations and theme presets in one place, so every dashboard shares them. Save a card once as a template, link it from any number of dashboards, and manage everything from a sidebar panel.
+Magic Card Utils is the Home Assistant integration behind [Magic Card](https://github.com/therealmcsparrow/magic-card). It stores templates, icons, shapes, animations, theme presets and sliders in one place, so every dashboard shares them. Save a card once as a template, link it from any number of dashboards, and manage everything from a sidebar panel.
 
 ## Features
 
@@ -27,7 +27,7 @@ Magic Card Utils is the Home Assistant integration behind [Magic Card](https://g
 - **Look gallery:** an optional switch that lets the Magic Card editor browse looks that other people shared. Off by default. Turn it on under Settings → Devices & services → Magic Card Utils → Configure → **Look gallery**, confirm the two screens, then reload the page. Turning the gallery on does not change Load Google Fonts; Utils suggests turning it on. See [Look gallery](documentation/look-gallery.md).
 - **Google Fonts:** an optional switch that gives every Magic Card font picker the full Google Fonts catalogue. Off by default. Turn it on under Settings → Devices & services → Magic Card Utils → Configure → **Load Google Fonts**, then reload the page. See [Google Fonts](documentation/google-fonts/README.md).
 - **Theme presets:** keep your own theme presets in the shared library, and import or export them as files.
-- **Import and export:** move icons, shapes, animations and theme presets between Home Assistant installations. Imports are size-limited and checked before anything is saved. See [Library](documentation/panel/library.md).
+- **Import and export:** move icons, shapes, animations, theme presets and sliders between Home Assistant installations. Imports are size-limited and checked before anything is saved. See [Library](documentation/panel/library.md).
 - **Theme editor:** create and edit Home Assistant themes in a Themes tab. The editor comes with Magic Card Utils, so update Magic Card Utils and Magic Card together. It has a live preview and a Try on dashboard button. Themes are saved in Magic Card Utils. Once you turn on **Allow themes to be saved in the themes folder**, the editor can also save them to `/config/themes`, where Home Assistant applies them, and it only changes or deletes files it wrote itself. If you edit such a file by hand, the editor leaves it alone and offers **Save under a new name**; the same goes for files written by an earlier release.
 - **Languages:** English (UK), English (US) and Dutch, following your Home Assistant profile language.
 - **Templates for every user:** non-admin users see shared templates on cards too. Only admins can change them.
@@ -91,7 +91,7 @@ The theme editor and the forum shot are in the same zip. They end up in `custom_
 
 The **Magic Card Templates** panel then appears in the sidebar of admin users. It has six tabs. Every tab (apart from Home and the Library) has one toolbar: search on the left, a count, then Import and Export all, then the New button. Items are cards. Click a card to see its details; double-click it or press Enter to open it. The main action is a button, and the rest are in the More actions menu. See [Panel layout](documentation/panel/layout.md).
 
-- **Home:** buttons to start a new template, animation, theme, icon, shape or image, your last changes, and a card for each section.
+- **Home:** buttons to start a new template, animation, theme, icon, shape, image or slider, your last changes, and a card for each section.
 - **Templates:** every template with its card type, linked cards and last update, and buttons to edit it (the Magic Card editor) or open it in the studio. Duplicate, Export and Delete are in the More actions menu, and the details pane shows the YAML with a Copy button and a live preview. Above the cards you can search, export, add and import templates.
 - **Animations:** your animations as cards, with a button to open each in the Magic Card animation studio and the shared animation library.
 - **Themes:** the theme editor, which comes with Magic Card Utils. It lists the themes saved in Magic Card Utils and the theme files in `/config/themes`, and creates, edits, saves and deletes themes. Saving to the themes folder is off until an administrator turns on **Allow themes to be saved in the themes folder** under Configure, which shows a disclaimer first. The editor changes or deletes only files it wrote itself; other files are read only and can be copied under a new name. Saving to the themes folder also needs the include lines in `configuration.yaml`, which the tab shows when they are missing. The [Magic Card theme documentation](https://github.com/therealmcsparrow/magic-card/blob/main/documentation/themes/README.md) covers the editor itself.

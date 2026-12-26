@@ -76,8 +76,9 @@ export class SliderRows {
     this._reads = new Map();
     this._pic = null;
     this._shown = true;
+    this._failed = false;
     this._timer = 0;
-    this._previews = new LazyPreviews({ cap: 12, mount: (host, key) => this._mount(host, key), unmount: (host) => host.replaceChildren() });
+    this._previews = new LazyPreviews({ cap: 12, mount: (host, key) => this._mount(host, key), unmount: (host) => host.firstChild && host.firstChild.remove() });
     this._onChanged = (e) => {
       if (!e || !e.detail || e.detail.kind !== "sliders") return;
       clearTimeout(this._timer);
@@ -92,19 +93,26 @@ export class SliderRows {
       const res = await this._hass().callWS({ type: CMD_LIST });
       list = Array.isArray(res && res.sliders) ? res.sliders : [];
     } catch (_err) {
-      return; // rows stay without a preview
+      this._failed = true; // rows stay without a preview until the view is opened again
+      return;
     }
+    this._failed = false;
     this._byId = new Map(list.filter((s) => s && typeof s.id === "string").map((s) => [s.id, s]));
     for (const id of this._nodes.keys()) if (!this._byId.has(id)) this._nodes.delete(id);
+    const keys = new Set([...this._byId.values()].map((s) => this._key(s)));
+    for (const key of this._reads.keys()) if (!keys.has(key)) this._reads.delete(key);
     // a new function, so the view draws its rows again
     this._el.rowExtra = (kind, id) => this._extra(kind, id);
   }
 
-  /** Whether the Sliders view is on screen. */
+  /** Whether the Sliders view is on screen. Called after every render; what failed is read again only when it comes back. */
   show(on) {
+    const back = on && !this._shown;
     this._shown = on;
-    if (on) this._sync();
-    else this._previews.disconnect();
+    if (!on) return this._previews.disconnect();
+    if (back && this._pic && this._pic.failed) this._pic = null;
+    if (back && this._failed) this.load();
+    this._sync();
   }
 
   stop() {
@@ -122,8 +130,8 @@ export class SliderRows {
       const node = document.createElement("div");
       node.className = "slider-pic";
       node.setAttribute("role", "img");
-      this._pic = { key, node };
-      this._fill(node, s, () => this._pic && this._pic.node === node);
+      const pic = (this._pic = { key, node, failed: false });
+      this._fill(node, s, () => this._pic === pic).then((ok) => (pic.failed = !ok));
     }
     this._pic.node.setAttribute("aria-label", label);
     return this._pic.node;
@@ -166,16 +174,20 @@ export class SliderRows {
 
   _mount(host, key) {
     const s = this._byId.get(String(key).split("\u0001")[0]);
-    if (s) this._fill(host, s, () => this._previews.isMounted(host, key));
+    if (!s) return;
+    this._fill(host, s, () => this._previews.isMounted(host, key)).then((ok) => {
+      if (!ok) this._previews.release(host, key);
+    });
   }
 
+  /** Resolves to false when there is nothing to show because something failed. */
   async _fill(host, s, wanted) {
     let drawings;
     if (Array.isArray(s.parts) && s.parts.length) {
       drawings = await this._drawings(s);
-      if (!drawings) return; // without its drawings it would show another slider
+      if (!drawings) return false; // without its drawings it would show another slider
     }
-    if (!wanted() || host.firstChild) return;
+    if (!wanted() || host.firstChild) return true;
     try {
       const card = document.createElement("magic-card");
       card.setConfig(previewConfig(s.values, drawings));
@@ -184,8 +196,10 @@ export class SliderRows {
       // only the slider, in the middle of its box: no card frame of its own
       card.setAttribute("style", FRAMELESS);
       host.appendChild(card);
+      return true;
     } catch (err) {
       console.warn("[magic_card_utils] slider preview failed", err);
+      return false;
     }
   }
 
@@ -214,6 +228,33 @@ export class SliderRows {
     }
     return read;
   }
+}
+
+/**
+ * Puts everything on the page now out of reach, for `el` that is about to cover it. Returns the undo. A browser without
+ * `inert` gets the page hidden from assistive technology, and focus that lands there goes to `el`; what is added to the
+ * page later, like a dialog of `el`, stays usable.
+ */
+export function coverPage(el) {
+  if ("inert" in HTMLElement.prototype) {
+    const behind = Array.from(document.body.children).filter((n) => !n.inert);
+    for (const n of behind) n.inert = true;
+    return () => behind.forEach((n) => (n.inert = false));
+  }
+  const behind = Array.from(document.body.children).map((n) => [n, n.getAttribute("aria-hidden")]);
+  for (const [n] of behind) n.setAttribute("aria-hidden", "true");
+  el.tabIndex = -1;
+  const guard = (e) => {
+    if (behind.some(([n]) => n.contains(e.target))) el.focus({ preventScroll: true });
+  };
+  document.addEventListener("focusin", guard);
+  return () => {
+    document.removeEventListener("focusin", guard);
+    for (const [n, was] of behind) {
+      if (was === null) n.removeAttribute("aria-hidden");
+      else n.setAttribute("aria-hidden", was);
+    }
+  };
 }
 
 /** The images to choose from: `{ id, name, src }`; `src` is empty when `safe` refuses the thumbnail. */
@@ -329,7 +370,9 @@ export async function pickImage({ hass, text, safe, signal }) {
   const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
   const host = make("div");
   const root = host.attachShadow({ mode: "open" });
-  root.adoptedStyleSheets = [dialogStyles.styleSheet];
+  // as Lit does for the panel itself: a <style> where the browser has no adopted style sheets
+  if (dialogStyles.styleSheet) root.adoptedStyleSheets = [dialogStyles.styleSheet];
+  else root.append(make("style", { textContent: dialogStyles.cssText }));
   const dialog = make("dialog");
   dialog.setAttribute("aria-labelledby", "title");
   const status = make("p", { textContent: text.loading });

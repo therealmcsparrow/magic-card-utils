@@ -23,7 +23,7 @@ Open it with Library, then **Sliders**, or with the link `?tab=library&chip=slid
 - The three dots (More actions) hold **Rename**, **Duplicate**, **Export** and **Delete**. Duplicate asks for a name and opens the copy in the builder. Delete asks you to confirm.
 - If someone else changed the slider while you were working on it, the builder tells you when you save. You can then save yours as a copy, so both are kept.
 
-The previews show each slider on a made-up light, set to 60%.
+The previews show each slider on a made-up light, set to 60%. A preview that could not be loaded stays empty. It is tried again when you scroll it out of view and back, or open the chip again.
 
 ## Import and export
 

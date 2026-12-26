@@ -50,7 +50,7 @@ import {
   resolveTab,
   viewFromQuery,
 } from "./mc-panel-home.js";
-import { SliderRows, pickImage, readSlider, saveSlider } from "./mc-panel-sliders.js";
+import { SliderRows, coverPage, pickImage, readSlider, saveSlider } from "./mc-panel-sliders.js";
 import { setI18nLocale } from "./mc-i18n.js";
 import { t as tr, tx as trx, locale } from "./mc-i18n-panel.js";
 
@@ -811,6 +811,7 @@ class MagicCardUtilsPanel extends LitElement {
     this._shapesEl = null;
     this._editorOpen = false;
     this._editorBusy = false;
+    this._visit = 0; // how often the panel has left the page, see _leftSince
     this._editorNotice = "";
     this._editorEl = null;
     this._editorOpener = null;
@@ -1025,6 +1026,21 @@ class MagicCardUtilsPanel extends LitElement {
       this._syncEditorHass();
       for (const s of Object.values(LIB_SLOTS)) if (this[s.p + "El"]) this[s.p + "El"].hass = this.hass;
     }
+    // Leaving the panel changes state too, and that render must not build anything again.
+    if (this.isConnected !== false) this._mountShown();
+    if (changedProps.has("_editConfig") || changedProps.has("_viewRow")) {
+      const fromEditor = this._configFromEditor && !changedProps.has("_viewRow");
+      this._configFromEditor = false;
+      if (this._viewRow) {
+        if (!fromEditor) this.updateComplete.then(() => this._mountEditor());
+      } else {
+        this._unmountEditor();
+      }
+    }
+  }
+
+  /** Builds, loads or attaches what the open tab shows. */
+  _mountShown() {
     if (this._editorOpen) {
       this._attachEditor();
     } else {
@@ -1053,15 +1069,6 @@ class MagicCardUtilsPanel extends LitElement {
     if (this._tab === "animations" && this.hass && this._animLoad === "") this._loadAnimations();
     if (this._tab === "animations" && this.hass && this._studioOpen && !this._studioEl && this._animStatus === "") {
       this._mountAnimationStudio();
-    }
-    if (changedProps.has("_editConfig") || changedProps.has("_viewRow")) {
-      const fromEditor = this._configFromEditor && !changedProps.has("_viewRow");
-      this._configFromEditor = false;
-      if (this._viewRow) {
-        if (!fromEditor) this.updateComplete.then(() => this._mountEditor());
-      } else {
-        this._unmountEditor();
-      }
     }
   }
 
@@ -1481,15 +1488,19 @@ class MagicCardUtilsPanel extends LitElement {
     if (this._studioEl || this._animStatus === "loading") return;
     this._animStatus = "loading";
     this._animMessage = "";
+    const left = this._leftSince();
     try {
       await this._subscribeAnimations();
     } catch (err) {
+      if (left()) return;
       console.error("[magic_card_utils] animation library unavailable", err);
       this._animStatus = "error";
       this._animMessage = tr("mcu-panel.panel.the-animation-library-could-not-be");
       return;
     }
+    if (left()) return;
     const status = await this._ensureAnimationStudio();
+    if (left()) return;
     if (!status.ok) {
       this._animStatus = "error";
       this._animMessage = status.message;
@@ -1901,7 +1912,9 @@ class MagicCardUtilsPanel extends LitElement {
     this._themeMessage = "";
     let el = _themeElCache;
     if (!el) {
+      const left = this._leftSince();
       const status = await this._ensureThemeEditor();
+      if (left()) return;
       if (!status.ok) {
         this._themeStatus = "error";
         this._themeMessage = status.message;
@@ -2291,7 +2304,9 @@ class MagicCardUtilsPanel extends LitElement {
     if (this._forumEl || this._forumStatus === "loading") return;
     this._forumStatus = "loading";
     this._forumMessage = "";
+    const left = this._leftSince();
     const status = await this._ensureForumShot();
+    if (left()) return;
     if (!status.ok) {
       this._forumStatus = "error";
       this._forumMessage = status.message;
@@ -2742,22 +2757,25 @@ class MagicCardUtilsPanel extends LitElement {
     this._editorBusy = true;
     this._editorNotice = "";
     this._shapeSavedNote = false;
+    const left = this._leftSince();
     try {
       const status = await this._ensureEditors(kind);
+      if (left()) return;
       if (!status.ok) {
         this._editorNotice = status.message;
         return;
       }
-      if (kind === "slider") return await this._openSliderBuilder(id, opener);
+      if (kind === "slider") return await this._openSliderBuilder(id, opener, left);
       let value;
       if (kind === "shape" && id) {
         let res;
         try {
           res = await this.hass.callWS({ type: CMD_SHAPES_LIST });
         } catch (_err) {
-          this._editorNotice = tr("mcu-panel.panel.that-shape-could-not-be-read-try-again");
+          if (!left()) this._editorNotice = tr("mcu-panel.panel.that-shape-could-not-be-read-try-again");
           return;
         }
+        if (left()) return;
         const item = Array.isArray(res && res.shapes) ? res.shapes.find((s) => s && s.id === id) : null;
         if (!item) {
           this._editorNotice = tr("mcu-panel.panel.that-shape-no-longer-exists");
@@ -2791,12 +2809,19 @@ class MagicCardUtilsPanel extends LitElement {
       this._editorKind = kind;
       this._editorOpen = true;
       await this.updateComplete;
+      if (left()) return;
       this._attachEditor();
       el.tabIndex = -1;
       if (typeof el.focus === "function") el.focus({ preventScroll: true });
     } finally {
-      this._editorBusy = false;
+      if (!left()) this._editorBusy = false;
     }
+  }
+
+  /** A check for work that waits: true once the panel has left the page, also when it has come back since. */
+  _leftSince() {
+    const visit = this._visit;
+    return () => this._visit !== visit;
   }
 
   _rememberOpener(opener) {
@@ -2806,18 +2831,19 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   /**
-   * The slider builder covers the whole page, so it goes into the page itself and everything behind it is inert. The Library
+   * The slider builder covers the whole page, so it goes into the page itself and everything behind it is out of reach. The Library
    * stays as it is: its view reads the list again when a slider is saved.
    */
-  async _openSliderBuilder(id, opener) {
+  async _openSliderBuilder(id, opener, left) {
     let slider;
     if (id) {
       try {
         slider = await readSlider(this.hass, id);
       } catch (_err) {
-        this._editorNotice = tr("mcu-panel.panel.that-slider-could-not-be-read-try-again");
+        if (!left()) this._editorNotice = tr("mcu-panel.panel.that-slider-could-not-be-read-try-again");
         return;
       }
+      if (left()) return;
       if (!slider) {
         this._editorNotice = tr("mcu-panel.panel.that-slider-no-longer-exists");
         return;
@@ -2846,11 +2872,10 @@ class MagicCardUtilsPanel extends LitElement {
     el.addEventListener("mc-slider-close", onClose);
     this._editorListeners = [["mc-slider-close", onClose]];
     this._rememberOpener(opener);
-    const behind = Array.from(document.body.children).filter((n) => !n.inert);
-    for (const n of behind) n.inert = true;
+    const uncover = coverPage(el);
     this._editorLeave = () => {
       gone.abort();
-      for (const n of behind) n.inert = false;
+      uncover();
     };
     this._editorEl = el;
     this._editorKind = "slider";
@@ -2997,7 +3022,9 @@ class MagicCardUtilsPanel extends LitElement {
     if (this[p + "El"] || this[p + "Status"] === "loading") return;
     this[p + "Status"] = "loading";
     this[p + "Message"] = "";
+    const left = this._leftSince();
     const status = await this._ensureEditors(s.ensure);
+    if (left()) return;
     if (!status.ok) {
       this[p + "Status"] = "error";
       this[p + "Message"] = status.message;
@@ -3023,6 +3050,7 @@ class MagicCardUtilsPanel extends LitElement {
     this[p + "El"] = el;
     this[p + "Status"] = "ready";
     await this.updateComplete;
+    if (left()) return;
     this._attachView(slot);
     if (slot === "shapes") this._wireShapeRows(el);
     if (slot === "sliders") await this._wireSliderRows(el);
@@ -3352,6 +3380,8 @@ class MagicCardUtilsPanel extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._visit += 1;
+    this._editorBusy = false;
     this._menu.close(false);
     this._previews.disconnect();
     this._stopShapeRows();
@@ -3396,6 +3426,7 @@ class MagicCardUtilsPanel extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    this.requestUpdate(); // a panel that comes back builds its tab again
     loadPanelFonts();
     if (typeof ResizeObserver === "function") {
       this._resizeObserver = new ResizeObserver(() => this._measure());

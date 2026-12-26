@@ -449,6 +449,11 @@ export class LazyPreviews {
     return this._mounted.get(host) === key;
   }
 
+  /** A preview that could not be built: it is tried again when it next comes on screen. */
+  release(host, key) {
+    if (this.isMounted(host, key)) this._drop(host);
+  }
+
   /** Calls fn(host, key) for every host that has a preview mounted (to hand it a newer `hass`). */
   forEachMounted(fn) {
     for (const [host, key] of this._mounted) fn(host, key);
