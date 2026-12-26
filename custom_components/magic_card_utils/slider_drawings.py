@@ -29,9 +29,11 @@ ATTRIBUTES = frozenset(
     ).split()
 )
 _MASKING = frozenset({"mask", "clipPath"})
-# Limits of the magic-card contract slider-drawings: elements inside one another with the root, and uses of a mask.
+# Limits of the magic-card contract slider-drawings: elements inside one another with the root, uses of a mask,
+# and those uses times the elements inside all masks and clip paths.
 MAX_DEPTH = 65
 MAX_MASKED = 32
+MAX_MASK_WORK = 2048
 _PART_KEYS = {
     "track": frozenset({"svg", "colour", "fit"}),
     "fill": frozenset({"svg", "colour"}),
@@ -99,11 +101,14 @@ def svg_error(svg: str) -> str | None:
     """A message for the first thing refused, or None for one plain drawing. The caller has checked the size.
 
     A mask or clip path may not use another: the browser draws the inner one again for every use, so a short text
-    could take minutes. The limits on nesting and on uses of a mask, and leaving out dashes, have the same reason.
+    could take minutes. The limits on nesting and on uses of a mask, and leaving out dashes, have the same reason. A clip
+    path has one element: two detailed ones can hang the browser.
     """
     names: list[str] = []
     masking = 0
     masked = 0
+    inside = 0
+    clipped = False
     pos = 0
     while True:
         first = pos == 0
@@ -124,6 +129,11 @@ def svg_error(svg: str) -> str | None:
                 return attributes
             if first and not (name == "svg" and "xmlns" in attributes and _view_box_ok(attributes.get("viewBox", ""))):
                 return "Must start with an <svg> that has xmlns and a viewBox with a width and height above 0"
+            clip = "clipPath" in names
+            if clip and clipped:
+                return "A clip path may hold only one shape"
+            clipped = clip
+            inside += masking > 0
             uses = ("mask" in attributes) + ("clip-path" in attributes)
             if uses and (masking or name in _MASKING):
                 return "A mask or clip path may not use another"
@@ -136,6 +146,8 @@ def svg_error(svg: str) -> str | None:
                 names.append(name)
                 masking += name in _MASKING
         if not names:
+            if masked * inside > MAX_MASK_WORK:
+                return "The masks and clip paths have too many shapes for the number of times they are used"
             return None if _END_RE.fullmatch(svg, pos) else "Nothing may follow </svg>"
 
 
