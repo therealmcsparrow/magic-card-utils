@@ -976,7 +976,7 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   _unmountCardPreview(host) {
-    host.replaceChildren();
+    while (host.firstChild) host.removeChild(host.firstChild);
   }
 
   /** A short signature of a template's config: the preview key changes with it, so a changed card is built again. */
@@ -2745,6 +2745,8 @@ class MagicCardUtilsPanel extends LitElement {
    * (none = new), `opener` the control to return focus to.
    */
   async _openEditor({ kind, id, opener } = {}) {
+    // the user can have left by the time the library view asks for the editor
+    if (this.isConnected === false) return;
     if (this._editorOpen || this._editorBusy || this._editorEl) return;
     if (kind !== "icon" && kind !== "shape" && kind !== "image" && kind !== "slider") return;
     if (id !== undefined && !(typeof id === "string" && LIBRARY_ID_RE.test(id))) return;
