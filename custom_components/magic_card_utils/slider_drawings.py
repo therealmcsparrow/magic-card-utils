@@ -22,13 +22,16 @@ ELEMENTS = frozenset(
 ATTRIBUTES = frozenset(
     (
         "d cx cy r rx ry x y x1 y1 x2 y2 fx fy fr width height points fill stroke stroke-width stroke-linecap "
-        "stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset opacity fill-opacity stroke-opacity "
+        "stroke-linejoin stroke-miterlimit opacity fill-opacity stroke-opacity "
         "transform viewBox id offset stop-color stop-opacity gradientUnits gradientTransform spreadMethod clip-path "
         "clipPathUnits mask maskUnits maskContentUnits fill-rule clip-rule paint-order vector-effect visibility "
         "preserveAspectRatio"
     ).split()
 )
 _MASKING = frozenset({"mask", "clipPath"})
+# Limits of the magic-card contract slider-drawings: elements inside one another with the root, and uses of a mask.
+MAX_DEPTH = 65
+MAX_MASKED = 32
 _PART_KEYS = {
     "track": frozenset({"svg", "colour", "fit"}),
     "fill": frozenset({"svg", "colour"}),
@@ -96,10 +99,11 @@ def svg_error(svg: str) -> str | None:
     """A message for the first thing refused, or None for one plain drawing. The caller has checked the size.
 
     A mask or clip path may not use another: the browser draws the inner one again for every use, so a short text
-    could take minutes.
+    could take minutes. The limits on nesting and on uses of a mask, and leaving out dashes, have the same reason.
     """
     names: list[str] = []
     masking = 0
+    masked = 0
     pos = 0
     while True:
         first = pos == 0
@@ -120,9 +124,15 @@ def svg_error(svg: str) -> str | None:
                 return attributes
             if first and not (name == "svg" and "xmlns" in attributes and _view_box_ok(attributes.get("viewBox", ""))):
                 return "Must start with an <svg> that has xmlns and a viewBox with a width and height above 0"
-            if (masking or name in _MASKING) and ("mask" in attributes or "clip-path" in attributes):
+            uses = ("mask" in attributes) + ("clip-path" in attributes)
+            if uses and (masking or name in _MASKING):
                 return "A mask or clip path may not use another"
+            masked += uses
+            if masked > MAX_MASKED:
+                return f"Too many uses of a mask or clip path (at most {MAX_MASKED})"
             if not empty:
+                if len(names) >= MAX_DEPTH:
+                    return f"Too many elements inside one another (at most {MAX_DEPTH})"
                 names.append(name)
                 masking += name in _MASKING
         if not names:
