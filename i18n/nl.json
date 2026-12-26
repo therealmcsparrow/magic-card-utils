@@ -71,6 +71,10 @@
     "text": "Kaarten die deze vorm uit de bibliotheek hebben gekozen volgen je wijzigingen. Een kaart met een eigen kopie, bijvoorbeeld een vorm die in de kaarteditor is getekend, houdt zijn eigen punten. Kies de vorm daar opnieuw onder Mijn vormen in de kaarteditor om deze versie te gebruiken.",
     "hash": "0d2a7418"
   },
+  "mcu-panel.panel.choose-an-image": {
+    "text": "Kies een afbeelding",
+    "hash": "ceed9fd5"
+  },
   "mcu-panel.panel.close": {
     "text": "Sluiten",
     "hash": "7d9eb7ac"
@@ -304,8 +308,8 @@
     "hash": "eae96e02"
   },
   "mcu-panel.panel.icons-shapes-images-and-presets": {
-    "text": "Pictogrammen, vormen, afbeeldingen en presets.",
-    "hash": "bdc19d80"
+    "text": "Pictogrammen, vormen, afbeeldingen, schuifregelaars en presets.",
+    "hash": "0c1b7f15"
   },
   "mcu-panel.panel.id": {
     "text": "ID",
@@ -342,6 +346,10 @@
   "mcu-panel.panel.install-magic-card-to-draw-images-here": {
     "text": "Installeer Magic Card om hier afbeeldingen te tekenen.",
     "hash": "0fdc1e5b"
+  },
+  "mcu-panel.panel.install-magic-card-to-make-sliders-here": {
+    "text": "Installeer Magic Card om hier schuifregelaars te maken.",
+    "hash": "ecebf75d"
   },
   "mcu-panel.panel.kind": {
     "text": "Soort",
@@ -394,6 +402,10 @@
   "mcu-panel.panel.loading-the-forum-shot": {
     "text": "Forumplaatje wordt geladen",
     "hash": "a2cc7b19"
+  },
+  "mcu-panel.panel.loading-the-images": {
+    "text": "Afbeeldingen laden…",
+    "hash": "10134ffc"
   },
   "mcu-panel.panel.loading-themes": {
     "text": "Thema’s worden geladen",
@@ -450,6 +462,10 @@
   "mcu-panel.panel.magic-card-version-is-too-old-for-magic": {
     "text": "Magic Card {version} is te oud voor Magic Card Utils (API-versie {min} of nieuwer nodig). Werk Magic Card bij.",
     "hash": "ecaa55e6"
+  },
+  "mcu-panel.panel.making-sliders-here-needs-magic-card": {
+    "text": "Om hier schuifregelaars te maken is Magic Card {version} of nieuwer nodig. Werk Magic Card bij.",
+    "hash": "62eb43b7"
   },
   "mcu-panel.panel.making-the-picture": {
     "text": "De afbeelding wordt gemaakt…",
@@ -510,6 +526,10 @@
   "mcu-panel.panel.new-shape": {
     "text": "Nieuwe vorm",
     "hash": "02601748"
+  },
+  "mcu-panel.panel.new-slider": {
+    "text": "Nieuwe schuifregelaar",
+    "hash": "b656b2c7"
   },
   "mcu-panel.panel.new-template": {
     "text": "Nieuw sjabloon",
@@ -598,6 +618,10 @@
   "mcu-panel.panel.only-administrators-can-create-or-change-2": {
     "text": "Alleen beheerders kunnen pictogrammen en vormen maken of wijzigen.",
     "hash": "a634e825"
+  },
+  "mcu-panel.panel.only-administrators-can-create-or-change-sliders": {
+    "text": "Alleen beheerders kunnen schuifregelaars maken of wijzigen.",
+    "hash": "946b6281"
   },
   "mcu-panel.panel.open-in-studio": {
     "text": "Openen in de studio",
@@ -747,6 +771,14 @@
     "text": "Toon de looks Rustig, Levendig en Gloed van geanimeerde iconen, elk op een eigen rij",
     "hash": "a44c2916"
   },
+  "mcu-panel.panel.slider": {
+    "text": "Schuifregelaar",
+    "hash": "14f34284"
+  },
+  "mcu-panel.panel.sliders": {
+    "text": "Schuifregelaars",
+    "hash": "87f9787a"
+  },
   "mcu-panel.panel.smaller-rows": {
     "text": "Kleinere rijen",
     "hash": "4826d498"
@@ -790,6 +822,14 @@
   "mcu-panel.panel.that-shape-no-longer-exists": {
     "text": "Die vorm bestaat niet meer.",
     "hash": "10a53b14"
+  },
+  "mcu-panel.panel.that-slider-could-not-be-read-try-again": {
+    "text": "Die schuifregelaar kon niet worden gelezen. Probeer het opnieuw.",
+    "hash": "9279c697"
+  },
+  "mcu-panel.panel.that-slider-no-longer-exists": {
+    "text": "Die schuifregelaar bestaat niet meer.",
+    "hash": "f020d007"
   },
   "mcu-panel.panel.the-animation-could-not-be-deleted": {
     "text": "De animatie kon niet worden verwijderd",
@@ -906,6 +946,10 @@
   "mcu-panel.panel.themes-folder": {
     "text": "Themamap",
     "hash": "fbbbad6c"
+  },
+  "mcu-panel.panel.there-are-no-saved-images-yet": {
+    "text": "Er zijn nog geen opgeslagen afbeeldingen. Je kunt ze maken onder Afbeeldingen in de bibliotheek.",
+    "hash": "690658e9"
   },
   "mcu-panel.panel.this-magic-card-utils-version-doesn-t": {
     "text": "Deze versie van Magic Card Utils past niet bij de theme-editor in Magic Card. Werk beide bij naar de nieuwste versie.",

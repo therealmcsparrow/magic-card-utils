@@ -1,0 +1,380 @@
+// Sliders in the panel's Library: the previews, what the slider builder saves with, and the dialog that lets it take a
+// saved image. No strings: every text is passed in by magic_card_utils_panel.js, the only file that calls tr().
+// Tested in tests/panel_sliders.test.mjs.
+import { css } from "./lit-core.min.js";
+import { LazyPreviews } from "./mc-panel-blocks.js";
+
+const CMD_LIST = "magic_card_utils/sliders_list";
+const CMD_GET = "magic_card_utils/sliders_get";
+const CMD_SAVE = "magic_card_utils/sliders_save";
+const CMD_IMAGES_LIST = "magic_card_utils/images_list";
+const CMD_IMAGES_GET = "magic_card_utils/images_get";
+const ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const ENTITY = "light.slider_preview";
+/** The preview is on at 60 %, in a warm colour. */
+const LIGHT = { supported_color_modes: ["rgb"], color_mode: "rgb", brightness: 153, rgb_color: [255, 170, 60] };
+
+/** One saved slider with its drawings; undefined when it is gone. */
+export async function readSlider(hass, id) {
+  const res = await hass.callWS({ type: CMD_GET, ids: [id] });
+  return Array.isArray(res && res.sliders) ? res.sliders.find((s) => s && s.id === id) : undefined;
+}
+
+/** Stores a slider. A failure keeps its code; a Magic Card Utils without the command becomes `unsupported`. */
+export async function saveSlider(hass, slider, base) {
+  try {
+    return (await hass.callWS({ type: CMD_SAVE, slider, ...(base ? { base_updated_at: base } : {}) })).slider;
+  } catch (err) {
+    if (err && err.code === "unknown_command") throw { ...err, code: "unsupported" };
+    throw err;
+  }
+}
+
+const FRAMELESS = "height: auto; --ha-card-background: transparent; --ha-card-border-width: 0; --ha-card-box-shadow: none;";
+
+/** The card of a preview: one slider on a made-up light. Settings with a template are left out. */
+function previewConfig(values, drawings) {
+  const look = {};
+  for (const [k, v] of Object.entries(values || {})) if (!/\{\{|\{%/.test(JSON.stringify(v) || "")) look[k] = v;
+  const slider = { ...look, ...(drawings && Object.keys(drawings).length ? { drawings } : {}), id: "slider-preview", type: "slider", entity: ENTITY };
+  const rows = [{ id: "row", columns: [{ id: "column", modules: [slider] }] }];
+  return { type: "custom:magic-card", padding: "4px", rows };
+}
+
+/** Home Assistant as a preview sees it: the made-up light only, and nothing it does reaches the real one. */
+function previewHass(real) {
+  const { language, locale, config, themes, selectedTheme } = real || {};
+  const none = async () => () => undefined;
+  return {
+    language,
+    locale,
+    config,
+    themes,
+    selectedTheme,
+    states: { [ENTITY]: { entity_id: ENTITY, state: "on", attributes: { friendly_name: " ", ...LIGHT } } },
+    entities: {},
+    devices: {},
+    areas: {},
+    services: {},
+    localize: () => "",
+    callService: async () => undefined,
+    callWS: async () => ({}),
+    connection: { subscribeMessage: none, subscribeEvents: none, sendMessagePromise: async () => ({}), addEventListener() {}, removeEventListener() {} },
+  };
+}
+
+/**
+ * The previews of the Sliders view, given to it through `rowExtra`. Each is a real <magic-card>, built only near the
+ * screen. The list has every setting but not the drawings; those are read for the sliders on screen, in one call.
+ */
+export class SliderRows {
+  constructor(el, getHass) {
+    this._el = el;
+    this._hass = getHass;
+    this._byId = new Map();
+    this._nodes = new Map();
+    this._reads = new Map();
+    this._pic = null;
+    this._shown = true;
+    this._timer = 0;
+    this._previews = new LazyPreviews({ cap: 12, mount: (host, key) => this._mount(host, key), unmount: (host) => host.replaceChildren() });
+    this._onChanged = (e) => {
+      if (!e || !e.detail || e.detail.kind !== "sliders") return;
+      clearTimeout(this._timer);
+      this._timer = setTimeout(() => this.load(), 300);
+    };
+    window.addEventListener("mcu-library-changed", this._onChanged);
+  }
+
+  async load() {
+    let list;
+    try {
+      const res = await this._hass().callWS({ type: CMD_LIST });
+      list = Array.isArray(res && res.sliders) ? res.sliders : [];
+    } catch (_err) {
+      return; // rows stay without a preview
+    }
+    this._byId = new Map(list.filter((s) => s && typeof s.id === "string").map((s) => [s.id, s]));
+    for (const id of this._nodes.keys()) if (!this._byId.has(id)) this._nodes.delete(id);
+    // a new function, so the view draws its rows again
+    this._el.rowExtra = (kind, id) => this._extra(kind, id);
+  }
+
+  /** Whether the Sliders view is on screen. */
+  show(on) {
+    this._shown = on;
+    if (on) this._sync();
+    else this._previews.disconnect();
+  }
+
+  stop() {
+    clearTimeout(this._timer);
+    window.removeEventListener("mcu-library-changed", this._onChanged);
+    this._previews.disconnect();
+  }
+
+  /** The preview for the inspector: one node per version of a slider. */
+  picture(id, label) {
+    const s = this._byId.get(id);
+    if (!s) return null;
+    const key = this._key(s);
+    if (!this._pic || this._pic.key !== key) {
+      const node = document.createElement("div");
+      node.className = "slider-pic";
+      node.setAttribute("role", "img");
+      this._pic = { key, node };
+      this._fill(node, s, () => this._pic && this._pic.node === node);
+    }
+    this._pic.node.setAttribute("aria-label", label);
+    return this._pic.node;
+  }
+
+  _key(s) {
+    return `${s.id}\u0001${s.updated_at || ""}`;
+  }
+
+  _extra(kind, id) {
+    const s = kind === "slider" ? this._byId.get(id) : null;
+    if (!s) return undefined;
+    const key = this._key(s);
+    let hit = this._nodes.get(id);
+    if (!hit || hit.key !== key) {
+      const node = document.createElement("div");
+      node.className = "mc-card-preview";
+      node.setAttribute("data-preview", key);
+      node.setAttribute("aria-hidden", "true");
+      node.setAttribute("inert", "");
+      Object.assign(node.style, { display: "grid", alignItems: "center", minWidth: "96px", minHeight: "40px", overflow: "hidden", pointerEvents: "none" });
+      hit = { key, extra: { thumb: node } };
+      this._nodes.set(id, hit);
+    }
+    // the view asks while it renders; the nodes are in the page after that
+    if (!this._pending) {
+      this._pending = Promise.resolve(this._el.updateComplete).then(() => {
+        this._pending = null;
+        this._sync();
+      });
+    }
+    return hit.extra;
+  }
+
+  _sync() {
+    if (!this._shown) return;
+    const nodes = [...this._nodes.values()].map((n) => n.extra.thumb).filter((n) => n.isConnected);
+    this._previews.sync({ querySelectorAll: () => nodes });
+  }
+
+  _mount(host, key) {
+    const s = this._byId.get(String(key).split("\u0001")[0]);
+    if (s) this._fill(host, s, () => this._previews.isMounted(host, key));
+  }
+
+  async _fill(host, s, wanted) {
+    let drawings;
+    if (Array.isArray(s.parts) && s.parts.length) {
+      drawings = await this._drawings(s);
+      if (!drawings) return; // without its drawings it would show another slider
+    }
+    if (!wanted() || host.firstChild) return;
+    try {
+      const card = document.createElement("magic-card");
+      card.setConfig(previewConfig(s.values, drawings));
+      card.hass = previewHass(this._hass());
+      card.setAttribute("inert", "");
+      // only the slider, in the middle of its box: no card frame of its own
+      card.setAttribute("style", FRAMELESS);
+      host.appendChild(card);
+    } catch (err) {
+      console.warn("[magic_card_utils] slider preview failed", err);
+    }
+  }
+
+  _drawings(s) {
+    const key = this._key(s);
+    let read = this._reads.get(key);
+    if (!read) {
+      this._batch ||= new Promise((done) => {
+        const ids = (this._batchIds = new Set());
+        setTimeout(async () => {
+          this._batch = null;
+          try {
+            const res = await this._hass().callWS({ type: CMD_GET, ids: [...ids] });
+            done(new Map((Array.isArray(res && res.sliders) ? res.sliders : []).map((x) => [x.id, x.drawings])));
+          } catch (_err) {
+            done(null);
+          }
+        });
+      });
+      this._batchIds.add(s.id);
+      read = this._batch.then((got) => {
+        if (!got) this._reads.delete(key); // the next time it comes on screen may work
+        return got ? got.get(s.id) : undefined;
+      });
+      this._reads.set(key, read);
+    }
+    return read;
+  }
+}
+
+/** The images to choose from: `{ id, name, src }`; `src` is empty when `safe` refuses the thumbnail. */
+export function pickableImages(reply, safe) {
+  return (Array.isArray(reply && reply.images) ? reply.images : [])
+    .filter((i) => i && typeof i.id === "string" && ID_RE.test(i.id))
+    .map((i) => ({ id: i.id, name: typeof i.name === "string" && i.name ? i.name : i.id, src: safe(i.thumb) }));
+}
+
+const dialogStyles = css`
+  dialog {
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: 16px;
+    width: min(640px, calc(100vw - 32px));
+    max-height: min(640px, calc(100vh - 32px));
+    padding: 20px;
+    border: 1px solid var(--divider-color, #e0e0e0);
+    border-radius: 12px;
+    background: var(--card-background-color, #fff);
+    color: var(--primary-text-color, #212121);
+    font-family: var(--ha-font-family-body, Roboto, system-ui, sans-serif);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  dialog[open] {
+    display: flex;
+  }
+  dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+  }
+  p {
+    margin: 0;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
+    gap: 12px;
+    min-height: 0;
+    margin: -4px;
+    padding: 4px;
+    overflow: auto;
+    list-style: none;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  li button {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    padding: 8px;
+    border: 1px solid var(--divider-color, #e0e0e0);
+    border-radius: 8px;
+    background: none;
+    text-align: start;
+  }
+  li button:hover {
+    border-color: var(--secondary-text-color, #727272);
+  }
+  .pic {
+    display: grid;
+    place-items: center;
+    height: 88px;
+    border-radius: 6px;
+    background: var(--secondary-background-color, #f5f5f5);
+  }
+  img {
+    max-width: 88%;
+    max-height: 72px;
+    object-fit: contain;
+  }
+  bdi {
+    overflow: hidden;
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cancel {
+    align-self: flex-end;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--secondary-text-color, #727272);
+    border-radius: 8px;
+    background: none;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--primary-text-color, #212121);
+    outline-offset: 2px;
+  }
+  @media (pointer: coarse) {
+    .cancel {
+      min-height: 44px;
+    }
+  }
+`;
+
+/**
+ * A modal dialog above everything on the page, with the saved images. Resolves to the SVG text of the chosen one, or to
+ * undefined when none was chosen; rejects when the images cannot be read. Focus goes back to where it was.
+ * `text` = { title, loading, empty, cancel }, `safe` checks a thumbnail, `signal` closes the dialog.
+ */
+export async function pickImage({ hass, text, safe, signal }) {
+  let back = document.activeElement;
+  while (back && back.shadowRoot && back.shadowRoot.activeElement) back = back.shadowRoot.activeElement;
+  const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+  const host = make("div");
+  const root = host.attachShadow({ mode: "open" });
+  root.adoptedStyleSheets = [dialogStyles.styleSheet];
+  const dialog = make("dialog");
+  dialog.setAttribute("aria-labelledby", "title");
+  const status = make("p", { textContent: text.loading });
+  status.setAttribute("role", "status");
+  const cancel = make("button", { type: "button", className: "cancel", textContent: text.cancel, onclick: () => dialog.close() });
+  dialog.append(make("h2", { id: "title", textContent: text.title }), status, cancel);
+  root.append(dialog);
+  document.body.append(host);
+  const closed = new Promise((resolve) => dialog.addEventListener("close", () => resolve(undefined), { once: true }));
+  const stop = () => dialog.close();
+  if (signal) signal.addEventListener("abort", stop, { once: true });
+  dialog.showModal();
+  const choice = (async () => {
+    const list = pickableImages(await hass.callWS({ type: CMD_IMAGES_LIST }), safe);
+    if (!list.length) {
+      status.textContent = text.empty;
+      return closed;
+    }
+    const chosen = new Promise((resolve) => {
+      const ul = make("ul");
+      for (const { id, name, src } of list) {
+        const button = make("button", { type: "button", onclick: () => resolve(id) });
+        const pic = make("span", { className: "pic" });
+        if (src) pic.append(make("img", { src, alt: "", loading: "lazy" }));
+        button.append(pic, make("bdi", { textContent: name }));
+        const li = make("li");
+        li.append(button);
+        ul.append(li);
+      }
+      status.replaceWith(ul);
+      ul.querySelector("button").focus();
+    });
+    const id = await Promise.race([chosen, closed]);
+    if (!id) return undefined;
+    const res = await hass.callWS({ type: CMD_IMAGES_GET, ids: [id] });
+    const image = Array.isArray(res && res.images) ? res.images.find((i) => i && i.id === id) : null;
+    if (!image || typeof image.svg !== "string") throw new Error("The image could not be read");
+    return image.svg;
+  })();
+  try {
+    return await Promise.race([choice, closed]);
+  } finally {
+    choice.catch(() => undefined);
+    if (signal) signal.removeEventListener("abort", stop);
+    host.remove();
+    if (back && back.isConnected && typeof back.focus === "function") back.focus();
+  }
+}

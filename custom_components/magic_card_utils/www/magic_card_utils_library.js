@@ -1,4 +1,4 @@
-// Magic Card Utils library provider (contract mcu-library 1.4.0). Loaded on every HA page.
+// Magic Card Utils library provider (contract mcu-library 1.5.0). Loaded on every HA page.
 // Registers window.customIcons.mcu (merge, never replace) and window.magicCardUtils.
 // Reads the saved library over HA's own websocket connection. Touches no DOM, except that it adds Google font
 // stylesheet links for the active theme when the Google Fonts switch is on.
@@ -102,16 +102,17 @@ try {
     }
   };
 
-  // Library images are read by the cards that show them; the provider only tells the page that one changed.
-  const onImageEvent = (ev) => {
-    const id = ev.action === "saved" ? ev.image && ev.image.id : ev.action === "deleted" ? ev.id : null;
+  // Library images and sliders are read by what shows them; the provider only tells the page that one changed.
+  const onOtherEvent = (ev, item) => {
+    const id = ev.action === "saved" ? item && item.id : ev.action === "deleted" ? ev.id : null;
     if (typeof id !== "string" || !ID_RE.test(id)) return;
-    window.dispatchEvent(new CustomEvent("mcu-library-changed", { detail: { kind: "images", ids: [id] } }));
+    window.dispatchEvent(new CustomEvent("mcu-library-changed", { detail: { kind: ev.kind, ids: [id] } }));
   };
 
   const onEvent = (ev) => {
     try {
-      if (ev && ev.kind === "images") return onImageEvent(ev);
+      if (ev && ev.kind === "images") return onOtherEvent(ev, ev.image);
+      if (ev && ev.kind === "sliders") return onOtherEvent(ev, ev.slider);
       if (!ev || (ev.kind !== "icons" && ev.kind !== "shapes")) return;
       if (ev.kind === "icons") {
         const id = ev.action === "saved" ? ev.icon && ev.icon.id : ev.id;

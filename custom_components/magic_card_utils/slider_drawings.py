@@ -51,6 +51,14 @@ _NUMBER_RE = re.compile(r"[+-]?(?:[0-9]++(?:\.[0-9]++)?|\.[0-9]++)(?:[eE][+-]?[0
 _NUMBER_GAP_RE = re.compile(r"[ \t\r\n]++(?:,[ \t\r\n]*+)?|,[ \t\r\n]*+")
 
 
+def is_finite(value: float) -> bool:
+    """Like math.isfinite, with False for an integer too large for a float."""
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 def _single(text: str) -> float:
     """A number in the single precision a browser keeps, or NaN when it is not a finite plain number."""
     if not _NUMBER_RE.fullmatch(text):
@@ -125,8 +133,18 @@ def drawings_errors(drawings: Any) -> list[tuple[str, str]]:
     """``(path, message)`` for everything refused in the ``drawings`` of a slider; empty when valid."""
     if not isinstance(drawings, dict):
         return [("drawings", "Must be an object")]
-    errors: list[tuple[str, str]] = []
     texts: dict[str, str] = {}
+    for part in DRAWING_PARTS:
+        drawing = drawings.get(part)
+        if isinstance(drawing, dict) and isinstance(drawing.get("svg"), str):
+            texts[part] = drawing["svg"]
+    # The length is a lower bound of the size, so a text far over the limit is neither encoded nor read.
+    size = sum(map(len, texts.values()))
+    if size <= SLIDER_DRAWINGS_MAX_BYTES:
+        size = sum(len(t.encode("utf-8", "surrogatepass")) for t in texts.values())
+    if size > SLIDER_DRAWINGS_MAX_BYTES:
+        return [("drawings", f"Too large (at most {SLIDER_DRAWINGS_MAX_BYTES} bytes together)")]
+    errors: list[tuple[str, str]] = []
     for part, drawing in drawings.items():
         path = f"drawings.{str(part)[:40]}"
         if part not in DRAWING_PARTS:
@@ -143,24 +161,14 @@ def drawings_errors(drawings: Any) -> list[tuple[str, str]]:
             elif key == "fit" and value != "repeat":
                 message = "Must be 'repeat', or left out"
             elif key in ("width", "height") and (
-                isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+                isinstance(value, bool) or not isinstance(value, (int, float)) or not is_finite(value)
             ):
                 message = "Must be a number"
             else:
                 continue
             errors.append((f"{path}.{str(key)[:40]}", message))
-        svg = drawing.get("svg")
-        if isinstance(svg, str):
-            texts[part] = svg
-        else:
+        if part not in texts:
             errors.append((f"{path}.svg", "Must be SVG markup"))
-    # The length is a lower bound of the size, so a text far over the limit is neither encoded nor read.
-    size = sum(map(len, texts.values()))
-    if size <= SLIDER_DRAWINGS_MAX_BYTES:
-        size = sum(len(t.encode("utf-8", "surrogatepass")) for t in texts.values())
-    if size > SLIDER_DRAWINGS_MAX_BYTES:
-        errors.append(("drawings", f"Too large (at most {SLIDER_DRAWINGS_MAX_BYTES} bytes together)"))
-        return errors
     for part, svg in texts.items():
         message = svg_error(svg)
         if message:

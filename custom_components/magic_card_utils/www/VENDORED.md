@@ -82,7 +82,7 @@ The panel imports `t`, `tx` and `locale` from `mc-i18n-panel.js`, already bound 
 | Files | `mc-i18n.js`, `mc-i18n-panel.js` |
 | Magic Card commit | the Magic Card main commit written in `.magic-card-ref` (2026.12.04), for both files |
 | SHA-256 `mc-i18n.js` | `cdef081bbbe418f71af0c2f6e0d2728655d9a1019c6be95654eb61d318a6e1f5` |
-| SHA-256 `mc-i18n-panel.js` | `cd91c21d9839049eaae9bf50fdc3d05e5248567a2dd60257e579a36517079e96` |
+| SHA-256 `mc-i18n-panel.js` | `9fe4aa23f519d2b2f2a784301f17648e40da495dd457432270e6161d02724a52` |
 | Sources in this repo | `magic_card_utils_panel.js` (the `tr()` calls), `i18n/en-GB.json` (English, notes and length limits), `i18n/nl.json` (written by hand, with the hash of the English it was made from), `i18n/en-US.json` (generated) |
 
 The exporter reads the panel source and runs the drift checks: every message is a literal, has an en-US and a nl
@@ -124,17 +124,18 @@ section 3): converted to WOFF2 and reduced to a subset of the characters. It kee
 name, keeps the copyright notice and licence, is distributed under the same licence and is never sold on
 its own. The licence covers the font only, not Magic Card Utils.
 
-# Generated: Magic Card theme editor and forum shot
+# Generated: Magic Card theme editor, slider builder and forum shot
 
-`magic-card-theme-editor.js`, `magic-card-forum-shot.js` and the hashed chunks next to them
+`magic-card-theme-editor.js`, `magic-card-slider-builder.js`, `magic-card-forum-shot.js` and the hashed chunks next to them
 (`magic-card-google-fonts.*.js`, `magic-card-i18n-icons.*.js`, `magic-card-i18n-labels.*.js`,
-`magic-card-icon-library.*.js`, `magic-card-studio-fonts.*.js`, `magic-card-theme-presets.*.js`) are built from the
+`magic-card-icon-library.*.js`, `magic-card-studio-fonts.*.js`, `magic-card-svg-css.*.js`,
+`magic-card-theme-presets.*.js`) are built from the
 Magic Card repository by `tools/export-utils-tools.mjs`. They are generated, never edited by hand. Magic Card is
 open source and these files are its own code; the third-party parts bundled into them are listed below.
 
 | Field | Value |
 | --- | --- |
-| Magic Card version | `2026.12.04` (`magic-card-tools.json`, `version`) |
+| Magic Card version | `2026.12.05` (`magic-card-tools.json`, `version`) |
 | Magic Card commit | `214d8e064585bab1594db812ba03f640b8127028`, recorded in `.magic-card-ref` |
 | SHA-256 | one per file in `magic-card-tools.json`, `files` |
 | Bundled components | `magic-card-tools.json`, `bundled` (the export writes it, so it is the list to check) |

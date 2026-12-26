@@ -71,6 +71,10 @@
     "text": "Cards that picked this shape from the library follow your changes. A card that holds its own copy, such as a shape drawn in the card editor, keeps its points. To use this version there, pick the shape again under My shapes in the card editor.",
     "hash": "0d2a7418"
   },
+  "mcu-panel.panel.choose-an-image": {
+    "text": "Choose an image",
+    "hash": "ceed9fd5"
+  },
   "mcu-panel.panel.close": {
     "text": "Close",
     "hash": "7d9eb7ac"
@@ -304,8 +308,8 @@
     "hash": "eae96e02"
   },
   "mcu-panel.panel.icons-shapes-images-and-presets": {
-    "text": "Icons, shapes, images and presets.",
-    "hash": "bdc19d80"
+    "text": "Icons, shapes, images, sliders and presets.",
+    "hash": "0c1b7f15"
   },
   "mcu-panel.panel.id": {
     "text": "ID",
@@ -342,6 +346,10 @@
   "mcu-panel.panel.install-magic-card-to-draw-images-here": {
     "text": "Install Magic Card to draw images here.",
     "hash": "0fdc1e5b"
+  },
+  "mcu-panel.panel.install-magic-card-to-make-sliders-here": {
+    "text": "Install Magic Card to make sliders here.",
+    "hash": "ecebf75d"
   },
   "mcu-panel.panel.kind": {
     "text": "Kind",
@@ -394,6 +402,10 @@
   "mcu-panel.panel.loading-the-forum-shot": {
     "text": "Loading the forum shot",
     "hash": "a2cc7b19"
+  },
+  "mcu-panel.panel.loading-the-images": {
+    "text": "Loading the images…",
+    "hash": "10134ffc"
   },
   "mcu-panel.panel.loading-themes": {
     "text": "Loading themes",
@@ -450,6 +462,10 @@
   "mcu-panel.panel.magic-card-version-is-too-old-for-magic": {
     "text": "Magic Card {version} is too old for Magic Card Utils (needs API version {min} or newer). Update Magic Card.",
     "hash": "ecaa55e6"
+  },
+  "mcu-panel.panel.making-sliders-here-needs-magic-card": {
+    "text": "Making sliders here needs Magic Card {version} or newer. Update Magic Card.",
+    "hash": "62eb43b7"
   },
   "mcu-panel.panel.making-the-picture": {
     "text": "Making the picture…",
@@ -510,6 +526,10 @@
   "mcu-panel.panel.new-shape": {
     "text": "New shape",
     "hash": "02601748"
+  },
+  "mcu-panel.panel.new-slider": {
+    "text": "New slider",
+    "hash": "b656b2c7"
   },
   "mcu-panel.panel.new-template": {
     "text": "New template",
@@ -598,6 +618,10 @@
   "mcu-panel.panel.only-administrators-can-create-or-change-2": {
     "text": "Only administrators can create or change icons and shapes.",
     "hash": "a634e825"
+  },
+  "mcu-panel.panel.only-administrators-can-create-or-change-sliders": {
+    "text": "Only administrators can create or change sliders.",
+    "hash": "946b6281"
   },
   "mcu-panel.panel.open-in-studio": {
     "text": "Open in studio",
@@ -747,6 +771,14 @@
     "text": "Show the Quiet, Living and Glow looks of animated icons, one row each",
     "hash": "a44c2916"
   },
+  "mcu-panel.panel.slider": {
+    "text": "Slider",
+    "hash": "14f34284"
+  },
+  "mcu-panel.panel.sliders": {
+    "text": "Sliders",
+    "hash": "87f9787a"
+  },
   "mcu-panel.panel.smaller-rows": {
     "text": "Smaller rows",
     "hash": "4826d498"
@@ -790,6 +822,14 @@
   "mcu-panel.panel.that-shape-no-longer-exists": {
     "text": "That shape no longer exists.",
     "hash": "10a53b14"
+  },
+  "mcu-panel.panel.that-slider-could-not-be-read-try-again": {
+    "text": "That slider could not be read. Try again.",
+    "hash": "9279c697"
+  },
+  "mcu-panel.panel.that-slider-no-longer-exists": {
+    "text": "That slider no longer exists.",
+    "hash": "f020d007"
   },
   "mcu-panel.panel.the-animation-could-not-be-deleted": {
     "text": "The animation could not be deleted",
@@ -906,6 +946,10 @@
   "mcu-panel.panel.themes-folder": {
     "text": "Themes folder",
     "hash": "fbbbad6c"
+  },
+  "mcu-panel.panel.there-are-no-saved-images-yet": {
+    "text": "There are no saved images yet. You can make them under Images in the Library.",
+    "hash": "690658e9"
   },
   "mcu-panel.panel.this-magic-card-utils-version-doesn-t": {
     "text": "This Magic Card Utils version doesn't match the theme editor in Magic Card. Update both to their latest versions.",

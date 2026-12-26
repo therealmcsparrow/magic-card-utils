@@ -74,6 +74,26 @@ jobs:
           ref: ${{ steps.ref.outputs.sha }}
           path: magic-card
           persist-credentials: false
+      - name: Compare the slider settings with Magic Card
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+
+          def keys(path, pattern):
+              block = re.search(pattern, Path(path).read_text(encoding="utf-8"), re.S)
+              return set(re.findall(r"""["']([a-z0-9_]+)["']""", block[1])) if block else set()
+
+
+          here = keys("custom_components/magic_card_utils/library_contract.py", r"SLIDER_VALUE_KEYS[^=\n]*= frozenset\((.*?)\)")
+          card = keys("magic-card/src/contracts/mcu-library.ts", r"SLIDER_VALUE_KEYS[^=\n]*= \[(.*?)\]")
+          if here and here == card:
+              sys.exit(0)
+          print(f"::error::SLIDER_VALUE_KEYS differs. Only here: {sorted(here - card)}. Only in Magic Card: {sorted(card - here)}.")
+          sys.exit(1)
+          PY
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: magic-card/.nvmrc

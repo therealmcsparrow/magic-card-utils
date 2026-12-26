@@ -50,6 +50,7 @@ import {
   resolveTab,
   viewFromQuery,
 } from "./mc-panel-home.js";
+import { SliderRows, pickImage, readSlider, saveSlider } from "./mc-panel-sliders.js";
 import { setI18nLocale } from "./mc-i18n.js";
 import { t as tr, tx as trx, locale } from "./mc-i18n-panel.js";
 
@@ -175,6 +176,12 @@ const CMD_SHAPES_LIST = "magic_card_utils/shapes_list";
 // Library images (mcu-library 1.1.0, library_images_contract.py): the oldest Magic Card that opens image sources.
 const IMAGES_MIN_CONTRACT_REVISION = 8; // svg-editor SVG_EDITOR_CONTRACT_REVISION that keeps image text in a Google font
 const MIN_MAGIC_CARD_FOR_IMAGES = "2026.11.04";
+// Sliders (mcu-library 1.5.0). The library view's contractRevision says whether the card has them; a build with sliders can still
+// carry the version before, so the version is only what the message asks for.
+const SLIDERS_MIN_CONTRACT_REVISION = 9;
+const MIN_MAGIC_CARD_FOR_SLIDERS = "2026.12.06-beta.1";
+const SLIDER_BUILDER_FILE = "magic-card-slider-builder.js";
+const SLIDER_BUILDER_TAG = "magic-card-slider-builder";
 const LIBRARY_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const FOCUS_KEY_RE = /^[A-Za-z0-9_.:-]{1,96}$/;
 const msgNoCard = () => tr("mcu-panel.panel.install-magic-card-to-draw-icons-and");
@@ -183,6 +190,9 @@ const msgUpdateCard = () => tr("mcu-panel.panel.drawing-icons-and-shapes-here-ne
 const msgNoCardImages = () => tr("mcu-panel.panel.install-magic-card-to-draw-images-here");
 const msgUpdateImages = () => tr("mcu-panel.panel.drawing-images-here-needs-magic-card", { version: MIN_MAGIC_CARD_FOR_IMAGES });
 const msgAdminOnlyImages = () => tr("mcu-panel.panel.only-administrators-can-create-or-change");
+const msgNoCardSliders = () => tr("mcu-panel.panel.install-magic-card-to-make-sliders-here");
+const msgUpdateSliders = () => tr("mcu-panel.panel.making-sliders-here-needs-magic-card", { version: MIN_MAGIC_CARD_FOR_SLIDERS });
+const msgAdminOnlySliders = () => tr("mcu-panel.panel.only-administrators-can-create-or-change-sliders");
 const msgAdminOnly = () => tr("mcu-panel.panel.only-administrators-can-create-or-change-2");
 const MAX_TEMPLATE_IMPORT_BYTES = 5 * 1024 * 1024;
 const msgEditorLoad = () => tr("mcu-panel.panel.the-editor-files-could-not-be-loaded");
@@ -231,6 +241,7 @@ const CHIP_LABELS = {
   images: () => tr("mcu-panel.panel.images"),
   "animation-presets": () => tr("mcu-panel.panel.animation-presets"),
   "theme-presets": () => tr("mcu-panel.panel.theme-presets"),
+  sliders: () => tr("mcu-panel.panel.sliders"),
 };
 // One hosted <mc-library-view> per chip. `p` prefixes the fields (`<p>El`, `<p>Status`, `<p>Message`); `kinds` narrows the view
 // to exactly one kind (a view with several kinds shows its own kind tab row, which would repeat the chips); `ensure` is what _ensureEditors loads; images take no preset backend.
@@ -240,6 +251,7 @@ const LIB_SLOTS = {
   images: { p: "_images", host: "images-host", kinds: ["image"], ensure: "images", presets: false, mount: "_mountImagesView", attach: "_attachImagesView" },
   "animation-presets": { p: "_animPresets", host: "anim-presets-host", kinds: ["animation"], ensure: "library", presets: true, mount: "_mountAnimPresetsView", attach: "_attachAnimPresetsView" },
   "theme-presets": { p: "_themePresets", host: "theme-presets-host", kinds: ["theme"], ensure: "library", presets: true, mount: "_mountThemePresetsView", attach: "_attachThemePresetsView" },
+  sliders: { p: "_sliders", host: "sliders-host", kinds: ["slider"], ensure: "sliders", presets: false, mount: "_mountSlidersView", attach: "_attachSlidersView" },
 };
 // Kept for the page's lifetime: the editor holds the draft and the dashboard trial, and the trial
 // bar's "Back to theme editor" re-opens the panel, which builds a new panel element.
@@ -533,7 +545,7 @@ function _deepFindByFocusKey(root, key) {
   return null;
 }
 
-const ITEM_KINDS = ["preset", "icon", "shape", "image"];
+const ITEM_KINDS = ["preset", "icon", "shape", "image", "slider"];
 const NUM_RE = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e-?\d+)?$/i;
 const PATH_D_RE = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]*$/;
 const PART_TAG_RE = /<(path|circle|rect)(?=[\s/>])/gi;
@@ -691,6 +703,8 @@ class MagicCardUtilsPanel extends LitElement {
       _animPresetsMessage: { type: String, state: true },
       _themePresetsStatus: { type: String, state: true },
       _themePresetsMessage: { type: String, state: true },
+      _slidersStatus: { type: String, state: true },
+      _slidersMessage: { type: String, state: true },
       _chip: { type: String, state: true }, // the Library tab's filter chip
       _libState: { type: Object, state: true }, // chip -> last `mc-library-state` detail of a view that has the card layout
       _libFilter: { type: Object, state: true }, // chip -> the search text of the panel's Library toolbar
@@ -813,6 +827,10 @@ class MagicCardUtilsPanel extends LitElement {
     this._themePresetsStatus = "";
     this._themePresetsMessage = "";
     this._themePresetsEl = null;
+    this._slidersStatus = "";
+    this._slidersMessage = "";
+    this._slidersEl = null;
+    this._sliderRows = null;
   }
 
   _processTemplates(templates) {
@@ -1016,6 +1034,7 @@ class MagicCardUtilsPanel extends LitElement {
         if (this.hass && !this[s.p + "El"] && this[s.p + "Status"] === "") this[s.mount]();
         if (this[s.p + "Status"] === "ready") this[s.attach]();
       }
+      if (this._sliderRows) this._sliderRows.show(slot === "sliders");
     }
     // Home reuses what the Animations and Themes tabs load, and loads it the same lazy way.
     if (this._tab === "home" && this.hass) {
@@ -2634,18 +2653,21 @@ class MagicCardUtilsPanel extends LitElement {
   async _ensureEditors(what) {
     // 'image' (the editor on an image) and 'images' (the Images tab's view) have their own, later minimum and message.
     const images = what === "image" || what === "images";
-    const tooOld = images ? msgUpdateImages : msgUpdateCard;
+    const sliders = what === "slider" || what === "sliders";
+    const tooOld = images ? msgUpdateImages : sliders ? msgUpdateSliders : msgUpdateCard;
     const card = await this._ensureMagicCard();
     if (!card.ok) {
       // Not registered: not installed (no resource) or a genuine load failure (its own plain message).
-      if (!customElements.get(CARD_TAG)) return { ok: false, message: this._magicCardUrl ? card.message : images ? msgNoCardImages() : msgNoCard() };
+      if (!customElements.get(CARD_TAG)) return { ok: false, message: this._magicCardUrl ? card.message : images ? msgNoCardImages() : sliders ? msgNoCardSliders() : msgNoCard() };
       return { ok: false, message: tooOld() }; // there, but too old to speak the panel contract
     }
     // The one version gate. A Magic Card that exposes no version predates the editors.
     const cmp = _compareCalVer(window.MagicCard && window.MagicCard.version, images ? MIN_MAGIC_CARD_FOR_IMAGES : MIN_MAGIC_CARD_FOR_EDITORS);
     if (cmp === null || cmp < 0) return { ok: false, message: tooOld() };
     if (typeof window.MagicCard.loadEditor !== "function") return { ok: false, message: tooOld() };
-    const loader = what === "library" || what === "images" ? "loadTransfer" : what === "shape" ? "loadShapeEditor" : "loadSvgEditor";
+    // The slider builder is a file of Magic Card Utils; the card's library view says whether the card itself has sliders.
+    const view = what === "library" || what === "images" || sliders;
+    const loader = view ? "loadTransfer" : what === "shape" ? "loadShapeEditor" : "loadSvgEditor";
     try {
       if (!(await window.MagicCard.loadEditor())) return { ok: false, message: msgEditorLoad() };
       // The editor chunk adds the loaders to window.MagicCard: read it again, never keep the object from before.
@@ -2656,12 +2678,35 @@ class MagicCardUtilsPanel extends LitElement {
       console.warn("[magic_card_utils] editor chunk not loaded", err);
       return { ok: false, message: msgEditorLoad() };
     }
-    const tag = what === "library" || what === "images" ? LIBRARY_VIEW_TAG : what === "shape" ? SHAPE_STUDIO_TAG : SVG_EDITOR_TAG;
+    const tag = view ? LIBRARY_VIEW_TAG : what === "shape" ? SHAPE_STUDIO_TAG : SVG_EDITOR_TAG;
     const ctor = customElements.get(tag);
     if (!ctor) return { ok: false, message: msgEditorLoad() };
     // Internal sanity check, never worded as a revision: an element below the needed contractRevision is an old build.
-    if (!(Number(ctor.contractRevision) >= (images ? IMAGES_MIN_CONTRACT_REVISION : EDITORS_MIN_CONTRACT_REVISION))) return { ok: false, message: tooOld() };
+    if (!(Number(ctor.contractRevision) >= (images ? IMAGES_MIN_CONTRACT_REVISION : sliders ? SLIDERS_MIN_CONTRACT_REVISION : EDITORS_MIN_CONTRACT_REVISION))) return { ok: false, message: tooOld() };
+    if (what === "slider") return this._ensureSliderBuilder();
     return { ok: true };
+  }
+
+  /** The slider builder, from the same folder as the panel. */
+  async _ensureSliderBuilder() {
+    if (!customElements.get(SLIDER_BUILDER_TAG)) {
+      if (!this._builderLoad) {
+        this._builderLoad = (async () => {
+          const url = _toolEntryUrl(SLIDER_BUILDER_FILE);
+          if (!url) return;
+          try {
+            await import(url);
+          } catch (_err) {
+            console.warn("[magic_card_utils] slider builder not loaded");
+          }
+        })();
+      }
+      await this._builderLoad;
+    }
+    const ctor = customElements.get(SLIDER_BUILDER_TAG);
+    if (ctor && Number(ctor.contractRevision) >= 1) return { ok: true };
+    this._builderLoad = undefined; // allow a retry
+    return { ok: false, message: msgEditorLoad() };
   }
 
   _isAdmin() {
@@ -2685,13 +2730,13 @@ class MagicCardUtilsPanel extends LitElement {
    * (none = new), `opener` the control to return focus to.
    */
   async _openEditor({ kind, id, opener } = {}) {
-    if (this._editorOpen || this._editorBusy) return;
-    if (kind !== "icon" && kind !== "shape" && kind !== "image") return;
+    if (this._editorOpen || this._editorBusy || this._editorEl) return;
+    if (kind !== "icon" && kind !== "shape" && kind !== "image" && kind !== "slider") return;
     if (id !== undefined && !(typeof id === "string" && LIBRARY_ID_RE.test(id))) return;
     // The save commands are admin-only; the Library view shows its buttons to everyone. A saved image still opens for
     // anyone: the editor itself is view-only for a non-admin, so a new image is the only thing refused here.
     if (!this._isAdmin() && (kind !== "image" || !id)) {
-      this._editorNotice = kind === "image" ? msgAdminOnlyImages() : msgAdminOnly();
+      this._editorNotice = kind === "image" ? msgAdminOnlyImages() : kind === "slider" ? msgAdminOnlySliders() : msgAdminOnly();
       return;
     }
     this._editorBusy = true;
@@ -2703,6 +2748,7 @@ class MagicCardUtilsPanel extends LitElement {
         this._editorNotice = status.message;
         return;
       }
+      if (kind === "slider") return await this._openSliderBuilder(id, opener);
       let value;
       if (kind === "shape" && id) {
         let res;
@@ -2740,9 +2786,7 @@ class MagicCardUtilsPanel extends LitElement {
       el.addEventListener(saveEvent, onSaved);
       el.addEventListener(closeEvent, onClose);
       this._editorListeners = [[saveEvent, onSaved], [closeEvent, onClose]];
-      const rawKey = opener && typeof opener.getAttribute === "function" ? opener.getAttribute("data-focus-key") : "";
-      this._editorFocusKey = rawKey && FOCUS_KEY_RE.test(rawKey) ? rawKey : "";
-      this._editorOpener = opener || null;
+      this._rememberOpener(opener);
       this._editorEl = el;
       this._editorKind = kind;
       this._editorOpen = true;
@@ -2753,6 +2797,76 @@ class MagicCardUtilsPanel extends LitElement {
     } finally {
       this._editorBusy = false;
     }
+  }
+
+  _rememberOpener(opener) {
+    const rawKey = opener && typeof opener.getAttribute === "function" ? opener.getAttribute("data-focus-key") : "";
+    this._editorFocusKey = rawKey && FOCUS_KEY_RE.test(rawKey) ? rawKey : "";
+    this._editorOpener = opener || null;
+  }
+
+  /**
+   * The slider builder covers the whole page, so it goes into the page itself and everything behind it is inert. The Library
+   * stays as it is: its view reads the list again when a slider is saved.
+   */
+  async _openSliderBuilder(id, opener) {
+    let slider;
+    if (id) {
+      try {
+        slider = await readSlider(this.hass, id);
+      } catch (_err) {
+        this._editorNotice = tr("mcu-panel.panel.that-slider-could-not-be-read-try-again");
+        return;
+      }
+      if (!slider) {
+        this._editorNotice = tr("mcu-panel.panel.that-slider-no-longer-exists");
+        return;
+      }
+    }
+    const el = document.createElement(SLIDER_BUILDER_TAG);
+    el.hass = this.hass;
+    if (slider) el.slider = slider;
+    const gone = new AbortController();
+    el.backend = {
+      save: (input, base) => saveSlider(this.hass, input, base),
+      pickImage: () =>
+        pickImage({
+          hass: this.hass,
+          safe: _safeThumb,
+          signal: gone.signal,
+          text: {
+            title: tr("mcu-panel.panel.choose-an-image"),
+            loading: tr("mcu-panel.panel.loading-the-images"),
+            empty: tr("mcu-panel.panel.there-are-no-saved-images-yet"),
+            cancel: tr("mcu-panel.panel.cancel"),
+          },
+        }),
+    };
+    const onClose = () => this._closeEditor();
+    el.addEventListener("mc-slider-close", onClose);
+    this._editorListeners = [["mc-slider-close", onClose]];
+    this._rememberOpener(opener);
+    const behind = Array.from(document.body.children).filter((n) => !n.inert);
+    for (const n of behind) n.inert = true;
+    this._editorLeave = () => {
+      gone.abort();
+      for (const n of behind) n.inert = false;
+    };
+    this._editorEl = el;
+    this._editorKind = "slider";
+    document.body.appendChild(el);
+  }
+
+  /** Takes the open editor out of the page. */
+  _dropEditor() {
+    const el = this._editorEl;
+    if (!el) return;
+    for (const [type, fn] of this._editorListeners || []) el.removeEventListener(type, fn);
+    this._editorListeners = [];
+    if (el.parentNode) el.parentNode.removeChild(el);
+    this._editorEl = null;
+    if (this._editorLeave) this._editorLeave();
+    this._editorLeave = null;
   }
 
   /** Put the editor element into the shell's host (the host exists once the tab content is hidden). */
@@ -2777,14 +2891,10 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   async _closeEditor() {
-    const el = this._editorEl;
-    if (!el) return;
-    for (const [type, fn] of this._editorListeners || []) el.removeEventListener(type, fn);
-    this._editorListeners = [];
-    if (el.parentNode) el.parentNode.removeChild(el);
+    if (!this._editorEl) return;
+    this._dropEditor();
     const opener = this._editorOpener;
     const key = this._editorFocusKey;
-    this._editorEl = null;
     this._editorOpener = null;
     this._editorFocusKey = "";
     this._editorOpen = false;
@@ -2808,10 +2918,10 @@ class MagicCardUtilsPanel extends LitElement {
     if (target && typeof target.focus === "function") target.focus();
   }
 
-  /** `mc-library-open` from <mc-library-view>: detail { kind: 'icon' | 'shape' | 'image', id? }. */
+  /** `mc-library-open` from <mc-library-view>: detail { kind: 'icon' | 'shape' | 'image' | 'slider', id? }. */
   _onLibraryOpen(e) {
     const d = e && e.detail;
-    if (!d || (d.kind !== "icon" && d.kind !== "shape" && d.kind !== "image")) return;
+    if (!d || !["icon", "shape", "image", "slider"].includes(d.kind)) return;
     if (d.id !== undefined && !(typeof d.id === "string" && LIBRARY_ID_RE.test(d.id))) return;
     // The view fires the event on itself, so the control that was used is the one holding focus.
     const path = typeof e.composedPath === "function" ? e.composedPath() : [];
@@ -2831,7 +2941,7 @@ class MagicCardUtilsPanel extends LitElement {
   _renderLibToolbar(slot) {
     const el = this[LIB_SLOTS[slot].p + "El"];
     const m = libraryToolbarModel(this._libState[slot]);
-    const create = { icons: () => tr("mcu-panel.panel.new-icon"), shapes: () => tr("mcu-panel.panel.new-shape"), images: () => tr("mcu-panel.panel.new-image") }[slot];
+    const create = { icons: () => tr("mcu-panel.panel.new-icon"), shapes: () => tr("mcu-panel.panel.new-shape"), images: () => tr("mcu-panel.panel.new-image"), sliders: () => tr("mcu-panel.panel.new-slider") }[slot];
     const count = m.count === null ? "" : m.filtered !== null ? tr("mcu-panel.panel.count-n-of-total-items", { n: m.count, total: m.filtered }) : tr("mcu-panel.panel.count-items", { n: m.count });
     return html`<div class="lib-toolbar">${renderToolbar({
       label: CHIP_LABELS[slot](),
@@ -2915,6 +3025,7 @@ class MagicCardUtilsPanel extends LitElement {
     await this.updateComplete;
     this._attachView(slot);
     if (slot === "shapes") this._wireShapeRows(el);
+    if (slot === "sliders") await this._wireSliderRows(el);
   }
 
   _attachView(slot) {
@@ -2939,11 +3050,27 @@ class MagicCardUtilsPanel extends LitElement {
   _mountAnimPresetsView() { return this._mountView("animation-presets"); }
   _mountThemePresetsView() { return this._mountView("theme-presets"); }
 
+  _mountSlidersView() { return this._mountView("sliders"); }
+
   _attachIconsView() { this._attachView("icons"); }
   _attachShapesView() { this._attachView("shapes"); }
   _attachImagesView() { this._attachView("images"); }
   _attachAnimPresetsView() { this._attachView("animation-presets"); }
   _attachThemePresetsView() { this._attachView("theme-presets"); }
+  _attachSlidersView() { this._attachView("sliders"); }
+
+  /** The previews of the Sliders view. */
+  async _wireSliderRows(el) {
+    this._stopSliderRows();
+    this._sliderRows = new SliderRows(el, () => this.hass);
+    await this._sliderRows.load();
+    if (this._itemSel && this._itemSel.kind === "slider") this.requestUpdate();
+  }
+
+  _stopSliderRows() {
+    if (this._sliderRows) this._sliderRows.stop();
+    this._sliderRows = null;
+  }
 
   /** What an edit of a saved shape does to cards, as the card resolves it (a ref follows the library, an own copy stays). */
   _shapeCopyNote() {
@@ -3102,7 +3229,7 @@ class MagicCardUtilsPanel extends LitElement {
   /** The start view: quick-create buttons, recently changed items and a card per section. Reuses what the tabs load. */
   _renderHomeTab() {
     const admin = this._isAdmin();
-    // Same rules as the tabs: the three editors are open to everyone, the icon, shape and image editors are admin only.
+    // Same rules as the tabs: the three editors are open to everyone, the icon, shape, image and slider editors are admin only.
     const create = [
       { id: "template", icon: "mdi:file-document-plus-outline", label: tr("mcu-panel.panel.new-template"), run: () => { this._setTab("templates"); this._openNewTemplate(); } },
       { id: "animation", icon: "mdi:animation-play-outline", label: tr("mcu-panel.panel.new-animation"), run: (o) => { this._setTab("animations"); this._startAnimationStudio(o); } },
@@ -3112,6 +3239,7 @@ class MagicCardUtilsPanel extends LitElement {
             { id: "icon", icon: "mdi:star-outline", label: tr("mcu-panel.panel.new-icon"), run: (o) => this._openEditor({ kind: "icon", opener: o }) },
             { id: "shape", icon: "mdi:shape-outline", label: tr("mcu-panel.panel.new-shape"), run: (o) => this._openEditor({ kind: "shape", opener: o }) },
             { id: "image", icon: "mdi:image-outline", label: tr("mcu-panel.panel.new-image"), run: (o) => this._openEditor({ kind: "image", opener: o }) },
+            { id: "slider", icon: "mdi:tune-variant", label: tr("mcu-panel.panel.new-slider"), run: (o) => this._openEditor({ kind: "slider", opener: o }) },
           ]
         : []),
     ];
@@ -3227,6 +3355,7 @@ class MagicCardUtilsPanel extends LitElement {
     this._menu.close(false);
     this._previews.disconnect();
     this._stopShapeRows();
+    this._stopSliderRows();
     if (this._resizeObserver) this._resizeObserver.disconnect();
     this._resizeObserver = null;
     const animPending = this._animUnsubPromise;
@@ -3240,11 +3369,7 @@ class MagicCardUtilsPanel extends LitElement {
     this._forumEl = null;
     this._dropForumPreview();
     if (this._forumStatus !== "error") this._forumStatus = "";
-    if (this._editorEl) {
-      for (const [type, fn] of this._editorListeners || []) this._editorEl.removeEventListener(type, fn);
-      if (this._editorEl.parentNode) this._editorEl.parentNode.removeChild(this._editorEl);
-    }
-    this._editorEl = null;
+    this._dropEditor();
     this._editorOpen = false;
     this._editorOpener = null;
     this._libraryStale = false;
@@ -3349,6 +3474,8 @@ class MagicCardUtilsPanel extends LitElement {
         ? tr("mcu-panel.panel.shape")
         : it.kind === "image"
         ? tr("mcu-panel.panel.image")
+        : it.kind === "slider"
+        ? tr("mcu-panel.panel.slider")
         : tr("mcu-panel.panel.preset");
     const fields = [
       { kind: "field", label: tr("mcu-panel.panel.name"), value: it.name },
@@ -3368,6 +3495,10 @@ class MagicCardUtilsPanel extends LitElement {
 
   /** The picture of an item at 96 px (icons, shapes) or its thumbnail (library, images), else a text. */
   _itemPicture(it) {
+    if (it.kind === "slider") {
+      const node = this._sliderRows && this._sliderRows.picture(it.id, tr("mcu-panel.panel.name-preview", { name: it.name }));
+      if (node) return { caption: "", body: html`<div class="item-pic">${node}</div>` };
+    }
     let parts = null;
     if (it.kind === "icon") parts = _svgParts(it.svg);
     else if (it.kind === "shape") {
@@ -4082,6 +4213,7 @@ export const _testing = {
   MIN_MAGIC_CARD_FOR_EDITORS,
   EDITORS_MIN_CONTRACT_REVISION,
   MIN_MAGIC_CARD_FOR_IMAGES,
+  MIN_MAGIC_CARD_FOR_SLIDERS,
   toolEntryUrl: _toolEntryUrl,
   IMAGES_MIN_CONTRACT_REVISION,
   TABS,

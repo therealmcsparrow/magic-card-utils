@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Sliders in the Library.** The Library has a sixth chip, Sliders. **New slider** opens Magic Card's slider builder, where you pick the look of a slider and can use your own drawings for the track, fill and handle. Saved sliders are listed with a preview, and you can edit, rename, duplicate, delete, import and export them. The Home view has a New slider button too. This needs Magic Card 2026.12.06-beta.1 or newer; an older one shows a message on the chip. See [Sliders](documentation/panel/sliders.md).
+
 ## [2026.12.04] - 2026-12-25
 
 It works with Magic Card 2026.12.01 or newer, the same as 2026.12.03. The theme editor and Forum shot files come from Magic Card 2026.12.04.

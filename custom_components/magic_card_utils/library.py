@@ -85,7 +85,7 @@ from .library_contract import (
     Kind,
     SliderSummary,
 )
-from .slider_drawings import drawings_errors
+from .slider_drawings import drawings_errors, is_finite
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -343,10 +343,10 @@ def validate_theme_preset(item: Any) -> Errors:
 
 
 def _slider_value_error(value: Any, depth: int = SLIDER_VALUE_MAX_DEPTH) -> str | None:
-    if isinstance(value, (str, bool, int)):
+    if isinstance(value, (str, bool)):
         return None
-    if isinstance(value, float):
-        return None if math.isfinite(value) else "Must be a finite number"
+    if isinstance(value, (int, float)):
+        return None if is_finite(value) else "Must be a finite number"
     if not isinstance(value, (list, dict)):
         return "Must be text, a number, true or false, a list or an object"
     if depth <= 0:
@@ -363,15 +363,15 @@ def validate_slider(item: Any) -> Errors:
     if not isinstance(item, dict):
         return [_err("", "The slider must be an object")]
     errors: Errors = []
-    _validate_common(item, errors)
-    for key in item:
-        if key not in SLIDER_INPUT_KEYS and key not in SERVER_KEYS:
-            errors.append(_err(str(key), "Unknown field"))
     size = _json_size({k: v for k, v in item.items() if k not in SERVER_KEYS})
     if size is None:
         errors.append(_err("", "Is not valid JSON"))
     elif size > SLIDER_MAX_BYTES:
-        errors.append(_err("", f"Too large ({size} bytes, at most {SLIDER_MAX_BYTES})"))
+        return [_err("", f"Too large ({size} bytes, at most {SLIDER_MAX_BYTES})")]
+    _validate_common(item, errors)
+    for key in item:
+        if key not in SLIDER_INPUT_KEYS and key not in SERVER_KEYS:
+            errors.append(_err(str(key), "Unknown field"))
     values = item.get("values")
     if not isinstance(values, dict):
         errors.append(_err("values", "Must be an object"))
