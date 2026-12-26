@@ -33,3 +33,4 @@ The previews show each slider on a made-up light, set to 60%. A preview that cou
 
 - The library holds up to 100 sliders.
 - A slider can be up to 48 KiB, of which up to 32 KiB is for its drawings.
+- Some drawings are refused because they can freeze the browser: a clip path with more than one shape, very deeply nested groups, or many uses of masks. The builder takes dashes out of a drawing and says so.
