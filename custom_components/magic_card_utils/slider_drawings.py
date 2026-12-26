@@ -32,8 +32,8 @@ _MASKING = frozenset({"mask", "clipPath"})
 # Limits of the magic-card contract slider-drawings: elements inside one another with the root, uses of a mask,
 # and those uses times the elements inside all masks and clip paths.
 MAX_DEPTH = 65
-MAX_MASKED = 32
-MAX_MASK_WORK = 2048
+MAX_MASKED = 8
+MAX_MASK_WORK = 256
 _PART_KEYS = {
     "track": frozenset({"svg", "colour", "fit"}),
     "fill": frozenset({"svg", "colour"}),
