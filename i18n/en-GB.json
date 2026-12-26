@@ -101,6 +101,11 @@
     "note": "Hint in the shape editor of the Shapes tab that explains which cards follow a change to a library shape.",
     "max": 390
   },
+  "mcu-panel.panel.choose-an-image": {
+    "text": "Choose an image",
+    "note": "Title of the dialog in the slider builder that lists the images saved in the Library.",
+    "max": 30
+  },
   "mcu-panel.panel.close": {
     "text": "Close",
     "note": "Tooltip and screen reader label of the close button on the template editor and on the duplicate and delete windows.",
@@ -442,9 +447,9 @@
     "max": 15
   },
   "mcu-panel.panel.icons-shapes-images-and-presets": {
-    "text": "Icons, shapes, images and presets.",
+    "text": "Icons, shapes, images, sliders and presets.",
     "note": "One-line description on the Library card of the Home view.",
-    "max": 50
+    "max": 70
   },
   "mcu-panel.panel.id": {
     "text": "ID",
@@ -496,6 +501,11 @@
   "mcu-panel.panel.install-magic-card-to-draw-images-here": {
     "text": "Install Magic Card to draw images here.",
     "note": "Notice in the Images tab when Magic Card is not installed.",
+    "max": 65
+  },
+  "mcu-panel.panel.install-magic-card-to-make-sliders-here": {
+    "text": "Install Magic Card to make sliders here.",
+    "note": "Notice in the Sliders part of the Library when Magic Card is not installed.",
     "max": 65
   },
   "mcu-panel.panel.kind": {
@@ -561,6 +571,11 @@
   "mcu-panel.panel.loading-the-forum-shot": {
     "text": "Loading the forum shot",
     "note": "Spoken label of the progress indicator while the Forum shot tab loads.",
+    "max": 35
+  },
+  "mcu-panel.panel.loading-the-images": {
+    "text": "Loading the images…",
+    "note": "Shown in the image dialog of the slider builder while the list of saved images is read.",
     "max": 35
   },
   "mcu-panel.panel.loading-themes": {
@@ -638,6 +653,14 @@
     "max": 175,
     "vars": {
       "min": "The value that replaces min in the text.",
+      "version": "The value that replaces version in the text."
+    }
+  },
+  "mcu-panel.panel.making-sliders-here-needs-magic-card": {
+    "text": "Making sliders here needs Magic Card {version} or newer. Update Magic Card.",
+    "note": "Notice in the Sliders part of the Library when the installed Magic Card is too old. {version} is the lowest Magic Card version that has saved sliders.",
+    "max": 135,
+    "vars": {
       "version": "The value that replaces version in the text."
     }
   },
@@ -733,6 +756,11 @@
   "mcu-panel.panel.new-shape": {
     "text": "New shape",
     "note": "Quick-create button on the Home view: opens the shape editor on an empty shape.",
+    "max": 24
+  },
+  "mcu-panel.panel.new-slider": {
+    "text": "New slider",
+    "note": "Button in the Sliders part of the Library, and quick-create button on the Home view: opens the slider builder on an empty slider.",
     "max": 24
   },
   "mcu-panel.panel.new-template": {
@@ -844,6 +872,11 @@
     "text": "Only administrators can create or change icons and shapes.",
     "note": "Notice in the Icons and Shapes tabs for users who are not Home Assistant administrators.",
     "max": 95
+  },
+  "mcu-panel.panel.only-administrators-can-create-or-change-sliders": {
+    "text": "Only administrators can create or change sliders.",
+    "note": "Notice in the Library for users who are not Home Assistant administrators and try to open the slider builder.",
+    "max": 80
   },
   "mcu-panel.panel.open-in-studio": {
     "text": "Open in studio",
@@ -1044,6 +1077,16 @@
     "note": "Checkbox: the picture gets three rows, one per look of the animated icons.",
     "max": 90
   },
+  "mcu-panel.panel.slider": {
+    "text": "Slider",
+    "note": "Type line in the inspector for a saved slider.",
+    "max": 15
+  },
+  "mcu-panel.panel.sliders": {
+    "text": "Sliders",
+    "note": "Library filter chip that shows only the saved sliders.",
+    "max": 24
+  },
   "mcu-panel.panel.smaller-rows": {
     "text": "Smaller rows",
     "note": "Accessible name of the button that makes the list rows smaller.",
@@ -1097,6 +1140,16 @@
   "mcu-panel.panel.that-shape-no-longer-exists": {
     "text": "That shape no longer exists.",
     "note": "Notice in the Shapes tab when a chosen shape has been deleted in the meantime.",
+    "max": 45
+  },
+  "mcu-panel.panel.that-slider-could-not-be-read-try-again": {
+    "text": "That slider could not be read. Try again.",
+    "note": "Notice in the Library when a chosen slider fails to open in the slider builder.",
+    "max": 65
+  },
+  "mcu-panel.panel.that-slider-no-longer-exists": {
+    "text": "That slider no longer exists.",
+    "note": "Notice in the Library when a chosen slider has been deleted in the meantime.",
     "max": 45
   },
   "mcu-panel.panel.the-animation-could-not-be-deleted": {
@@ -1252,6 +1305,11 @@
     "text": "Themes folder",
     "note": "Label of the row in the theme details that says whether the theme is in /config/themes.",
     "max": 25
+  },
+  "mcu-panel.panel.there-are-no-saved-images-yet": {
+    "text": "There are no saved images yet. You can make them under Images in the Library.",
+    "note": "Shown in the image dialog of the slider builder when no image has been saved.",
+    "max": 120
   },
   "mcu-panel.panel.this-magic-card-utils-version-doesn-t": {
     "text": "This Magic Card Utils version doesn't match the theme editor in Magic Card. Update both to their latest versions.",

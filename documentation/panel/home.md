@@ -11,7 +11,7 @@ Home is where the panel opens when you have no link and no earlier tab to return
 A row of buttons that start something new:
 
 -   **New template**, **New animation** and **New theme** open the matching tab and start the new item.
--   **New icon**, **New shape** and **New image** open the Magic Card editor for that kind. These three show for admin users only.
+-   **New icon**, **New shape**, **New image** and **New slider** open the Magic Card editor for that kind. These four show for admin users only.
 
 ## Recently changed
 

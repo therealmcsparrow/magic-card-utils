@@ -1,6 +1,6 @@
-"""Saved icons, shapes and theme presets for Magic Card: storage, validation and WebSocket API.
+"""Saved icons, shapes, theme presets and sliders for Magic Card: storage, validation and WebSocket API.
 
-Implements mcu-library 1.0.0 (revision 3), see library_contract.py. The frontend
+Implements mcu-library 1.5.0, see library_contract.py. The frontend
 provider (T6) is not part of this module. Magic Card sanitises every SVG again before
 use; the checks here are defence in depth and size/shape limits.
 """
@@ -13,6 +13,7 @@ import logging
 import math
 import re
 from typing import Any
+import uuid
 
 import voluptuous as vol
 
@@ -34,12 +35,19 @@ from .library_contract import (
     CMD_SHAPES_DELETE,
     CMD_SHAPES_LIST,
     CMD_SHAPES_SAVE,
+    CMD_SLIDERS_DELETE,
+    CMD_SLIDERS_GET,
+    CMD_SLIDERS_LIST,
+    CMD_SLIDERS_SAVE,
     CMD_SUBSCRIBE,
     CMD_THEME_PRESETS_DELETE,
     CMD_THEME_PRESETS_LIST,
     CMD_THEME_PRESETS_SAVE,
     AUTHOR_MAX_CHARS,
     DESCRIPTION_MAX_CHARS,
+    DRAWING_HANDLE_MAX_PX,
+    DRAWING_HANDLE_MIN_PX,
+    DRAWING_PARTS,
     ERR_CONFLICT,
     ERR_INVALID_FORMAT,
     ERR_LIBRARY_FULL,
@@ -53,13 +61,18 @@ from .library_contract import (
     MAX_NAME_LENGTH,
     MAX_SHAPE_POINTS,
     MAX_SHAPES,
+    MAX_SLIDERS,
     MAX_THEME_PRESETS,
     PATH_RE,
     SHAPE_KEYS,
     SHAPE_MAX_BYTES,
     SIGNAL_LIBRARY_UPDATED,
+    SLIDER_MAX_BYTES,
+    SLIDER_VALUE_KEYS,
+    SLIDER_VALUE_MAX_DEPTH,
     STORAGE_KEY_ICONS,
     STORAGE_KEY_SHAPES,
+    STORAGE_KEY_SLIDERS,
     STORAGE_KEY_THEME_PRESETS,
     STORAGE_VERSION,
     SVG_ELEMENTS,
@@ -70,7 +83,9 @@ from .library_contract import (
     THEME_VAR_RE,
     IconSummary,
     Kind,
+    SliderSummary,
 )
+from .slider_drawings import drawings_errors, is_finite
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -85,6 +100,7 @@ ICON_INPUT_KEYS = frozenset(
 )
 SHAPE_INPUT_KEYS = frozenset({"id", "name", "author", "description", "shape"})
 PRESET_INPUT_KEYS = frozenset({"id", "name", "author", "description", "doc"})
+SLIDER_INPUT_KEYS = frozenset({"id", "name", "author", "description", "values", "drawings"})
 # A client may echo a SavedIcon back; the server owns these two, so they are ignored.
 SERVER_KEYS = frozenset({"created_at", "updated_at"})
 
@@ -112,9 +128,9 @@ def _json_size(value: Any) -> int | None:
     """UTF-8 size of the compact JSON of ``value``, or None when it cannot be serialised."""
     try:
         text = json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-    except (TypeError, ValueError, RecursionError):
+        return len(text.encode("utf-8"))
+    except (TypeError, ValueError, RecursionError):  # a lone surrogate is a ValueError
         return None
-    return len(text.encode("utf-8"))
 
 
 # ------------------------------------------------------------------ validation
@@ -326,6 +342,52 @@ def validate_theme_preset(item: Any) -> Errors:
     return errors
 
 
+def _slider_value_error(value: Any, depth: int = SLIDER_VALUE_MAX_DEPTH) -> str | None:
+    if isinstance(value, (str, bool)):
+        return None
+    if isinstance(value, (int, float)):
+        return None if is_finite(value) else "Must be a finite number"
+    if not isinstance(value, (list, dict)):
+        return "Must be text, a number, true or false, a list or an object"
+    if depth <= 0:
+        return "Is nested too deeply"
+    for item in value.values() if isinstance(value, dict) else value:
+        message = _slider_value_error(item, depth - 1)
+        if message:
+            return message
+    return None
+
+
+def validate_slider(item: Any) -> Errors:
+    """Check a SavedSliderInput with its id; returns ``{path, message}`` errors (empty when valid)."""
+    if not isinstance(item, dict):
+        return [_err("", "The slider must be an object")]
+    errors: Errors = []
+    size = _json_size({k: v for k, v in item.items() if k not in SERVER_KEYS})
+    if size is None:
+        errors.append(_err("", "Is not valid JSON"))
+    elif size > SLIDER_MAX_BYTES:
+        return [_err("", f"Too large ({size} bytes, at most {SLIDER_MAX_BYTES})")]
+    _validate_common(item, errors)
+    for key in item:
+        if key not in SLIDER_INPUT_KEYS and key not in SERVER_KEYS:
+            errors.append(_err(str(key), "Unknown field"))
+    values = item.get("values")
+    if not isinstance(values, dict):
+        errors.append(_err("values", "Must be an object"))
+    else:
+        unknown = sorted(str(k)[:40] for k in values if k not in SLIDER_VALUE_KEYS)
+        if unknown:
+            errors.append(_err("values", "Unknown setting: " + ", ".join(unknown[:10])))
+        for key in SLIDER_VALUE_KEYS & values.keys():
+            message = _slider_value_error(values[key])
+            if message:
+                errors.append(_err(f"values.{key}", message))
+    if "drawings" in item:
+        errors.extend(_err(path, message) for path, message in drawings_errors(item["drawings"]))
+    return errors
+
+
 # --------------------------------------------------------------------- storage
 
 
@@ -334,6 +396,22 @@ def _icon_summary(icon: dict) -> IconSummary:
     if "keywords" in icon:
         summary["keywords"] = list(icon["keywords"])
     return summary
+
+
+def _slider_summary(slider: dict) -> SliderSummary:
+    drawings = slider.get("drawings", {})
+    summary = {k: v for k, v in slider.items() if k != "drawings"}
+    summary["parts"] = [p for p in DRAWING_PARTS if p in drawings]
+    return summary
+
+
+def _plain_drawings(drawings: dict) -> dict:
+    """A copy of validated drawings, with the handle size held in its range."""
+    result = {part: dict(drawing) for part, drawing in drawings.items()}
+    for side in ("width", "height"):
+        if side in result.get("handle", {}):
+            result["handle"][side] = min(DRAWING_HANDLE_MAX_PX, max(DRAWING_HANDLE_MIN_PX, result["handle"][side]))
+    return result
 
 
 def _stored_ok(doc: Any, key: str, errors: Errors) -> bool:
@@ -346,19 +424,21 @@ def _stored_ok(doc: Any, key: str, errors: Errors) -> bool:
 
 
 class Library:
-    """In-memory icon, shape and theme preset library backed by three Home Assistant Stores."""
+    """In-memory icon, shape, theme preset and slider library, each kind in its own Home Assistant Store."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.icon_store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY_ICONS)
         self.shape_store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY_SHAPES)
         self.theme_preset_store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY_THEME_PRESETS)
+        self.slider_store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY_SLIDERS)
         self.icons: dict[str, dict] = {}
         self.shapes: dict[str, dict] = {}
         self.theme_presets: dict[str, dict] = {}
+        self.sliders: dict[str, dict] = {}
 
     async def async_load(self) -> None:
-        """Load both stores; entries that no longer pass validation are dropped."""
+        """Load the stores; entries that no longer pass validation are dropped."""
         self.icons = self._clean(
             await self.icon_store.async_load(), "icons", "icon", validate_icon, MAX_ICONS
         )
@@ -371,6 +451,9 @@ class Library:
             "theme preset",
             validate_theme_preset,
             MAX_THEME_PRESETS,
+        )
+        self.sliders = self._clean(
+            await self.slider_store.async_load(), "sliders", "slider", validate_slider, MAX_SLIDERS
         )
 
     @staticmethod
@@ -394,6 +477,8 @@ class Library:
             return self.icons, self.icon_store, MAX_ICONS
         if kind == "shapes":
             return self.shapes, self.shape_store, MAX_SHAPES
+        if kind == "sliders":
+            return self.sliders, self.slider_store, MAX_SLIDERS
         return self.theme_presets, self.theme_preset_store, MAX_THEME_PRESETS
 
     def check_save(self, kind: Kind, item_id: str, base_updated_at: str | None) -> str | None:
@@ -432,6 +517,8 @@ class Library:
             change: dict = {"action": "saved", "kind": kind, "icon": _icon_summary(doc)}
         elif kind == "shapes":
             change = {"action": "saved", "kind": kind, "shape": doc}
+        elif kind == "sliders":
+            change = {"action": "saved", "kind": kind, "slider": _slider_summary(doc)}
         else:
             change = {"action": "saved", "kind": kind, "theme_preset": doc}
         async_dispatcher_send(self.hass, SIGNAL_LIBRARY_UPDATED, change)
@@ -453,6 +540,10 @@ class Library:
             doc["view_box"] = item["view_box"]
         elif kind == "shapes":
             doc["shape"] = json.loads(json.dumps(item["shape"]))
+        elif kind == "sliders":
+            doc["values"] = json.loads(json.dumps(item["values"]))
+            if item.get("drawings"):
+                doc["drawings"] = _plain_drawings(item["drawings"])
         else:
             doc["doc"] = json.loads(json.dumps(item["doc"]))
         doc["created_at"] = created_at
@@ -516,6 +607,10 @@ async def async_setup_library(hass: HomeAssistant) -> None:
         ws_theme_presets_list,
         ws_theme_presets_save,
         ws_theme_presets_delete,
+        ws_sliders_list,
+        ws_sliders_get,
+        ws_sliders_save,
+        ws_sliders_delete,
         ws_subscribe_library,
     ):
         websocket_api.async_register_command(hass, command)
@@ -586,6 +681,42 @@ def ws_theme_presets_list(
     )
 
 
+@websocket_api.websocket_command({vol.Required("type"): CMD_SLIDERS_LIST})
+@callback
+def ws_sliders_list(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Return every saved slider without its drawings. Any authenticated user."""
+    library = _get_library(hass)
+    if library is None:
+        _not_loaded(connection, msg["id"])
+        return
+    connection.send_result(
+        msg["id"], {"sliders": [_slider_summary(s) for s in library.sliders.values()]}
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): CMD_SLIDERS_GET,
+        vol.Required("ids"): vol.All(
+            [str], vol.Length(min=1, max=MAX_GET_IDS)
+        ),
+    }
+)
+@callback
+def ws_sliders_get(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Return the full sliders for the given ids; unknown ids are left out."""
+    library = _get_library(hass)
+    if library is None:
+        _not_loaded(connection, msg["id"])
+        return
+    sliders = [library.sliders[i] for i in dict.fromkeys(msg["ids"]) if i in library.sliders]
+    connection.send_result(msg["id"], {"sliders": sliders})
+
+
 @websocket_api.websocket_command({vol.Required("type"): CMD_SUBSCRIBE})
 @callback
 def ws_subscribe_library(
@@ -626,7 +757,7 @@ async def _save(
         return
     code = library.check_save(kind, item["id"], msg.get("base_updated_at"))
     if code == ERR_LIBRARY_FULL:
-        limit = {"icons": MAX_ICONS, "shapes": MAX_SHAPES}.get(kind, MAX_THEME_PRESETS)
+        limit = library._table(kind)[2]
         connection.send_error(
             msg["id"], code, f"The library is full (at most {limit} {kind})"
         )
@@ -765,3 +896,35 @@ async def ws_theme_presets_delete(
 ) -> None:
     """Delete a theme preset by id; deleting an unknown id succeeds. Admin only."""
     await _delete(hass, connection, msg, "theme_presets", "theme_preset_id")
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): CMD_SLIDERS_SAVE,
+        vol.Required("slider"): dict,
+        vol.Optional("base_updated_at"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_sliders_save(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Create or replace a slider by id; without an id a new one is made. Admin only."""
+    msg = {**msg, "slider": {"id": uuid.uuid4().hex, **msg["slider"]}}
+    await _save(hass, connection, msg, "sliders", "slider", validate_slider)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): CMD_SLIDERS_DELETE,
+        vol.Required("slider_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_sliders_delete(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Delete a slider by id; deleting an unknown id succeeds. Admin only."""
+    await _delete(hass, connection, msg, "sliders", "slider_id")

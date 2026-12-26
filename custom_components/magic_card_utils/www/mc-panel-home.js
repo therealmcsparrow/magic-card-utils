@@ -6,7 +6,7 @@ import { css } from "./lit-core.min.js";
 export const TAB_IDS = ["home", "templates", "animations", "themes", "library", "forum-shot"];
 
 /** The Library chips, in order. Each one narrows the hosted library view to exactly one kind. */
-export const LIBRARY_CHIPS = ["icons", "shapes", "images", "animation-presets", "theme-presets"];
+export const LIBRARY_CHIPS = ["icons", "shapes", "images", "animation-presets", "theme-presets", "sliders"];
 
 /** The chip the Library opens on, and the one an unknown or old chip value (such as "all") falls back to. */
 export const DEFAULT_CHIP = "icons";

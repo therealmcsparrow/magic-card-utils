@@ -10,7 +10,7 @@ The panel has six tabs:
 | [Templates](templates.md) | Search, edit, open in the studio, duplicate, export and delete templates |
 | [Animations](animations.md) | Build and manage the shared animation library in the Magic Card animation studio |
 | [Themes](themes.md) | Create, edit, save and delete Home Assistant themes in the theme editor that comes with Magic Card Utils |
-| [Library](library.md) | Icons, shapes, images, animation presets and theme presets, one chip for each. The [Icons](library.md#the-icons-chip), [Shapes](library.md#the-shapes-chip) and [Images](images.md) chips replace the old Icons, Shapes and Images tabs |
+| [Library](library.md) | Icons, shapes, images, animation presets, theme presets and [sliders](sliders.md), one chip for each. The [Icons](library.md#the-icons-chip), [Shapes](library.md#the-shapes-chip) and [Images](images.md) chips replace the old Icons, Shapes and Images tabs |
 | [Forum shot](forum-shot.md) | Turn one of your Magic Cards into a picture to post in a forum, in light, dark or both |
 
 Click a tab, or move between them with the arrow keys when a tab has focus.
@@ -36,7 +36,8 @@ Everything in the panel updates live. When a template or animation changes anywh
 - [Templates](templates.md): the cards, the YAML group, editing a template, the studio, export, duplicate and delete.
 - [Animations](animations.md): what the tab needs, loading, saving and deleting animations, and the `?animation=` link.
 - [Themes](themes.md): what the tab needs, how the editor loads, the `?theme=` link, which files it reads and writes, and importing a theme file.
-- [Library](library.md): the five chips, import and export, and the icon picker.
+- [Library](library.md): the six chips, import and export, and the icon picker.
 - [Images](images.md): the Images chip, its requirements, who can change images, creating an image, Export all and the limits.
+- [Sliders](sliders.md): the Sliders chip, its requirements, making a slider, and the limits.
 - [Forum shot](forum-shot.md): the card table, light and dark, the three looks, the privacy warning, locked cards, fonts and what the area sends.
 - [Languages](languages.md): English (UK), English (US) and Dutch, and what follows your profile language.

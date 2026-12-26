@@ -1,6 +1,6 @@
 # Library
 
-The Library keeps the things you make in Magic Card, so every card and every dashboard can use them: icons, shapes, images, animation presets and theme presets. It lives in your Home Assistant, not in a card's configuration.
+The Library keeps the things you make in Magic Card, so every card and every dashboard can use them: icons, shapes, images, animation presets, theme presets and sliders. It lives in your Home Assistant, not in a card's configuration.
 
 - [The chips](#the-chips)
 - [What the library holds](#what-the-library-holds)
@@ -11,19 +11,19 @@ The Library keeps the things you make in Magic Card, so every card and every das
 - [Import and export](#import-and-export)
 - [Who can change the library](#who-can-change-the-library)
 
-The Library tab needs Magic Card 2026.10.11-beta.1 or newer. The Images chip needs 2026.11.04. See [Magic Card compatibility](../compatibility/README.md#which-magic-card-version-you-need).
+The Library tab needs Magic Card 2026.10.11-beta.1 or newer. The Images chip needs 2026.11.04 and the Sliders chip 2026.12.06-beta.1. See [Magic Card compatibility](../compatibility/README.md#which-magic-card-version-you-need).
 
 ## The chips
 
-A row of chips under the tabs picks what the Library shows: **Icons**, **Shapes**, **Images**, **Animation presets** and **Theme presets**. The Library opens on Icons. Click a chip, or move between chips with the arrow keys, Home and End.
+A row of chips under the tabs picks what the Library shows: **Icons**, **Shapes**, **Images**, **Animation presets**, **Theme presets** and **Sliders**. The Library opens on Icons. Click a chip, or move between chips with the arrow keys, Home and End.
 
 The panel used to have separate Icons, Shapes and Images tabs. They are now chips. Old links still work: `tab=icons`, `tab=shapes` and `tab=images` open the Library on that chip, and `tab=library` opens it on Icons. The chip is kept in the URL as `chip=`, for example `?tab=library&chip=shapes`.
 
 Under the chips, the panel shows Magic Card's library view, narrowed to that chip. With Magic Card 2026.12.02 or newer, it looks like the other tabs: one toolbar, then your items as cards.
 
-The toolbar holds a search field, a count, **Import**, **Export all** and the New button last: **New icon**, **New shape** or **New image**. The count reads "7 items", or "2 of 7 items" while a search hides some. Tick cards and **Export all** reads **Export *n* selected**. Animation presets and Theme presets have no New button, because you make them in the Animations and Themes tabs.
+The toolbar holds a search field, a count, **Import**, **Export all** and the New button last: **New icon**, **New shape**, **New image** or **New slider**. The count reads "7 items", or "2 of 7 items" while a search hides some. Tick cards and **Export all** reads **Export *n* selected**. Animation presets and Theme presets have no New button, because you make them in the Animations and Themes tabs.
 
-Each card shows a preview, the name, and an **Edit** button, with Rename, Delete, Export and the rest under the three dots (More actions). Animation and theme preset cards have no Edit button. Magic Card's editor fills the panel's content area; closing it returns you to the Library, with focus on the button you used.
+Each card shows a preview, the name, and an **Edit** button, with Rename, Delete, Export and the rest under the three dots (More actions). Animation and theme preset cards have no Edit button. Magic Card's editor fills the panel's content area, and the slider builder fills the whole window; closing it returns you to the Library, with focus on the button you used.
 
 With an older Magic Card, the panel keeps the old look: the view's own search, buttons and ruled rows, with New, Import and Export all in its own toolbar, and on each item Edit, Rename, Delete and Export. Nothing is lost. Update Magic Card to get the cards.
 
@@ -38,6 +38,7 @@ An empty chip shows a short message with its New button, for example "No shapes 
 | Images | The image editor (New image). See [Images](images.md). | Image modules and background layers |
 | Animation presets | The animation studio (Animations tab) | Any card's animation |
 | Theme presets | The theme editor (Themes tab), which comes with Magic Card Utils | Your themes |
+| Sliders | The slider builder (New slider). See [Sliders](sliders.md). | Slider modules |
 
 ## The Icons chip
 

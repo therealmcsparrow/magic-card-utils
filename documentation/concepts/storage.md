@@ -10,16 +10,17 @@ The integration keeps its data in Home Assistant's own storage folder, `config/.
 | `magic_card_utils.shapes` | The shape library, keyed by shape id |
 | `magic_card_utils.themes` | The themes saved in the theme editor, plus a fingerprint (SHA-256) of the text last written to each theme file in `/config/themes` |
 | `magic_card_utils.theme_presets` | The theme presets, keyed by id |
+| `magic_card_utils.sliders` | The slider library, keyed by slider id |
 
 All of these are JSON files managed by Home Assistant. Don't edit them while Home Assistant is running; it would overwrite your changes.
 
 ## Backups
 
-Home Assistant backups include `config/.storage/`, so a backup has your templates, animations, icons, shapes and theme presets. Restoring the backup brings them back.
+Home Assistant backups include `config/.storage/`, so a backup has your templates, animations, icons, shapes, theme presets and sliders. Restoring the backup brings them back.
 
 ## Removing the integration
 
-Deleting the integration under **Settings → Devices & Services** leaves these files in place. Adding the integration again picks up the same templates, animations, icons, shapes and theme presets.
+Deleting the integration under **Settings → Devices & Services** leaves these files in place. Adding the integration again picks up the same templates, animations, icons, shapes, theme presets and sliders.
 
 To delete the data as well, stop Home Assistant, delete the files and start Home Assistant again.
 

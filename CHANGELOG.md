@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.12.5-beta.1] - 2026-12-26
+
+A pre-release. The Sliders part of the Library needs Magic Card 2026.12.06-beta.1. Everything else works with Magic Card 2026.12.01 or newer, the same as 2026.12.04. The theme editor, slider builder and Forum shot files come from Magic Card 2026.12.06-beta.1.
+
+### Added
+- **Sliders in the Library.** The Library has a sixth chip, Sliders. **New slider** opens Magic Card's slider builder, where you pick the look of a slider and can use your own drawings for the track, fill and handle. Saved sliders are listed with a preview, and you can edit, rename, duplicate, delete, import and export them. The Home view has a New slider button too. This needs Magic Card 2026.12.06-beta.1 or newer; an older one shows a message on the chip. See [Sliders](documentation/panel/sliders.md).
+
+### Fixed
+- **Leaving the panel while something loads.** If you went to another page while an editor or a Library list was still loading, the panel went on building it in the background. It now stops, and builds the list again when you come back.
+
 ## [2026.12.04] - 2026-12-25
 
 It works with Magic Card 2026.12.01 or newer, the same as 2026.12.03. The theme editor and Forum shot files come from Magic Card 2026.12.04.
@@ -496,7 +506,9 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.03...HEAD
+[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.5-beta.1...HEAD
+[2026.12.5-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.1
+[2026.12.04]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.04
 [2026.12.03]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.03
 [2026.12.02]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.02
 [2026.12.2-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.2-beta.1

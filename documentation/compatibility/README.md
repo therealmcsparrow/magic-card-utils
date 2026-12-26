@@ -50,6 +50,7 @@ A breaking change to the contract raises `apiVersion`; Magic Card Utils then rai
 | Animations tab | 2026.10.01 or newer, with `magic-card-animation-studio.js` next to `magic-card.js` |
 | Themes tab and Forum shot tab | Any version. Both come with Magic Card Utils, so update Magic Card Utils and Magic Card together. |
 | Library tab (Icons and Shapes chips), and icons in Home Assistant's icon picker | 2026.10.11-beta.1 or newer |
+| Library tab, Sliders chip | 2026.12.06-beta.1 or newer |
 | Shared templates on cards for non-admin users | 2026.10.11-beta.2 or newer, together with Magic Card Utils 2026.10.11 or newer |
 | Images chip of the Library, and library images in image modules and background layers | 2026.11.04 or newer |
 | Library items as cards under the panel toolbar (search, count, Import, Export all, New) | 2026.12.02 or newer. Older versions show the Library as a list with Magic Card's own buttons. |
