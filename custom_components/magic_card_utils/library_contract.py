@@ -1,4 +1,4 @@
-"""Contract: mcu-library 1.4.0. Saved icons, shapes and theme presets for Magic Card; the images part is library_images_contract.py, implemented in images.py.
+"""Contract: mcu-library 1.5.0. Saved icons, shapes, theme presets and sliders for Magic Card; the images part is library_images_contract.py, implemented in images.py.
 
 TypeScript mirror (same version, field names and rules): magic-card
 src/contracts/mcu-library.ts. Decision records: magic-card docs/adr/0018, 0020, 0022 and 0027.
@@ -35,6 +35,7 @@ Store(hass, STORAGE_VERSION, STORAGE_KEY_THEME_PRESETS) -> {"theme_presets": {id
 Entries that fail validation on load are dropped with a warning (as animations.py does). The new
 store needs no migration (it starts empty); the icons and shapes stores keep STORAGE_VERSION 1
 (author / description are optional, old entries stay valid).
+(1.5.0) Store(hass, STORAGE_VERSION, STORAGE_KEY_SLIDERS) -> {"sliders": {id: SavedSlider}}, a new store that starts empty.
 
 Commands (``type``: request -> result). Reads: any authenticated user (cards render for non-admin
 users), registered with @callback or @async_response, never @require_admin. Writes:
@@ -50,11 +51,17 @@ users), registered with @callback or @async_response, never @require_admin. Writ
 - (r3) CMD_THEME_PRESETS_SAVE   {theme_preset: SavedThemePresetInput, base_updated_at?: str}
                                  -> {theme_preset: SavedThemePreset}
 - (r3) CMD_THEME_PRESETS_DELETE {theme_preset_id: str} -> {}  (unknown id: success)
+- (1.5.0) CMD_SLIDERS_LIST   {} -> {sliders: [SliderSummary]}  (parts in place of drawings)
+- (1.5.0) CMD_SLIDERS_GET    {ids: [str] (1..100)} -> {sliders: [SavedSlider]}  (unknown ids left out)
+- (1.5.0) CMD_SLIDERS_SAVE   {slider: SavedSliderInput, base_updated_at?: str} -> {slider: SavedSlider}
+                              (id is optional: without one the server makes a new id)
+- (1.5.0) CMD_SLIDERS_DELETE {slider_id: str} -> {}  (unknown id: success)
 - CMD_SUBSCRIBE     {} -> events {action: "saved", kind: "icons", icon: IconSummary}
                               | {action: "saved", kind: "shapes", shape: SavedShape}
                               | {action: "saved", kind: "theme_presets", theme_preset: SavedThemePreset}
+                              | {action: "saved", kind: "sliders", slider: SliderSummary}
                               | {action: "deleted", kind, id}
-  (dispatcher signal SIGNAL_LIBRARY_UPDATED; no initial state.)
+  (dispatcher signal SIGNAL_LIBRARY_UPDATED; no initial state. Clients ignore a kind they do not know.)
 
 Save: validate -> id new and count at cap -> library_full -> base_updated_at given and != stored
 updated_at -> conflict -> created_at kept (new: now), updated_at = now (UTC ISO 8601) -> Store save
@@ -82,6 +89,12 @@ Validation (defence in depth; Magic Card sanitises every SVG again before use):
   bool. Values with external URLs and card-mod-* keys are ACCEPTED as they are (CEO 2026-10-18:
   the importing editor keeps them and shows a warning that lists them; the server never strips,
   rewrites or fetches). No contrast or required-variable checks (a preset is a starting point).
+- (1.5.0) slider: compact JSON without created_at / updated_at <= SLIDER_MAX_BYTES UTF-8. values: dict with keys
+  in SLIDER_VALUE_KEYS; every value is text, a finite number, a bool, or a list / object of those nested at most
+  SLIDER_VALUE_MAX_DEPTH deep. drawings (optional): dict with keys in DRAWING_PARTS; each part has svg and optional
+  colour "slider", track also fit "repeat", handle also width / height (finite numbers, stored held between
+  DRAWING_HANDLE_MIN_PX and DRAWING_HANDLE_MAX_PX). The svg texts together <= SLIDER_DRAWINGS_MAX_BYTES UTF-8.
+  svg: plain shapes only, see slider_drawings.py. Empty drawings are not stored.
 Error codes below; field errors as error["errors"] = [{path, message}] (as animations.py).
 
 Theme editor backend adapter (r3, www/magic_card_utils_panel.js, magic-card theme-editor 1.1.0):
@@ -155,7 +168,7 @@ from __future__ import annotations
 import re
 from typing import Literal, NotRequired, TypedDict
 
-MCU_LIBRARY_CONTRACT_VERSION = "1.4.0"
+MCU_LIBRARY_CONTRACT_VERSION = "1.5.0"
 MCU_LIBRARY_CONTRACT_REVISION = 4
 PROVIDER_API_VERSION = 1
 
@@ -163,6 +176,7 @@ STORAGE_VERSION = 1
 STORAGE_KEY_ICONS = "magic_card_utils.icons"
 STORAGE_KEY_SHAPES = "magic_card_utils.shapes"
 STORAGE_KEY_THEME_PRESETS = "magic_card_utils.theme_presets"
+STORAGE_KEY_SLIDERS = "magic_card_utils.sliders"
 SIGNAL_LIBRARY_UPDATED = "magic_card_utils_library_updated"
 
 PROVIDER_URL = "/magic_card_utils_static/magic_card_utils_library.js"
@@ -186,6 +200,10 @@ CMD_SHAPES_DELETE = "magic_card_utils/shapes_delete"
 CMD_THEME_PRESETS_LIST = "magic_card_utils/theme_presets_list"
 CMD_THEME_PRESETS_SAVE = "magic_card_utils/theme_presets_save"
 CMD_THEME_PRESETS_DELETE = "magic_card_utils/theme_presets_delete"
+CMD_SLIDERS_LIST = "magic_card_utils/sliders_list"
+CMD_SLIDERS_GET = "magic_card_utils/sliders_get"
+CMD_SLIDERS_SAVE = "magic_card_utils/sliders_save"
+CMD_SLIDERS_DELETE = "magic_card_utils/sliders_delete"
 CMD_SUBSCRIBE = "magic_card_utils/subscribe_library"
 
 LIBRARY_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}\Z")
@@ -202,6 +220,23 @@ MAX_SHAPE_POINTS = 64
 MAX_THEME_PRESETS = 100
 THEME_PRESET_MAX_BYTES = 32 * 1024
 THEME_VALUE_MAX_CHARS = 1024
+MAX_SLIDERS = 100
+SLIDER_MAX_BYTES = 48 * 1024
+SLIDER_DRAWINGS_MAX_BYTES = 32 * 1024
+SLIDER_VALUE_MAX_DEPTH = 8
+DRAWING_HANDLE_MIN_PX = 8
+DRAWING_HANDLE_MAX_PX = 96
+DRAWING_PARTS = ("track", "fill", "handle")
+# The look and colours of a slider. The keys that belong to the card where it is used are not here: entity, range,
+# direction, live, stops, snap and tick_every. Same list as magic-card src/contracts/mcu-library.ts SLIDER_VALUE_KEYS.
+SLIDER_VALUE_KEYS = frozenset(
+    {
+        "track_style", "track_thickness", "track_radius", "segments", "segment_gap", "glass_blur", "fill_mode",
+        "slider_color_to", "use_entity_color", "show_icon", "icon", "icon_position", "thumb", "thumb_size",
+        "thumb_border", "thumb_border_color", "thumb_glow", "thumb_icon", "value_position", "ticks", "show_limits",
+        "track_shape", "track_shape_options", "slider_color", "track_color", "show_value",
+    }
+)
 # Same pattern as magic-card src/contracts/theme-catalogue.ts THEME_VAR_RE. \Z, not $: "$" also matches before a trailing newline.
 THEME_VAR_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,99}\Z")
 THEME_MODES = frozenset({"light", "dark"})
@@ -224,7 +259,7 @@ ERR_LIBRARY_FULL = "library_full"
 ERR_NOT_LOADED = "not_loaded"
 ERR_SAVE_FAILED = "save_failed"
 
-Kind = Literal["icons", "shapes", "theme_presets"]
+Kind = Literal["icons", "shapes", "theme_presets", "sliders"]
 
 
 class IconSummary(TypedDict):
@@ -264,5 +299,27 @@ class SavedThemePreset(TypedDict):
     author: NotRequired[str]
     description: NotRequired[str]
     doc: dict
+    created_at: str
+    updated_at: str
+
+
+class SliderSummary(TypedDict):
+    id: str
+    name: str
+    author: NotRequired[str]
+    description: NotRequired[str]
+    values: dict
+    parts: list[Literal["track", "fill", "handle"]]
+    created_at: str
+    updated_at: str
+
+
+class SavedSlider(TypedDict):
+    id: str
+    name: str
+    author: NotRequired[str]
+    description: NotRequired[str]
+    values: dict
+    drawings: NotRequired[dict]
     created_at: str
     updated_at: str

@@ -1,6 +1,6 @@
-"""Contract: mcu-library 1.4.0, images part. Saved full drawings ("library images") for Magic Card.
+"""Contract: mcu-library 1.5.0, images part. Saved full drawings ("library images") for Magic Card.
 
-mcu-library 1.4.0 = library_contract.py (icons, shapes, theme presets, provider, panel) plus this module;
+mcu-library 1.5.0 = library_contract.py (icons, shapes, theme presets, sliders, provider, panel) plus this module;
 MCU_LIBRARY_CONTRACT_VERSION in library_contract.py names the same version. Additive over 1.1.0: every new
 field is optional for the caller, and the only new error code is ERR_EXISTS. TypeScript mirror (same version, names
 and rules): magic-card src/contracts/mcu-library-images.ts. The morph rule mirrors magic-card
@@ -202,7 +202,7 @@ from __future__ import annotations
 import re
 from typing import Literal, NotRequired, TypedDict
 
-MCU_LIBRARY_IMAGES_CONTRACT_VERSION = "1.4.0"
+MCU_LIBRARY_IMAGES_CONTRACT_VERSION = "1.5.0"
 
 STORAGE_KEY_IMAGES = "magic_card_utils.images"
 IMAGE_DIR = ".storage/magic_card_utils_images"
