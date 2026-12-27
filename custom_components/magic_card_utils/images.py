@@ -1014,7 +1014,9 @@ async def ws_images_save(hass: HomeAssistant, connection: websocket_api.ActiveCo
         return
     image = msg["image"]
     # The limit on drawing work is no part of validate_image: a stored image over it is still served.
-    errors = validate_image(image) or await hass.async_add_executor_job(draw_errors, image["svg"])
+    errors = validate_image(image)
+    if not errors:
+        errors = await hass.async_add_executor_job(draw_errors, image["svg"], image.get("animation") is not None)
     if errors:
         _send_invalid(connection, msg["id"], "The image is not valid", errors)
         return

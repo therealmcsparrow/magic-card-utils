@@ -1,8 +1,8 @@
 """What a library image may cost to draw.
 
 An image with very many dashes, or with heavy masks or clip paths, can freeze the page of everyone who opens the
-dashboard. The work of an image is estimated from its markup, and a save over the limit is refused. Magic Card
-src/svg-image/draw-limits.ts does the same sums in the same order and must refuse the same images, so a change here is
+dashboard. The work of an image is estimated from its markup, and a save over the limit is refused. A value the browser
+ignores is ignored here too. Magic Card src/svg-image/draw-limits.ts does the same sums in the same order and must refuse the same images, so a change here is
 a change there. Every number is held within _FAR, so no sum gives infinity or NaN.
 
 The markup has passed images.validate_image before it comes here. Every pattern is linear.
@@ -22,9 +22,12 @@ _MAX_WORK = 1500
 # A dash, and the most a dash costs more when its line is wide.
 _DASH = 0.005
 _DASH_WIDE = 0.3
+# One use of a mask or clip path, and what it costs more on a shape as large as the image.
+_USE = 0.1
 _MASK_USE = 4
-_CLIP_USE = 1.5
-_RECT_CLIP_USE = 0.1
+_CLIP_USE = 1.4
+# A use costs the full price from 1 / _SPREAD of the image.
+_SPREAD = 2.5
 # A shape in a mask or clip path, each of its segments, and its outline when that is as long as the image.
 _SHAPE = 0.06
 _SEGMENT = 0.005
@@ -54,15 +57,35 @@ _NUMBER = r"[+-]?+(?:[0-9]++(?:[.][0-9]*+)?+|[.][0-9]++)(?:[eE][+-]?+[0-9]++)?+"
 _PATH_RE = re.compile(rf"[A-Za-z]|{_NUMBER}")
 _NUMBERS_RE = re.compile(_NUMBER)
 _NUMBER_START_RE = re.compile(r"[+-]?[.]?[0-9]")
-_LENGTHS_RE = re.compile(rf"({_NUMBER})(%|[a-zA-Z]*+)")
-_TRANSFORM_RE = re.compile(r"([a-zA-Z]++)[ \t\r\n]*+\(([^()]*+)\)")
-_UNITS = {"": 1, "px": 1, "rem": 16, "cm": 37.8, "mm": 3.78, "q": 0.945, "in": 96, "pt": 1.333, "pc": 16}
+# One item of a list with the comma before it; nothing else may stand between two items.
+_ITEM_RE = re.compile(
+    r"[ \t\r\n\f]*+(?:,[ \t\r\n\f]*+)?+([+-]?+(?:[0-9]++(?:[.][0-9]++)?+|[.][0-9]++)(?:[eE][+-]?+[0-9]++)?+)"
+    r"(%|[a-zA-Z]++(?![a-zA-Z0-9_-]))?+[ \t\r\n\f]*+"
+)
+_TRANSFORM_RE = re.compile(
+    r"[ \t\r\n\f]*+(?:,[ \t\r\n\f]*+)?+([a-zA-Z]++)[ \t\r\n\f]*+[(]([^()]*+)[)][ \t\r\n\f]*+"
+)
+_COMMA_FIRST_RE = re.compile(r"[ \t\r\n\f]*+,")
+_NONE_RE = re.compile(r"none|initial", re.IGNORECASE | re.ASCII)
+_SCREEN_RE = re.compile(r"(?:[sld]?v|cq)(?:w|h|i|b|min|max)")
+# The largest number a browser reads in a transform or view box.
+_MAX_NUMBER = 3.4e38
+_UNITS = {
+    "px": 1, "rem": 16, "rlh": 18, "ric": 16, "rex": 8, "rch": 8, "rcap": 11, "cm": 37.8, "mm": 3.78, "q": 0.945,
+    "in": 96, "pt": 1.333, "pc": 16,
+}  # fmt: skip
+_FONT_UNITS = {"em": 1, "ic": 1, "lh": 1.2, "ex": 0.5, "ch": 0.5, "cap": 0.7}
+_FONTS = {
+    "xx-small": 9, "x-small": 10, "small": 13, "medium": 16, "initial": 16, "large": 18, "x-large": 24,
+    "xx-large": 32, "xxx-large": 48,
+}  # fmt: skip
+_ARGUMENTS = {"matrix": (6,), "translate": (1, 2), "scale": (1, 2), "rotate": (1, 3), "skewX": (1,), "skewY": (1,)}
 _COUNTS = {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "t": 2, "a": 7, "z": 0}
 
 _TAG_RE = re.compile(r"""<(/?)([A-Za-z][A-Za-z0-9]*+)((?:[^>"']++|"[^"]*+"|'[^']*+')*+)>""")
 _ATTRIBUTE_RE = re.compile(r"""([^ \t\n\r\f=/>"']++)[ \t\n\r\f]*+=[ \t\n\r\f]*+(?:"([^"]*+)"|'([^']*+)')""")
 _TEXT_SPACE_RE = re.compile(r"[ \t\r\n]++")
-_FIRST_REF_RE = re.compile(r"#([A-Za-z][A-Za-z0-9_.-]*)")
+_REFERENCE_RE = re.compile(r"none|url\(#([A-Za-z][A-Za-z0-9_.-]{0,63})\)")
 
 # What String.prototype.trim removes on the card, where an attribute value is trimmed before it is checked.
 JS_TRIM = (
@@ -75,6 +98,17 @@ _TRANSFORM_VALUE_RE = re.compile(
     rf"(?:[ ,\t\n\r]*+(?:matrix|translate|scale|rotate|skewx|skewy)\([{JS_TRIM}0-9.,eE+-]*+\)){{1,16}}[ ,\t\n\r]*+",
     re.IGNORECASE | re.ASCII,
 )
+# The strokes the card keeps: a hex colour, a word, a gradient, a theme colour or a colour function.
+_PAINT_RE = re.compile(
+    rf"#[0-9a-fA-F]{{3,8}}|[A-Za-z]{{3,20}}|{_REFERENCE_RE.pattern}"
+    rf"|var\([{JS_TRIM}]*+--[a-z0-9][a-z0-9-]{{0,63}}[{JS_TRIM}]*+(?:,[{JS_TRIM}]*+#[0-9a-fA-F]{{3,8}}[{JS_TRIM}]*+)?\)"
+)
+_COLOUR_RE = re.compile(rf"[A-Za-z0-9_{JS_TRIM}.,%/#()+-]+")
+_FUNCTION_RE = re.compile(rf"([A-Za-z-]*+)[{JS_TRIM}]*+\(")
+_COLOUR_FUNCTIONS = frozenset(
+    {"rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix"}
+)
+_MAX_PAINT_CHARS = 200
 _LENGTH_NAMES = frozenset(
     {
         "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height", "viewBox",
@@ -87,6 +121,7 @@ _ATTRIBUTES = {
     for name in (
         *_LENGTH_NAMES,
         *("id", "d", "points", "values", "transform", "mask", "clip-path", "maskContentUnits", "clipPathUnits"),
+        *("maskUnits", "stroke"),
         *("vector-effect", "visibility"),
     )
 }
@@ -94,6 +129,7 @@ _ELEMENTS = {name.lower(): name for name in (*contract.IMAGE_KEPT_ELEMENTS, cont
 _NO_CONTENT = frozenset({"defs", "linearGradient", "radialGradient", "title"})
 
 Matrix = tuple[float, float, float, float, float, float]
+Corners = tuple[float, float, float, float]
 _SAME: Matrix = (1, 0, 0, 1, 0, 0)
 
 
@@ -125,14 +161,20 @@ class _Shape:
 class _Scope:
     """The page, a mask or a clip path."""
 
-    __slots__ = ("boxes", "busy", "kind", "own", "shapes", "straight", "sure", "total", "uses")
+    __slots__ = ("boxes", "busy", "fitted", "kind", "own", "region", "shapes", "straight", "sure", "total", "uses")
 
     def __init__(self, kind: str) -> None:
         self.kind = kind
-        # Work, drawn length, dashes, dashes by width, and dashes of strokes that do not scale.
-        self.own: list[float] = [0, 0, 0, 0, 0]
-        self.uses: list[tuple[str, str, float, bool]] = []
-        # A clip path: the segments of its shapes, how many shapes surely draw, and whether only one plain rectangle does.
+        # Work, drawn length, dashes, dashes by width, dashes of strokes that do not scale, work by area, and the most of
+        # that.
+        self.own: list[float] = [0, 0, 0, 0, 0, 0, 0]
+        # Kind, name, scale, whether the sides stay level, and the longest side and the part of the image it covers.
+        self.uses: list[tuple[str, str, float, bool, float, float]] = []
+        # The content is measured in the size of the shape that uses it.
+        self.fitted = False
+        # The size of the region of a mask, in units of the user space or as a part of the shape.
+        self.region: tuple[bool, float] = (False, 1)
+        # A clip path: the segments of its shapes, how many shapes surely count, and whether only one plain rectangle does.
         self.boxes: list[tuple[float, float, float, float, int]] = []
         self.shapes = 0
         self.sure = 0
@@ -141,27 +183,30 @@ class _Scope:
         self.busy = False
 
 
-def draw_errors(svg: str) -> list[dict[str, Any]]:
-    """The error of a valid drawing that would take too long to draw, or none."""
-    reason = draw_limit(svg)
+def draw_errors(svg: str, animated: bool = False) -> list[dict[str, Any]]:
+    """The error of a valid drawing that would take too long to draw, or none.
+
+    ``animated`` when an animation may set a stroke.
+    """
+    reason = draw_limit(svg, animated)
     return [{"path": "svg", "message": _MESSAGES[reason], "reason": reason}] if reason else []
 
 
-def draw_limit(svg: str) -> str | None:
+def draw_limit(svg: str, animated: bool = False) -> str | None:
     """What makes a valid drawing too heavy to save, or None when it draws in time.
 
     The card parses markup as XML, where a name in another case is unknown and dropped, and falls back to HTML, where
     every case counts. Markup with such a name must pass both ways.
     """
     root, miscased = _tree(svg, any_case=False)
-    reason = _limit(root)
-    return reason or (_limit(_tree(svg, any_case=True)[0]) if miscased else None)
+    reason = _limit(root, animated)
+    return reason or (_limit(_tree(svg, any_case=True)[0], animated) if miscased else None)
 
 
-def _limit(root: _Element | None) -> str | None:
+def _limit(root: _Element | None, animated: bool) -> str | None:
     if root is None:
         return None
-    dashes, masks = draw_work(root)
+    dashes, masks = draw_work(root, animated)
     if dashes + masks <= _MAX_WORK:
         return None
     return contract.REASON_TOO_MANY_DASHES if dashes > masks else contract.REASON_MASKS_TOO_HEAVY
@@ -235,7 +280,19 @@ def _kept(name: str, value: str) -> str | None:
         return value if _LENGTH_VALUE_RE.fullmatch(value) else None
     if name == "transform":
         return value if _TRANSFORM_VALUE_RE.fullmatch(value) else None
+    if name in ("mask", "clip-path"):
+        return value if _REFERENCE_RE.fullmatch(value) else None
+    if name == "stroke":
+        return value if len(value) <= _MAX_PAINT_CHARS and _is_paint(value) else None
     return value
+
+
+def _is_paint(value: str) -> bool:
+    if _PAINT_RE.fullmatch(value):
+        return True
+    if not _COLOUR_RE.fullmatch(value) or "//" in value or "/*" in value or "(" not in value:
+        return False
+    return all(name.lower() in _COLOUR_FUNCTIONS for name in _FUNCTION_RE.findall(value))
 
 
 def _held(x: float) -> float:
@@ -250,20 +307,56 @@ def _numbers(text: str | None) -> list[float]:
     return [_held(float(m)) for m in _NUMBERS_RE.findall(text or "")]
 
 
-def _lengths(text: str | None, side: float, font: float) -> list[float]:
+def _items(text: str | None, pattern: re.Pattern[str]) -> list[re.Match[str]] | None:
+    """The items of a list, or None when anything else is in it: the browser then ignores the whole value."""
+    if not text or _COMMA_FIRST_RE.match(text):
+        return None
     found = []
-    for number, unit in _LENGTHS_RE.findall(text or ""):
-        unit = unit.lower()
-        if unit == "%":
-            size = side / 100
-        elif unit == "em":
-            size = font
-        elif unit in ("ex", "ch"):
-            size = font / 2
-        else:
-            size = _UNITS.get(unit, 10)
-        found.append(_held(float(number)) * size)
+    end = 0
+    while end < len(text):
+        match = pattern.match(text, end)
+        if match is None:
+            return None
+        found.append(match)
+        end = match.end()
     return found
+
+
+def _plain(text: str | None) -> list[float]:
+    """The numbers of a transform or view box, or none when the browser ignores them."""
+    found = []
+    for match in _items(text, _ITEM_RE) or ():
+        number = float(match[1])
+        if match[2] or abs(number) > _MAX_NUMBER:
+            return []
+        found.append(_held(number))
+    return found
+
+
+def _lengths(text: str | None, whole: float, font: float, screen: float = 20) -> list[float] | None:
+    """``whole`` is what a percentage is a part of, ``screen`` a hundredth of the screen."""
+    found = []
+    for match in _items(text, _ITEM_RE) or ():
+        unit = (match[2] or "px").lower()
+        if unit == "%":
+            size = whole / 100
+        elif _SCREEN_RE.fullmatch(unit):
+            size = screen
+        elif unit in _UNITS:
+            size = _UNITS[unit]
+        elif unit in _FONT_UNITS:
+            size = font * _FONT_UNITS[unit]
+        else:
+            return None
+        found.append(_held(float(match[1])) * size)
+    return found or None
+
+
+def _length(text: str | None, whole: float, font: float) -> float | None:
+    if text is None:
+        return None
+    found = _lengths(text, whole, font)
+    return found[0] if found and len(found) == 1 else None
 
 
 def _turn(degrees: float) -> tuple[float, float]:
@@ -280,41 +373,74 @@ def _turn(degrees: float) -> tuple[float, float]:
     return sin, cos
 
 
-def _transformed(m: Matrix, text: str | None) -> Matrix:
-    for name, arguments in _TRANSFORM_RE.findall(text or ""):
-        v = _numbers(arguments)
-        kind = name.lower()
-        x = v[0] if v else 0
+def _joined(m: Matrix, t: Matrix) -> Matrix:
+    if t is _SAME:
+        return m
+    return (
+        _held(m[0] * t[0] + m[2] * t[1]),
+        _held(m[1] * t[0] + m[3] * t[1]),
+        _held(m[0] * t[2] + m[2] * t[3]),
+        _held(m[1] * t[2] + m[3] * t[3]),
+        _held(m[0] * t[4] + m[2] * t[5] + m[4]),
+        _held(m[1] * t[4] + m[3] * t[5] + m[5]),
+    )
+
+
+def _transform_of(text: str | None) -> Matrix:
+    m = _SAME
+    for match in _items(text, _TRANSFORM_RE) or ():
+        kind = match[1]
+        v = _plain(match[2])
+        if len(v) not in _ARGUMENTS.get(kind, ()):
+            return _SAME
+        x = v[0]
         y = v[1] if len(v) > 1 else 0
-        t: Matrix = _SAME
-        if kind == "matrix" and len(v) > 5:
+        t: Matrix
+        if kind == "matrix":
             t = (v[0], v[1], v[2], v[3], v[4], v[5])
         elif kind == "translate":
             t = (1, 0, 0, 1, x, y)
-        elif kind == "scale" and v:
+        elif kind == "scale":
             t = (x, 0, 0, y if len(v) > 1 else x, 0, 0)
-        elif kind == "rotate":
+        else:
             s, c = _turn(x)
-            cx = v[1] if len(v) > 1 else 0
             cy = v[2] if len(v) > 2 else 0
-            t = (c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy)
-        elif kind in ("skewx", "skewy"):
-            s, c = _turn(x)
             tan = s / (1e-6 if abs(c) < 1e-6 else c)
-            t = (1, 0, tan, 1, 0, 0) if kind == "skewx" else (1, tan, 0, 1, 0, 0)
-        m = (
-            m[0] * t[0] + m[2] * t[1],
-            m[1] * t[0] + m[3] * t[1],
-            m[0] * t[2] + m[2] * t[3],
-            m[1] * t[2] + m[3] * t[3],
-            m[0] * t[4] + m[2] * t[5] + m[4],
-            m[1] * t[4] + m[3] * t[5] + m[5],
-        )
-    return tuple(_held(x) for x in m)  # type: ignore[return-value]
+            if kind == "rotate":
+                t = (c, s, -s, c, y - c * y + s * cy, cy - s * y - c * cy)
+            else:
+                t = (1, 0, tan, 1, 0, 0) if kind == "skewX" else (1, tan, 0, 1, 0, 0)
+        m = _joined(m, t)
+    return m
 
 
-def _scaled(m: Matrix, by: float) -> Matrix:
-    return (_held(m[0] * by), _held(m[1] * by), _held(m[2] * by), _held(m[3] * by), m[4], m[5])
+def _moved(m: Matrix, x0: float, y0: float, x1: float, y1: float) -> Corners:
+    """The level and upright box around a box after a transform."""
+    if m is _SAME:
+        return _held(x0), _held(y0), _held(x1), _held(y1)
+    m0, m1, m2, m3, m4, m5 = m
+    a, b, c, d = m0 * x0, m0 * x1, m2 * y0, m2 * y1
+    xs = (a + c + m4, b + c + m4, a + d + m4, b + d + m4)
+    a, b, c, d = m1 * x0, m1 * x1, m3 * y0, m3 * y1
+    ys = (a + c + m5, b + c + m5, a + d + m5, b + d + m5)
+    return _held(min(xs)), _held(min(ys)), _held(max(xs)), _held(max(ys))
+
+
+def _widen(bounds: list[float], corners: Corners) -> None:
+    x0, y0, x1, y1 = corners
+    if x0 < bounds[0]:
+        bounds[0] = x0
+    if y0 < bounds[1]:
+        bounds[1] = y0
+    if x1 > bounds[2]:
+        bounds[2] = x1
+    if y1 > bounds[3]:
+        bounds[3] = y1
+
+
+def _view_of(w: float, h: float) -> tuple[float, float, float]:
+    """What a percentage is a part of: the width, the height, and the size for everything else."""
+    return w, h, _hypot(w, h) / _hypot(1, 1)
 
 
 def _scale_of(m: Matrix) -> float:
@@ -403,6 +529,10 @@ def _path_shape(d: str, boxed: bool) -> _Shape:
             next_x = x if kind == "v" else a[0 if kind == "h" else -2] + dx
             next_y = y if kind == "h" else a[-1] + dy
         if kind == "m":
+            # A fill closes the part before this one.
+            if last and last != "z":
+                _add(shape, [x, y, start_x, start_y], 0)
+            _add(shape, [next_x, next_y, next_x, next_y], 0)
             start_x = next_x
             start_y = next_y
             command = "l" if relative else "L"
@@ -447,10 +577,11 @@ def _polyline(p: list[float], closed: bool, boxed: bool) -> _Shape:
     return shape
 
 
-def _shape_of(el: _Element, side: float, font: float, boxed: bool) -> _Shape | None:
+def _shape_of(el: _Element, view: tuple[float, float, float], font: float, boxed: bool) -> _Shape | None:
     def get(name: str) -> float | None:
-        found = _lengths(el.attributes.get(name), side, font)
-        return found[0] if found else None
+        # The names say what a percentage is a part of: x, cx, rx, width; y, cy, ry, height; r.
+        whole = view[0 if "x" in name or "w" in name else 1 if "y" in name or "h" in name else 2]
+        return _length(el.attributes.get(name), whole, font)
 
     def at(name: str) -> float:
         return get(name) or 0
@@ -475,13 +606,13 @@ def _shape_of(el: _Element, side: float, font: float, boxed: bool) -> _Shape | N
         bottom = y + max(0, at("height"))
         return _polyline([x, y, right, y, right, bottom, x, bottom], True, boxed)
     if name in ("circle", "ellipse"):
-        if name == "circle":
-            rx = ry = max(0, at("r"))
-        else:
-            wide = get("rx")
-            high = get("ry")
-            rx = max(0, (wide if wide is not None else high) or 0)
-            ry = max(0, (high if high is not None else wide) or 0)
+        # A radius below zero is no radius, and then the other one counts for both.
+        wide = get("r" if name == "circle" else "rx")
+        wide = max(-1, -1 if wide is None else wide)
+        high = wide if name == "circle" else get("ry")
+        high = max(-1, -1 if high is None else high)
+        rx = max(0, high if wide < 0 else wide)
+        ry = max(0, wide if high < 0 else high)
         x = at("cx")
         y = at("cy")
         shape = _Shape(boxed)
@@ -531,103 +662,167 @@ def _joining(boxes: list[tuple[float, float, float, float, int]], checks: list[i
     return _PAIR * found + _KNOT * knots
 
 
-def draw_work(root: _Element) -> tuple[float, float]:
-    """The work of the dashes and of the masks and clip paths."""
-    view = _numbers(root.attributes.get("viewBox"))
-    whole = max(view[2] if len(view) > 2 else 1, view[3] if len(view) > 3 else 1, _NEAR)
+def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
+    """The work of the dashes and of the masks and clip paths. ``animated`` when an animation may set a stroke."""
+    view_box = _plain(root.attributes.get("viewBox"))
+    view = _view_of(view_box[2] if len(view_box) > 2 else 1, view_box[3] if len(view_box) > 3 else 1)
+    whole = max(view[0], view[1], _NEAR)
     scopes: dict[str, _Scope] = {}
     page = _Scope("page")
 
-    # Each entry holds what an element takes from its parent: scope, matrix, the longest side of the user space, font
-    # size, stroke width and dashes in one unit of length.
-    waiting: list[tuple[_Element, _Scope | None, Matrix, float, float, float, float]]
-    waiting = [(root, page, _SAME, whole, 16, 1, 0)]
+    def close(own: Matrix, outer: list[float], bounds: list[float], scope: _Scope | None, matrix: Matrix, uses: Any):
+        """Add what an element covers to its parent, and count its uses."""
+        wide = max(0, bounds[2] - bounds[0])
+        high = max(0, bounds[3] - bounds[1])
+        scale = _scale_of(matrix)
+        extent = _held(max(scale * max(wide, high), bounds[4] * whole))
+        part = scale / whole
+        area = _FAR if bounds[4] else _held(wide * part * high * part)
+        if scope is not None:
+            for kind, target in uses:
+                scope.uses.append((kind, target, scale, _is_straight(matrix), extent, area))
+            if bounds[0] <= bounds[2]:
+                _widen(outer, _moved(own, bounds[0], bounds[1], bounds[2], bounds[3]))
+            outer[4] = max(outer[4], bounds[4])
+
+    # Each entry holds an element and what it takes from its parent: scope, matrix, view, font size, stroke width, dashes
+    # in one unit of length, whether the stroke is painted, whether it is visible, whether strokes keep their width
+    # whatever the scale, whether it is in something with a mask or clip path, what the parent covers, and whether the
+    # parent is a clip path. An entry without an element closes one whose children are done.
+    waiting: list[tuple[Any, ...]] = [
+        (root, page, _SAME, view, 16, 1, 0, animated, True, False, False, [_FAR, _FAR, -_FAR, -_FAR, 0], False)
+    ]
     while waiting:
-        el, scope, matrix, side, font, width, dash = waiting.pop()
+        entry = waiting.pop()
+        if entry[0] is None:
+            close(*entry[1:])
+            continue
+        el, scope, matrix, view, font, width, dash, painted, visible, still, used, outer, clipped = entry
         name = el.name
         attributes = el.attributes
-        holder = name in ("mask", "clipPath")
         if name in _NO_CONTENT:
             scope = None
-        elif holder:
+        elif name in ("mask", "clipPath"):
             scope = _Scope(name)
             matrix = _SAME
+            used = False
+            scope.fitted = (
+                attributes.get("maskContentUnits" if name == "mask" else "clipPathUnits") == "objectBoundingBox"
+            )
+            if name == "mask":
+                user = attributes.get("maskUnits") == "userSpaceOnUse"
+                sides = []
+                for side in ("width", "height"):
+                    size = _length(attributes.get(side), _FAR if user else 1, font)
+                    sides.append(size if size is not None and size >= 0 else _FAR if user else 1.2)
+                scope.region = (user, _held(sides[0] * sides[1]))
             if "id" in attributes:
                 scopes.setdefault(attributes["id"], scope)
-        matrix = _transformed(matrix, attributes.get("transform"))
-        if holder and attributes.get("maskContentUnits" if name == "mask" else "clipPathUnits") == "objectBoundingBox":
-            matrix = _scaled(matrix, side)
+        # A transform of these two is ignored.
+        own = _SAME if name in ("mask", "tspan") else _transform_of(attributes.get("transform"))
+        matrix = _joined(matrix, own)
         if name == "svg" and el is not root:
-            box = _numbers(attributes.get("viewBox"))
-            if len(box) == 4 and box[2] > 0 and box[3] > 0:
-                w = (_lengths(attributes.get("width"), side, font) or [side])[0]
-                h = (_lengths(attributes.get("height"), side, font) or [side])[0]
-                matrix = _scaled(matrix, _held(max(w / box[2], h / box[3])))
-                side = max(box[2], box[3])
-        size = attributes.get("font-size")
-        if size is not None:
-            if "%" in size:
-                letter = (font * (_numbers(size) or [100])[0]) / 100
+            inner = _plain(attributes.get("viewBox"))
+            w = _length(attributes.get("width"), view[0], font)
+            h = _length(attributes.get("height"), view[1], font)
+            if w is None or w < 0:
+                w = view[0]
+            if h is None or h < 0:
+                h = view[1]
+            view = _view_of(w, h)
+            if len(inner) == 4 and inner[2] > 0 and inner[3] > 0:
+                zoom = _held(max(w / inner[2], h / inner[3]))
+                matrix = _joined(matrix, (zoom, 0, 0, zoom, 0, 0))
+                view = _view_of(inner[2], inner[3])
+        written = attributes.get("font-size")
+        if written is not None:
+            written = written.lower()
+            if written in _FONTS:
+                letter = _FONTS[written]
+            elif written in ("smaller", "larger"):
+                letter = font / 1.2 if written == "smaller" else font * 1.2
             else:
-                letter = (_lengths(size, side, font) or [font])[0]
-            if letter >= 0:
+                letter = _length(written, font, font)
+            if letter is not None and letter >= 0:
                 font = _held(letter)
-        thick = _lengths(attributes.get("stroke-width"), side, font)
-        if thick and thick[0] >= 0:
-            width = thick[0]
-        dashes = attributes.get("stroke-dasharray")
-        if dashes is not None:
-            items = _lengths(dashes, side, font)
-            period = 0.0
-            for item in items:
-                period += item
-            if "none" in dashes.lower() or (items and period == 0):
+        written = attributes.get("stroke-width")
+        if written is not None:
+            thick = 1 if written.lower() == "initial" else _length(written, view[2], font)
+            if thick is not None and thick >= 0:
+                width = thick
+        written = attributes.get("stroke-dasharray")
+        if written is not None:
+            parts = _lengths(written, view[2], font, 4)
+            if _NONE_RE.fullmatch(written):
                 dash = 0
             # A list with a negative length is not valid and leaves the dashes of the parent.
-            elif items and all(item >= 0 for item in items):
-                dash = _held(len(items) / 2 / period)
+            elif parts and all(part >= 0 for part in parts):
+                period = 0.0
+                for part in parts:
+                    period += part
+                dash = 0 if period == 0 else _held(len(parts) / 2 / period)
+        # A binding or an animation can set the stroke of anything with an id.
+        named = "id" in attributes
+        written = attributes.get("stroke")
+        painted = named or (painted if written is None else not _NONE_RE.fullmatch(written))
+        shown = attributes.get("visibility", "").lower()
+        if shown in ("visible", "initial", "hidden", "collapse"):
+            visible = shown in ("visible", "initial")
+        effect = attributes.get("vector-effect", "").lower()
+        still = effect == "non-scaling-stroke" or (effect == "inherit" and still)
         scale = _scale_of(matrix)
 
+        bounds: list[float] = [_FAR, _FAR, -_FAR, -_FAR, 1 if name == "svg" else 0]
+        uses: list[tuple[str, str]] = []
         if scope is not None:
             for attribute, kind in (("mask", "mask"), ("clip-path", "clipPath")):
-                reference = _FIRST_REF_RE.search(attributes.get(attribute, ""))
-                if reference:
-                    scope.uses.append((kind, reference[1], scale, _is_straight(matrix)))
+                reference = _REFERENCE_RE.fullmatch(attributes.get(attribute, "none"))
+                if reference and reference[1]:
+                    uses.append((kind, reference[1]))
+            if uses:
+                used = True
+            lines = dash if painted else 0
             shape: _Shape | None = None
             if name in ("text", "tspan"):
                 # No letter has an outline longer than about six times its size.
                 shape = _Shape(False, 6 * font * el.letters, 20 * el.letters)
-            elif dash > 0 or scope is not page:
-                shape = _shape_of(el, side, font, scope.kind == "clipPath")
+                bounds[4] = 1
+            elif lines > 0 or used or scope is not page:
+                shape = _shape_of(el, view, font, used or scope.kind == "clipPath")
             if shape is not None:
-                own = scope.own
+                sums = scope.own
+                if used:
+                    for x0, y0, x1, y1, _ in shape.boxes:
+                        _widen(bounds, (x0, y0, x1, y1))
                 if scope is not page:
-                    own[0] += _SHAPE + _SEGMENT * shape.segments
-                    own[1] += (shape.length * scale) / whole
+                    sums[0] += _SHAPE + _SEGMENT * shape.segments
+                    sums[1] += (shape.length * scale) / whole
                     if scope.kind == "clipPath":
                         scope.straight = not scope.shapes and _is_straight(matrix) and _plain_rect(el, shape)
                         scope.shapes += 1
-                        if "visibility" not in attributes and shape.segments:
+                        # A browser skips what is hidden or not directly in the clip path, and a binding can hide what
+                        # has an id.
+                        if visible and not named and not bounds[4] and clipped:
                             scope.sure += 1
-                        m0, m1, m2, m3, m4, m5 = matrix
                         for x0, y0, x1, y1, knot in shape.boxes:
-                            a, b, c, d = m0 * x0, m0 * x1, m2 * y0, m2 * y1
-                            xs = (a + c + m4, b + c + m4, a + d + m4, b + d + m4)
-                            a, b, c, d = m1 * x0, m1 * x1, m3 * y0, m3 * y1
-                            ys = (a + c + m5, b + c + m5, a + d + m5, b + d + m5)
-                            scope.boxes.append((min(xs), min(ys), max(xs), max(ys), -1 if knot < 0 else scope.shapes))
-                if dash > 0:
-                    if attributes.get("vector-effect") == "non-scaling-stroke":
+                            scope.boxes.append((*_moved(matrix, x0, y0, x1, y1), -1 if knot < 0 else scope.shapes))
+                if lines > 0:
+                    if still:
                         # The pattern is in pixels of the screen; an image of 1000 pixels is assumed.
-                        count = ((shape.length * scale) / whole) * 1000 * dash
-                        own[3] += count * width
-                        own[4] += count
+                        count = ((shape.length * scale) / whole) * 1000 * lines
+                        sums[3] += count * width
+                        sums[4] += count
                     else:
-                        count = shape.length * dash
-                        own[2] += count
-                        own[3] += (count * width * scale * 1000) / whole
-        for child in reversed(el.children):
-            waiting.append((child, scope, matrix, side, font, width, dash))
+                        count = shape.length * lines
+                        sums[2] += count
+                        sums[3] += (count * width * scale * 1000) / whole
+        if used:
+            waiting.append((None, own, outer, bounds, scope, matrix, uses))
+        clipped = name == "clipPath"
+        waiting.extend(
+            (child, scope, matrix, view, font, width, dash, painted, visible, still, used, bounds, clipped)
+            for child in reversed(el.children)
+        )
 
     checks = [_MAX_CHECKS]
     joins = 0.0
@@ -640,23 +835,29 @@ def draw_work(root: _Element) -> tuple[float, float]:
         if scope.busy:
             return total
         if deep > _MAX_REFERENCES_DEEP:
-            return [_FAR, 0, 0, 0, 0]
+            return [_FAR, 0, 0, 0, 0, 0, 0]
         scope.busy = True
         if scope.kind == "clipPath" and scope.shapes > 1 and scope.sure <= _JOINED_SHAPES:
             joins += _joining(scope.boxes, checks)
-        for kind, reference, scale, straight in scope.uses:
+        for kind, reference, by, straight, extent, area in scope.uses:
             target = scopes.get(reference)
             if target is None or target.kind != kind:
                 continue
             inner = total_of(target, deep + 1)
-            rect = target.straight and target.shapes == 1 and not target.uses and straight
-            use = _MASK_USE if kind == "mask" or target.uses else _RECT_CLIP_USE if rect else _CLIP_USE
-            total[0] += use + (0 if rect else inner[0])
-            if not rect:
-                total[1] += inner[1] * scale
+            total[0] += _USE
+            if target.straight and target.shapes == 1 and not target.uses and straight:
+                continue
+            scale = extent if target.fitted else by
+            user, size = target.region
+            most = _MASK_USE if kind == "mask" or target.uses else _CLIP_USE
+            covered = size * ((by / whole) * (by / whole) if user else area)
+            total[0] += inner[0]
+            total[1] += inner[1] * scale
             total[2] += inner[2]
             total[3] += inner[3] * scale
             total[4] += inner[4] * scale
+            total[5] += most * min(1, _SPREAD * covered) + min(inner[5] * scale * scale, inner[6])
+            total[6] += most + inner[6]
         total = [min(x, _FAR) for x in total]
         scope.busy = False
         scope.total = total
@@ -666,5 +867,5 @@ def draw_work(root: _Element) -> tuple[float, float]:
     count = everything[2] + everything[4]
     return (
         _DASH * count + min(_DASH_WIDE * count, everything[3] / 1000),
-        everything[0] + _LENGTH * everything[1] + joins,
+        everything[0] + everything[5] + _LENGTH * everything[1] + joins,
     )
