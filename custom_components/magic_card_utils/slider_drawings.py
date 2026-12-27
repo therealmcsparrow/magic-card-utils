@@ -29,11 +29,12 @@ ATTRIBUTES = frozenset(
     ).split()
 )
 _MASKING = frozenset({"mask", "clipPath"})
+_STRAIGHT = frozenset({"line", "polyline", "polygon"})
 # Limits of the magic-card contract slider-drawings: elements inside one another with the root, uses of a mask,
 # those uses times the elements inside all masks and clip paths, how many times larger than the smaller side of the
-# viewBox a coordinate, length or line width may be after its transforms, the same for the sum of the numbers of a
-# path with relative or smooth commands, whose steps add up, and for all elements added up, those in a mask or clip
-# path once for every use.
+# viewBox a line width, and a coordinate or length of a shape that can have curves, may be after its transforms, the
+# same for the sum of the numbers of a path with relative or smooth commands, whose steps add up, and for all
+# elements added up, those in a mask or clip path once for every use.
 MAX_DEPTH = 65
 MAX_MASKED = 8
 MAX_MASK_WORK = 256
@@ -64,6 +65,11 @@ _URL_RE = re.compile(r"url\(", re.IGNORECASE)
 _LOCAL_URL_RE = re.compile(r"url\(#[A-Za-z][A-Za-z0-9_.-]*+\)", re.IGNORECASE)
 _NUMBER_RE = re.compile(r"[+-]?(?:[0-9]++(?:\.[0-9]++)?|\.[0-9]++)(?:[eE][+-]?[0-9]++)?")
 _NUMBERS_RE = re.compile(r"[+-]?[0-9]*\.?[0-9]+(?:[eE][+-]?[0-9]+)?")
+_PATH_RE = re.compile(r"[A-DF-Za-df-z]|" + _NUMBERS_RE.pattern)
+# How many numbers one step of a path command has, where it is not two.
+_STEP_NUMBERS = {"a": 7, "c": 6, "s": 4, "q": 4, "h": 1, "v": 1}
+# Units in units of the drawing; any other one counts as an inch, the longest.
+_UNITS = {"px": 1, "mm": 96 / 25.4, "cm": 96 / 2.54, "pt": 96 / 72, "pc": 16}
 _TRANSFORM_RE = re.compile(r"([A-Za-z]{1,9})[ \t\r\n]*+\(([0-9 \t\r\n.,eE+-]*+)\)")
 _SIZE_RE = re.compile(r"d|points|[cr]?[xy]|[xy][12]|r|width|height|stroke-width")
 _NUMBER_GAP_RE = re.compile(r"[ \t\r\n]++(?:,[ \t\r\n]*+)?|,[ \t\r\n]*+")
@@ -123,25 +129,68 @@ def _stretch(transform: str) -> float:
     return most
 
 
+def _path_reach(path: str) -> float:
+    """An upper bound of the largest number of a path.
+
+    An arc with radii that are too small for its two ends is enlarged until it reaches both, so a flat one gets far
+    larger than its numbers. The steps of relative and smooth commands add up.
+    """
+    x = y = start_x = start_y = most = total = 0.0
+    command = ""
+    numbers: list[float] = []
+    pos = 0
+    while match := _PATH_RE.search(path, pos):
+        token = match.group()
+        pos = match.end()
+        if token.isalpha():
+            command = token
+            numbers = []
+            if token in "Zz":
+                x, y = start_x, start_y
+            continue
+        kind = command.lower()
+        if kind == "a" and len(numbers) in (3, 4) and token[0] in "01":
+            # a flag is one character, and the next number may follow at once
+            token = token[0]
+            pos = match.start() + 1
+        n = float(token)
+        most = max(most, abs(n))
+        total += abs(n)
+        numbers.append(n)
+        if len(numbers) < _STEP_NUMBERS.get(kind, 2):
+            continue
+        from_x, from_y = x, y
+        if command == kind:
+            x = x + n if kind == "h" else x if kind == "v" else x + numbers[-2]
+            y = y + n if kind == "v" else y if kind == "h" else y + n
+        else:
+            x = n if kind == "h" else x if kind == "v" else numbers[-2]
+            y = n if kind == "v" else y if kind == "h" else n
+        if kind == "m":
+            start_x, start_y = x, y
+        if kind == "a":
+            small, large = sorted(map(abs, numbers[:2]))
+            if small > 0:
+                most = max(most, large * max(1.0, _long(x - from_x, y - from_y) / 2 / small))
+        numbers = []
+    if re.search("[a-yT]", path):
+        most = max(most, total * MAX_REACH / MAX_STEPS)
+    return most
+
+
 def _reach(name: str, value: str, side: float) -> float:
     """An upper bound of the largest number of an attribute in units of the drawing with this larger side."""
-    numbers = [abs(n) for n in _numbers(value)]
-    most = max(numbers, default=0.0)
-    if name == "points":
-        return most
     if name == "d":
-        if re.search("[a-yT]", value):
-            total = 0.0
-            for n in numbers:  # not sum(), which rounds in another way than Magic Card
-                total += n
-            most = max(most, total * MAX_REACH / MAX_STEPS)
+        return _path_reach(value)
+    most = max((abs(n) for n in _numbers(value)), default=0.0)
+    if name == "points":
         return most
     if "(" in value:
         return most * math.inf
     if "%" in value:
         return most * (side / 100)
-    # no unit is longer than an inch
-    return most * 96 if re.search("[a-df-zA-DF-Z]", value) else most
+    unit = _NUMBERS_RE.sub("", value).strip(" \t\r\n").lower()
+    return most * _UNITS.get(unit, 96) if re.search("[a-z]", unit) else most
 
 
 def _attributes(text: str) -> dict[str, str] | str:
@@ -212,6 +261,8 @@ def svg_error(svg: str) -> str | None:
             if not scale < math.inf:
                 return "A transform is not valid or enlarges too much"
             reach = 0.0
+            # a browser cuts a shape without curves off at the picture, so its position costs nothing
+            straight = name in _STRAIGHT or (name == "rect" and not attributes.keys() & {"rx", "ry"})
             for key, value in attributes.items():
                 if key in ("maskContentUnits", "clipPathUnits") and value.startswith("o"):
                     return f"{key} must be userSpaceOnUse"
@@ -219,6 +270,10 @@ def svg_error(svg: str) -> str | None:
                 if not _SIZE_RE.fullmatch(key) or (first and key[0] in "whxy") or "Gradient" in name:
                     continue
                 n = _reach(key, value, larger)
+                if straight and key != "stroke-width":
+                    if not n < math.inf:
+                        return "A number is too large"
+                    continue
                 if not n * scale <= MAX_REACH * side:
                     return _TOO_FAR
                 if key == "stroke-width":

@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - **Images that would freeze the page are refused.** The image library no longer saves an SVG image with so many dashes, with masks and clip paths so heavy, or with shapes so much larger than the image, that a browser needs seconds to draw it. The error says which of the three it is. Ordinary dashed lines are fine. Images already in the library stay there and are still shown; saving one that is over the limit gives the reason. See [Limits](documentation/panel/images.md#limits).
+- **Slider drawings that would freeze the page are refused.** The Library no longer saves a slider with a drawing whose line widths or curved shapes are hundreds of times larger than its `viewBox`. The error gives the reason. A slider already in the Library stays there with its drawings, and a card shows the slider's normal part instead. See [Limits](documentation/panel/sliders.md#limits).
 
 ## [2026.12.5-beta.1] - 2026-12-26
 

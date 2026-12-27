@@ -503,6 +503,26 @@ def validate_slider(item: Any) -> Errors:
     return errors
 
 
+def _stored_slider_errors(item: Any) -> Errors:
+    """Why a stored slider cannot be kept.
+
+    A refused drawing is no reason: Magic Card leaves it out and shows the rest, and the slider would be lost for good
+    with the next save.
+    """
+    errors = validate_slider(item)
+    if not isinstance(item, dict) or not isinstance(item.get("drawings"), dict):
+        return errors
+    refused = [e for e in errors if e["path"].split(".")[0] == "drawings"]
+    if refused:
+        _LOGGER.warning(
+            "A drawing of the stored slider %r is not shown (%s: %s)",
+            item.get("id"),
+            refused[0]["path"],
+            refused[0]["message"],
+        )
+    return [e for e in errors if e not in refused]
+
+
 # --------------------------------------------------------------------- storage
 
 
@@ -553,7 +573,7 @@ class Library:
         self.sliders: dict[str, dict] = {}
 
     async def async_load(self) -> None:
-        """Load the stores; entries that no longer pass validation are dropped."""
+        """Load the stores; entries that no longer pass validation are dropped, except for the drawings of a slider."""
         self.icons = self._clean(
             await self.icon_store.async_load(), "icons", "icon", validate_icon, MAX_ICONS
         )
@@ -568,7 +588,7 @@ class Library:
             MAX_THEME_PRESETS,
         )
         self.sliders = self._clean(
-            await self.slider_store.async_load(), "sliders", "slider", validate_slider, MAX_SLIDERS
+            await self.slider_store.async_load(), "sliders", "slider", _stored_slider_errors, MAX_SLIDERS
         )
 
     @staticmethod

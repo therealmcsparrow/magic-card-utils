@@ -33,4 +33,4 @@ The previews show each slider on a made-up light, set to 60%. A preview that cou
 
 - The library holds up to 100 sliders.
 - A slider can be up to 48 KiB, of which up to 32 KiB is for its drawings.
-- Some drawings are refused because they can freeze the browser: a clip path with more than one shape, very deeply nested groups, many uses of masks, or lines and shapes that are drawn hundreds of times larger than the `viewBox`. The builder takes dashes out of a drawing and says so.
+- Some drawings are refused because they can freeze the browser: a clip path with more than one shape, very deeply nested groups, many uses of masks, or lines and curved shapes that are drawn hundreds of times larger than the `viewBox`. A slider already in your library is never removed because of this: it stays, and a card shows the normal part instead of that drawing. You can still export and delete it, but not rename or duplicate it until you replace the drawing. The slider builder opens it without that drawing, so saving it there removes the drawing; export the slider first if you want to keep it. The builder takes dashes out of a drawing and says so.
