@@ -136,7 +136,7 @@ open source and these files are its own code; the third-party parts bundled into
 | Field | Value |
 | --- | --- |
 | Magic Card version | `2026.12.06-beta.1` (`magic-card-tools.json`, `version`) |
-| Magic Card commit | `76e7b4b921f25a2b88ecfa3bac0e61136180b014`, recorded in `.magic-card-ref` |
+| Magic Card commit | `7ba33524ae9136ed3987d70b0aeacc303140f962`, recorded in `.magic-card-ref` |
 | SHA-256 | one per file in `magic-card-tools.json`, `files` |
 | Bundled components | `magic-card-tools.json`, `bundled` (the export writes it, so it is the list to check) |
 
