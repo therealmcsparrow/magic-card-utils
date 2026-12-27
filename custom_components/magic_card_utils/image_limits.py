@@ -3,7 +3,8 @@
 An image with very many dashes, or with heavy masks or clip paths, can freeze the page of everyone who opens the
 dashboard. The work of an image is estimated from its markup, and a save over the limit is refused. A value the browser
 ignores is ignored here too. Magic Card src/svg-image/draw-limits.ts does the same sums in the same order and must refuse the same images, so a change here is
-a change there. Every number is held within _FAR, so no sum gives infinity or NaN.
+a change there. What is not known costs the most it can: NaN stands for a scale that is lost, and an image whose work is
+NaN is refused.
 
 The markup has passed images.validate_image before it comes here. Every pattern is linear.
 """
@@ -28,6 +29,10 @@ _MASK_USE = 4
 _CLIP_USE = 1.4
 # A use costs the full price from 1 / _SPREAD of the image.
 _SPREAD = 2.5
+# A masked group costs this much more, as it can get a layer of its own. That layer is as fine in both directions as in the
+# finest one, so it costs even more when the square of how uneven the scale is, divided by _UNEVEN, is higher.
+_LAYER = 4
+_UNEVEN = 100
 # A shape in a mask or clip path, each of its segments, and its outline when that is as long as the image.
 _SHAPE = 0.06
 _SEGMENT = 0.005
@@ -39,8 +44,18 @@ _KNOT = 0.2
 _JOINED_SHAPES = 42
 _MAX_CHECKS = 500_000
 _MAX_REFERENCES_DEEP = 100
+# An animation can enlarge a line by this much, and the segments in a mask or clip path until each is as long as the
+# image.
+_GROWN = 100
+_GROWN_SEGMENT = 0.05
+# Bounds beyond this are not known.
 _FAR = 1e9
-_NEAR = 1e-9
+# A browser draws no more pixels than this for each unit of an image, whatever the size of the view box.
+_PIXELS = 1000
+# The longest dash and the largest letters of a browser, and what it reads as zero.
+_MAX_DASH = 33554400
+_MAX_FONT = 10000
+_ZERO = 1e-45
 _PI = 3.141592653589793
 
 _MESSAGES = {
@@ -68,7 +83,7 @@ _TRANSFORM_RE = re.compile(
 _COMMA_FIRST_RE = re.compile(r"[ \t\r\n\f]*+,")
 _NONE_RE = re.compile(r"none|initial", re.IGNORECASE | re.ASCII)
 _SCREEN_RE = re.compile(r"(?:[sld]?v|cq)(?:w|h|i|b|min|max)")
-# The largest number a browser reads in a transform or view box.
+# The largest number of a browser.
 _MAX_NUMBER = 3.4e38
 _UNITS = {
     "px": 1, "rem": 16, "rlh": 18, "ric": 16, "rex": 8, "rch": 8, "rcap": 11, "cm": 37.8, "mm": 3.78, "q": 0.945,
@@ -112,7 +127,7 @@ _MAX_PAINT_CHARS = 200
 _LENGTH_NAMES = frozenset(
     {
         "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height", "viewBox",
-        "stroke-width", "stroke-dasharray", "font-size",
+        "stroke-width", "stroke-dasharray", "stroke-miterlimit", "font-size",
     }
 )  # fmt: skip
 # The attributes that count, by their lower-case name.
@@ -131,6 +146,7 @@ _NO_CONTENT = frozenset({"defs", "linearGradient", "radialGradient", "title"})
 Matrix = tuple[float, float, float, float, float, float]
 Corners = tuple[float, float, float, float]
 _SAME: Matrix = (1, 0, 0, 1, 0, 0)
+_LOST: Matrix = (math.nan,) * 6
 
 
 class _Element:
@@ -146,7 +162,7 @@ class _Element:
 class _Shape:
     """An outline, with the boxes of its segments when ``boxed``.
 
-    The last number of a box names the shape of a cubic curve, and is -1 for any other segment.
+    The last number of a box is 0 for a cubic curve and -1 for any other segment.
     """
 
     __slots__ = ("boxed", "boxes", "length", "segments")
@@ -165,16 +181,17 @@ class _Scope:
 
     def __init__(self, kind: str) -> None:
         self.kind = kind
-        # Work, drawn length, dashes, dashes by width, dashes of strokes that do not scale, work by area, and the most of
-        # that.
-        self.own: list[float] = [0, 0, 0, 0, 0, 0, 0]
-        # Kind, name, scale, whether the sides stay level, and the longest side and the part of the image it covers.
-        self.uses: list[tuple[str, str, float, bool, float, float]] = []
+        # Work, drawn length, dashes, dashes by width, dashes of strokes that do not scale, and work by area.
+        self.own: list[float] = [0, 0, 0, 0, 0, 0]
+        # Kind, name, scale, whether the sides stay level, the longest side and the part of the image it covers, and how
+        # many times more a mask costs.
+        self.uses: list[tuple[str, str, float, bool, float, float, float]] = []
         # The content is measured in the size of the shape that uses it.
         self.fitted = False
         # The size of the region of a mask, in units of the user space or as a part of the shape.
         self.region: tuple[bool, float] = (False, 1)
-        # A clip path: the segments of its shapes, how many shapes surely count, and whether only one plain rectangle does.
+        # A clip path: the segments of its shapes with the number of the shape, below zero for one that is not a cubic
+        # curve, how many shapes surely count, and whether only one plain rectangle does.
         self.boxes: list[tuple[float, float, float, float, int]] = []
         self.shapes = 0
         self.sure = 0
@@ -186,7 +203,7 @@ class _Scope:
 def draw_errors(svg: str, animated: bool = False) -> list[dict[str, Any]]:
     """The error of a valid drawing that would take too long to draw, or none.
 
-    ``animated`` when an animation may set a stroke.
+    ``animated`` when parts may move, grow and get a stroke.
     """
     reason = draw_limit(svg, animated)
     return [{"path": "svg", "message": _MESSAGES[reason], "reason": reason}] if reason else []
@@ -296,7 +313,12 @@ def _is_paint(value: str) -> bool:
 
 
 def _held(x: float) -> float:
-    return max(-_FAR, min(_FAR, x))
+    return max(-_MAX_NUMBER, min(_MAX_NUMBER, x))
+
+
+def _at_most(x: float, most: float) -> float:
+    """The most when x is not a number."""
+    return x if x < most else most
 
 
 def _hypot(x: float, y: float) -> float:
@@ -348,7 +370,7 @@ def _lengths(text: str | None, whole: float, font: float, screen: float = 20) ->
             size = font * _FONT_UNITS[unit]
         else:
             return None
-        found.append(_held(float(match[1])) * size)
+        found.append(_held(_held(float(match[1])) * size))
     return found or None
 
 
@@ -374,16 +396,16 @@ def _turn(degrees: float) -> tuple[float, float]:
 
 
 def _joined(m: Matrix, t: Matrix) -> Matrix:
+    """One transform after another. Above a scale of a million rounding hides what a smaller scale inside it draws."""
     if t is _SAME:
         return m
-    return (
-        _held(m[0] * t[0] + m[2] * t[1]),
-        _held(m[1] * t[0] + m[3] * t[1]),
-        _held(m[0] * t[2] + m[2] * t[3]),
-        _held(m[1] * t[2] + m[3] * t[3]),
-        _held(m[0] * t[4] + m[2] * t[5] + m[4]),
-        _held(m[1] * t[4] + m[3] * t[5] + m[5]),
-    )
+    a = m[0] * t[0] + m[2] * t[1]
+    b = m[1] * t[0] + m[3] * t[1]
+    c = m[0] * t[2] + m[2] * t[3]
+    d = m[1] * t[2] + m[3] * t[3]
+    if a * a + b * b + c * c + d * d <= 1e12:
+        return a, b, c, d, m[0] * t[4] + m[2] * t[5] + m[4], m[1] * t[4] + m[3] * t[5] + m[5]
+    return _LOST
 
 
 def _transform_of(text: str | None) -> Matrix:
@@ -403,9 +425,10 @@ def _transform_of(text: str | None) -> Matrix:
         elif kind == "scale":
             t = (x, 0, 0, y if len(v) > 1 else x, 0, 0)
         else:
-            s, c = _turn(x)
+            # A browser rounds a large angle to another one.
+            s, c = _turn(x if abs(x) <= 1e4 else math.nan)
             cy = v[2] if len(v) > 2 else 0
-            tan = s / (1e-6 if abs(c) < 1e-6 else c)
+            tan = s / c if abs(c) > 1e-4 else math.nan
             if kind == "rotate":
                 t = (c, s, -s, c, y - c * y + s * cy, cy - s * y - c * cy)
             else:
@@ -415,15 +438,15 @@ def _transform_of(text: str | None) -> Matrix:
 
 
 def _moved(m: Matrix, x0: float, y0: float, x1: float, y1: float) -> Corners:
-    """The level and upright box around a box after a transform."""
-    if m is _SAME:
-        return _held(x0), _held(y0), _held(x1), _held(y1)
+    """The level and upright box around a box after a transform, or everything when that is not known."""
     m0, m1, m2, m3, m4, m5 = m
     a, b, c, d = m0 * x0, m0 * x1, m2 * y0, m2 * y1
     xs = (a + c + m4, b + c + m4, a + d + m4, b + d + m4)
     a, b, c, d = m1 * x0, m1 * x1, m3 * y0, m3 * y1
     ys = (a + c + m5, b + c + m5, a + d + m5, b + d + m5)
-    return _held(min(xs)), _held(min(ys)), _held(max(xs)), _held(max(ys))
+    if all(abs(v) < _FAR for v in xs + ys):
+        return min(xs), min(ys), max(xs), max(ys)
+    return -_FAR, -_FAR, _FAR, _FAR
 
 
 def _widen(bounds: list[float], corners: Corners) -> None:
@@ -447,9 +470,22 @@ def _scale_of(m: Matrix) -> float:
     return math.sqrt(max(m[0] * m[0] + m[1] * m[1], m[2] * m[2] + m[3] * m[3]))
 
 
+def _ratio(squares: float, product: float) -> float:
+    """The larger of two scales divided by the smaller, from the sum of their squares and their product.
+
+    1 when nothing is drawn.
+    """
+    if product == 0:
+        return 1
+    half = squares / abs(product) / 2
+    return half + math.sqrt(max(0, half * half - 1))
+
+
 def _is_straight(m: Matrix) -> bool:
     """A transform that keeps the sides of a rectangle level and upright."""
-    return (abs(m[1]) < 1e-9 and abs(m[2]) < 1e-9) or (abs(m[0]) < 1e-9 and abs(m[3]) < 1e-9)
+    level = abs(m[0]) + abs(m[3])
+    turned = abs(m[1]) + abs(m[2])
+    return turned <= 1e-9 * level or level <= 1e-9 * turned
 
 
 def _add(shape: _Shape, points: list[float], length: float, room: float = 0, knot: int = -1) -> None:
@@ -541,10 +577,10 @@ def _path_shape(d: str, boxed: bool) -> _Shape:
             rx = abs(a[0])
             ry = abs(a[1])
             small = min(rx, ry)
-            if small == 0:
+            if small < _ZERO:
                 _through(shape, [x, y, next_x, next_y])
             else:
-                ratio = max(rx, ry) / max(small, _NEAR)
+                ratio = max(rx, ry) / small
                 around = 2 * _PI * max(rx, ry, (chord * ratio) / 2)
                 length = around if a[3] else min((_PI / 2) * chord * ratio, around)
                 _add(shape, [x, y, next_x, next_y], length, length / 2)
@@ -592,8 +628,11 @@ def _shape_of(el: _Element, view: tuple[float, float, float], font: float, boxed
         for child in el.children:
             for frame in child.attributes.get("values", "").split(";"):
                 other = _path_shape(frame, boxed)
-                if other.length > shape.length:
-                    shape = other
+                shape.length = max(shape.length, other.length)
+                shape.segments = max(shape.segments, other.segments)
+                for i, (a, b) in enumerate(zip(shape.boxes, other.boxes, strict=False)):
+                    shape.boxes[i] = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]), a[4])
+                shape.boxes += other.boxes[len(shape.boxes) :]
         return shape
     if name in ("polyline", "polygon"):
         return _polyline(_numbers(el.attributes.get("points")), name == "polygon", boxed)
@@ -635,8 +674,8 @@ def _plain_rect(el: _Element, shape: _Shape) -> bool:
     )
 
 
-def _joining(boxes: list[tuple[float, float, float, float, int]], checks: list[int]) -> float:
-    """What joining the shapes of a clip path costs: the pairs of segments whose boxes meet."""
+def _joining(boxes: list[tuple[float, float, float, float, int]], checks: list[int], moving: bool) -> float:
+    """What joining the shapes of a clip path costs: the pairs of segments whose boxes meet, or can when shapes move."""
     boxes.sort()
     found = 0
     knots = 0
@@ -646,15 +685,15 @@ def _joining(boxes: list[tuple[float, float, float, float, int]], checks: list[i
         _, a1, a2, a3, a4 = a
         for j in range(i + 1, count):
             b = boxes[j]
-            if b[0] > a2:
+            if b[0] > a2 and not moving:
                 break
             left -= 1
             if left < 0:
                 checks[0] = left
-                return _FAR
-            if b[1] > a3 or a1 > b[3]:
+                return math.nan
+            if (b[0] > a2 or b[1] > a3 or a1 > b[3]) and not (moving and abs(a4) != abs(b[4])):
                 continue
-            if a4 >= 0 and a4 == b[4]:
+            if a4 > 0 and a4 == b[4]:
                 knots += 1
             else:
                 found += 1
@@ -663,41 +702,63 @@ def _joining(boxes: list[tuple[float, float, float, float, int]], checks: list[i
 
 
 def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
-    """The work of the dashes and of the masks and clip paths. ``animated`` when an animation may set a stroke."""
+    """The work of the dashes and of the masks and clip paths.
+
+    ``animated`` when parts may move, grow and get a stroke.
+    """
     view_box = _plain(root.attributes.get("viewBox"))
     view = _view_of(view_box[2] if len(view_box) > 2 else 1, view_box[3] if len(view_box) > 3 else 1)
-    whole = max(view[0], view[1], _NEAR)
+    # An image can be shown stretched, cropped or at its own size, so the shortest side may fill the screen.
+    whole = min(view[0], view[1], _PIXELS)
     scopes: dict[str, _Scope] = {}
     page = _Scope("page")
 
-    def close(own: Matrix, outer: list[float], bounds: list[float], scope: _Scope | None, matrix: Matrix, uses: Any):
+    def close(
+        own: Matrix,
+        outer: list[float],
+        bounds: list[float],
+        scope: _Scope | None,
+        matrix: Matrix,
+        uneven: float,
+        group: bool,
+        uses: Any,
+    ) -> None:
         """Add what an element covers to its parent, and count its uses."""
         wide = max(0, bounds[2] - bounds[0])
         high = max(0, bounds[3] - bounds[1])
         scale = _scale_of(matrix)
-        extent = _held(max(scale * max(wide, high), bounds[4] * whole))
+        known = wide < _FAR and high < _FAR
+        if not known:
+            bounds[4] = 1
+        reach = scale * max(wide, high) if known else math.nan
+        extent = max(reach, 10 * whole) if bounds[4] else reach
         part = scale / whole
-        area = _FAR if bounds[4] else _held(wide * part * high * part)
+        area = math.nan if bounds[4] else wide * part * high * part
         if scope is not None:
+            a, b, c, d = matrix[:4]
+            skewed = uneven * _ratio(a * a + b * b + c * c + d * d, a * d - b * c)
+            layer = max(_LAYER, (skewed * skewed) / _UNEVEN) if group else 1
             for kind, target in uses:
-                scope.uses.append((kind, target, scale, _is_straight(matrix), extent, area))
+                scope.uses.append((kind, target, scale, _is_straight(matrix), extent, area, layer))
             if bounds[0] <= bounds[2]:
                 _widen(outer, _moved(own, bounds[0], bounds[1], bounds[2], bounds[3]))
             outer[4] = max(outer[4], bounds[4])
 
-    # Each entry holds an element and what it takes from its parent: scope, matrix, view, font size, stroke width, dashes
-    # in one unit of length, whether the stroke is painted, whether it is visible, whether strokes keep their width
-    # whatever the scale, whether it is in something with a mask or clip path, what the parent covers, and whether the
-    # parent is a clip path. An entry without an element closes one whose children are done.
+    # Each entry holds an element and what it takes from its parent: scope, matrix, how uneven the view
+    # boxes are, view, font size, stroke width, miter limit, dashes in one unit of length, whether the stroke is painted,
+    # whether it is visible, whether strokes keep their width whatever the scale, whether it is in something with a mask
+    # or clip path, what the parent covers, and whether the parent is a clip path. An entry without an element closes one whose children are done.
+    flat = _ratio(view[0] * view[0] + view[1] * view[1], view[0] * view[1])
+    nothing = [_FAR, _FAR, -_FAR, -_FAR, 0]
     waiting: list[tuple[Any, ...]] = [
-        (root, page, _SAME, view, 16, 1, 0, animated, True, False, False, [_FAR, _FAR, -_FAR, -_FAR, 0], False)
+        (root, page, _SAME, flat, view, 16, 1, 4, 0, animated, True, False, False, nothing, False)
     ]
     while waiting:
         entry = waiting.pop()
         if entry[0] is None:
             close(*entry[1:])
             continue
-        el, scope, matrix, view, font, width, dash, painted, visible, still, used, outer, clipped = entry
+        el, scope, matrix, uneven, view, font, width, miter, dash, painted, visible, still, used, outer, clipped = entry
         name = el.name
         attributes = el.attributes
         if name in _NO_CONTENT:
@@ -713,9 +774,9 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
                 user = attributes.get("maskUnits") == "userSpaceOnUse"
                 sides = []
                 for side in ("width", "height"):
-                    size = _length(attributes.get(side), _FAR if user else 1, font)
-                    sides.append(size if size is not None and size >= 0 else _FAR if user else 1.2)
-                scope.region = (user, _held(sides[0] * sides[1]))
+                    size = _length(attributes.get(side), _MAX_NUMBER if user else 1, font)
+                    sides.append(size if size is not None and size >= 0 else _MAX_NUMBER if user else 1.2)
+                scope.region = (user, sides[0] * sides[1])
             if "id" in attributes:
                 scopes.setdefault(attributes["id"], scope)
         # A transform of these two is ignored.
@@ -731,7 +792,10 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
                 h = view[1]
             view = _view_of(w, h)
             if len(inner) == 4 and inner[2] > 0 and inner[3] > 0:
-                zoom = _held(max(w / inner[2], h / inner[3]))
+                x = w / inner[2]
+                y = h / inner[3]
+                zoom = max(x, y)
+                uneven *= _ratio(x * x + y * y, x * y)
                 matrix = _joined(matrix, (zoom, 0, 0, zoom, 0, 0))
                 view = _view_of(inner[2], inner[3])
         written = attributes.get("font-size")
@@ -744,12 +808,13 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
             else:
                 letter = _length(written, font, font)
             if letter is not None and letter >= 0:
-                font = _held(letter)
+                font = min(letter, _MAX_FONT)
         written = attributes.get("stroke-width")
         if written is not None:
             thick = 1 if written.lower() == "initial" else _length(written, view[2], font)
             if thick is not None and thick >= 0:
                 width = thick
+        miter = max(miter, _length(attributes.get("stroke-miterlimit"), 1, font) or 0)
         written = attributes.get("stroke-dasharray")
         if written is not None:
             parts = _lengths(written, view[2], font, 4)
@@ -759,8 +824,8 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
             elif parts and all(part >= 0 for part in parts):
                 period = 0.0
                 for part in parts:
-                    period += part
-                dash = 0 if period == 0 else _held(len(parts) / 2 / period)
+                    period += min(part, _MAX_DASH)
+                dash = 0 if period < _ZERO else len(parts) / 2 / period
         # A binding or an animation can set the stroke of anything with an id.
         named = "id" in attributes
         written = attributes.get("stroke")
@@ -792,10 +857,14 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
             if shape is not None:
                 sums = scope.own
                 if used:
+                    # The corners of a stroke reach this far; a stroke that does not scale has no size in these units.
+                    room = (width * miter) / 2 if painted else 0
                     for x0, y0, x1, y1, _ in shape.boxes:
-                        _widen(bounds, (x0, y0, x1, y1))
+                        _widen(bounds, (x0 - room, y0 - room, x1 + room, y1 + room))
+                    if still and painted:
+                        bounds[4] = 1
                 if scope is not page:
-                    sums[0] += _SHAPE + _SEGMENT * shape.segments
+                    sums[0] += _SHAPE + (_GROWN_SEGMENT if animated else _SEGMENT) * shape.segments
                     sums[1] += (shape.length * scale) / whole
                     if scope.kind == "clipPath":
                         scope.straight = not scope.shapes and _is_straight(matrix) and _plain_rect(el, shape)
@@ -805,22 +874,24 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
                         if visible and not named and not bounds[4] and clipped:
                             scope.sure += 1
                         for x0, y0, x1, y1, knot in shape.boxes:
-                            scope.boxes.append((*_moved(matrix, x0, y0, x1, y1), -1 if knot < 0 else scope.shapes))
+                            number = -scope.shapes if knot < 0 else scope.shapes
+                            scope.boxes.append((*_moved(matrix, x0, y0, x1, y1), number))
                 if lines > 0:
                     if still:
-                        # The pattern is in pixels of the screen; an image of 1000 pixels is assumed.
-                        count = ((shape.length * scale) / whole) * 1000 * lines
+                        # The pattern is in pixels of the screen.
+                        count = ((shape.length * scale) / whole) * _PIXELS * lines
                         sums[3] += count * width
                         sums[4] += count
                     else:
                         count = shape.length * lines
                         sums[2] += count
-                        sums[3] += (count * width * scale * 1000) / whole
+                        sums[3] += (count * width * scale * _PIXELS) / whole
         if used:
-            waiting.append((None, own, outer, bounds, scope, matrix, uses))
+            waiting.append((None, own, outer, bounds, scope, matrix, uneven, name in ("g", "svg"), uses))
         clipped = name == "clipPath"
         waiting.extend(
-            (child, scope, matrix, view, font, width, dash, painted, visible, still, used, bounds, clipped)
+            (child, scope, matrix, uneven, view, font, width, miter, dash)
+            + (painted, visible, still, used, bounds, clipped)
             for child in reversed(el.children)
         )
 
@@ -832,20 +903,19 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
         if scope.total is not None:
             return scope.total
         total = list(scope.own)
-        if scope.busy:
-            return total
-        if deep > _MAX_REFERENCES_DEEP:
-            return [_FAR, 0, 0, 0, 0, 0, 0]
+        if scope.busy or deep > _MAX_REFERENCES_DEEP:
+            return [math.nan, 0, 0, 0, 0, 0]
         scope.busy = True
         if scope.kind == "clipPath" and scope.shapes > 1 and scope.sure <= _JOINED_SHAPES:
-            joins += _joining(scope.boxes, checks)
-        for kind, reference, by, straight, extent, area in scope.uses:
+            joins += _joining(scope.boxes, checks, animated)
+        for kind, reference, by, straight, extent, area, layer in scope.uses:
             target = scopes.get(reference)
             if target is None or target.kind != kind:
-                continue
+                # A browser makes a layer for a mask that does not exist too.
+                target = _Scope(kind)
             inner = total_of(target, deep + 1)
             total[0] += _USE
-            if target.straight and target.shapes == 1 and not target.uses and straight:
+            if not animated and target.straight and target.shapes == 1 and not target.uses and straight:
                 continue
             scale = extent if target.fitted else by
             user, size = target.region
@@ -856,16 +926,21 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
             total[2] += inner[2]
             total[3] += inner[3] * scale
             total[4] += inner[4] * scale
-            total[5] += most * min(1, _SPREAD * covered) + min(inner[5] * scale * scale, inner[6])
-            total[6] += most + inner[6]
-        total = [min(x, _FAR) for x in total]
+            price = most * (_at_most(_SPREAD * covered, 1) if scope is page and not animated else 1) + inner[5]
+            total[5] += price * (layer if kind == "mask" else 1)
         scope.busy = False
         scope.total = total
         return total
 
-    everything = total_of(page, 0)
-    count = everything[2] + everything[4]
+    everything = list(total_of(page, 0))
+    # A browser also follows the references of what nothing uses.
+    for scope in scopes.values():
+        if scope.total is None:
+            everything = [a + b for a, b in zip(everything, total_of(scope, 0), strict=True)]
+    grown = _GROWN if animated else 1
+    count = everything[2] + everything[4] * grown
+    wider = (everything[3] * grown) / 1000 + (_DASH_WIDE * everything[2] if animated else 0)
     return (
-        _DASH * count + min(_DASH_WIDE * count, everything[3] / 1000),
+        _DASH * count + _at_most(wider, _DASH_WIDE * count),
         everything[0] + everything[5] + _LENGTH * everything[1] + joins,
     )
