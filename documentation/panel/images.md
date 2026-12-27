@@ -31,5 +31,5 @@ Export files contain your drawings and may contain entity names from bindings. C
 ## Limits
 
 - An image can be up to 1 MiB. That counts the drawing, its bindings and its animation together.
-- An image that would freeze the page is refused when it is saved or imported, and the message says why. That happens with a very large number of dashes in dashed lines, or with masks and clip paths that take too long to draw. Ordinary dashed lines are fine. An image that is already in the library stays there and is still shown, but saving it again gives the same message.
+- An image that would freeze the page is refused when it is saved or imported, and the message says why. That happens with a very large number of dashes in dashed lines, with masks and clip paths that take too long to draw, or with shapes drawn hundreds of times larger than the image. Ordinary dashed lines are fine. An image that is already in the library stays there and is still shown, but saving it again gives the same message.
 - The library has no limit on the number of images or on its total size.

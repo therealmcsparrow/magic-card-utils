@@ -1,10 +1,10 @@
 """What a library image may cost to draw.
 
-An image with very many dashes, or with heavy masks or clip paths, can freeze the page of everyone who opens the
-dashboard. The work of an image is estimated from its markup, and a save over the limit is refused. A value the browser
-ignores is ignored here too. Magic Card src/svg-image/draw-limits.ts does the same sums in the same order and must refuse the same images, so a change here is
-a change there. What is not known costs the most it can: NaN stands for a scale that is lost, and an image whose work is
-NaN is refused.
+An image with very many dashes, with heavy masks or clip paths, or with shapes far larger than the image can freeze the
+page of everyone who opens the dashboard. The work of an image is estimated from its markup, and a save over the limit is
+refused. A value the browser ignores is ignored here too. Magic Card src/svg-image/draw-limits.ts does the same sums in
+the same order and must refuse the same images, so a change here is a change there. What is not known costs the most it
+can: NaN stands for a scale that is lost, and an image whose work is NaN is refused.
 
 The markup has passed images.validate_image before it comes here. Every pattern is linear.
 """
@@ -20,6 +20,9 @@ from . import library_images_contract as contract
 
 # The most work of an image that may be saved. One unit is about a millisecond of drawing on a desktop computer.
 _MAX_WORK = 1500
+# How many times larger than the image a shape may be, and all shapes together for what each is larger.
+_MAX_LARGER = 300
+_MAX_LARGER_SUM = 5000
 # A dash, and the most a dash costs more when its line is wide.
 _DASH = 0.005
 _DASH_WIDE = 0.3
@@ -64,6 +67,9 @@ _MESSAGES = {
     ),
     contract.REASON_MASKS_TOO_HEAVY: (
         "The masks and clip paths take too long to draw and could freeze the page. Use fewer or simpler ones"
+    ),
+    contract.REASON_DRAWN_TOO_LARGE: (
+        "Parts of the image are drawn far larger than the image itself and could freeze the page. Make them smaller"
     ),
 }
 
@@ -177,7 +183,22 @@ class _Shape:
 class _Scope:
     """The page, a mask or a clip path."""
 
-    __slots__ = ("boxes", "busy", "fitted", "kind", "own", "region", "shapes", "straight", "sure", "total", "uses")
+    __slots__ = (
+        "apart",
+        "boxes",
+        "busy",
+        "fitted",
+        "kind",
+        "moved",
+        "moving",
+        "own",
+        "region",
+        "shapes",
+        "straight",
+        "sure",
+        "total",
+        "uses",
+    )
 
     def __init__(self, kind: str) -> None:
         self.kind = kind
@@ -196,36 +217,41 @@ class _Scope:
         self.shapes = 0
         self.sure = 0
         self.straight = False
+        # The shapes that an animation moves apart from the others, their segments, and the pairs with a segment of another
+        # shape.
+        self.moving: set[int] = set()
+        self.moved = 0
+        self.apart = 0
         self.total: list[float] | None = None
         self.busy = False
 
 
-def draw_errors(svg: str, animated: bool = False) -> list[dict[str, Any]]:
+def draw_errors(svg: str, animation: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """The error of a valid drawing that would take too long to draw, or none.
 
-    ``animated`` when parts may move, grow and get a stroke.
+    With an animation parts may move, grow and get a stroke.
     """
-    reason = draw_limit(svg, animated)
+    reason = draw_limit(svg, animation)
     return [{"path": "svg", "message": _MESSAGES[reason], "reason": reason}] if reason else []
 
 
-def draw_limit(svg: str, animated: bool = False) -> str | None:
+def draw_limit(svg: str, animation: dict[str, Any] | None = None) -> str | None:
     """What makes a valid drawing too heavy to save, or None when it draws in time.
 
     The card parses markup as XML, where a name in another case is unknown and dropped, and falls back to HTML, where
     every case counts. Markup with such a name must pass both ways.
     """
     root, miscased = _tree(svg, any_case=False)
-    reason = _limit(root, animated)
-    return reason or (_limit(_tree(svg, any_case=True)[0], animated) if miscased else None)
+    reason = _limit(root, animation)
+    return reason or (_limit(_tree(svg, any_case=True)[0], animation) if miscased else None)
 
 
-def _limit(root: _Element | None, animated: bool) -> str | None:
+def _limit(root: _Element | None, animation: dict[str, Any] | None) -> str | None:
     if root is None:
         return None
-    dashes, masks = draw_work(root, animated)
+    dashes, masks, large = draw_work(root, animation)
     if dashes + masks <= _MAX_WORK:
-        return None
+        return contract.REASON_DRAWN_TOO_LARGE if large else None
     return contract.REASON_TOO_MANY_DASHES if dashes > masks else contract.REASON_MASKS_TOO_HEAVY
 
 
@@ -674,8 +700,13 @@ def _plain_rect(el: _Element, shape: _Shape) -> bool:
     )
 
 
-def _joining(boxes: list[tuple[float, float, float, float, int]], checks: list[int], moving: bool) -> float:
-    """What joining the shapes of a clip path costs: the pairs of segments whose boxes meet, or can when shapes move."""
+def _joining(scope: _Scope, checks: list[int]) -> float:
+    """What joining the shapes of a clip path costs: the pairs of segments whose boxes meet.
+
+    A shape that moves can meet every other one.
+    """
+    boxes = scope.boxes
+    moving = scope.moving
     boxes.sort()
     found = 0
     knots = 0
@@ -685,33 +716,47 @@ def _joining(boxes: list[tuple[float, float, float, float, int]], checks: list[i
         _, a1, a2, a3, a4 = a
         for j in range(i + 1, count):
             b = boxes[j]
-            if b[0] > a2 and not moving:
+            if b[0] > a2:
                 break
             left -= 1
             if left < 0:
                 checks[0] = left
                 return math.nan
-            if (b[0] > a2 or b[1] > a3 or a1 > b[3]) and not (moving and abs(a4) != abs(b[4])):
+            if b[1] > a3 or a1 > b[3]:
+                continue
+            if abs(a4) != abs(b[4]) and (abs(a4) in moving or abs(b[4]) in moving):
                 continue
             if a4 > 0 and a4 == b[4]:
                 knots += 1
             else:
                 found += 1
     checks[0] = left
-    return _PAIR * found + _KNOT * knots
+    return _PAIR * (found + scope.apart) + _KNOT * knots
 
 
-def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
-    """The work of the dashes and of the masks and clip paths.
+def _targets_of(animation: dict[str, Any] | None) -> set[str]:
+    """The ids of the parts a valid animation moves or changes."""
+    clips = (animation or {}).get("clips", [])
+    tracks = {track["target"] for clip in clips for track in clip.get("tracks", [])}
+    morphs = {morph["target"] for clip in clips for morph in clip.get("morphs", [])}
+    return {target[5:] for target in tracks if target.startswith("part:")} | morphs
 
-    ``animated`` when parts may move, grow and get a stroke.
+
+def draw_work(root: _Element, animation: dict[str, Any] | None = None) -> tuple[float, float, bool]:
+    """The work of the dashes and of the masks and clip paths, and whether shapes are too large.
+
+    With an animation parts may move, grow and get a stroke.
     """
+    animated = animation is not None
+    targets = _targets_of(animation)
     view_box = _plain(root.attributes.get("viewBox"))
     view = _view_of(view_box[2] if len(view_box) > 2 else 1, view_box[3] if len(view_box) > 3 else 1)
     # An image can be shown stretched, cropped or at its own size, so the shortest side may fill the screen.
     whole = min(view[0], view[1], _PIXELS)
     scopes: dict[str, _Scope] = {}
     page = _Scope("page")
+    largest: float = 0
+    larger: float = 0
 
     def close(
         own: Matrix,
@@ -747,18 +792,20 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
     # Each entry holds an element and what it takes from its parent: scope, matrix, how uneven the view
     # boxes are, view, font size, stroke width, miter limit, dashes in one unit of length, whether the stroke is painted,
     # whether it is visible, whether strokes keep their width whatever the scale, whether it is in something with a mask
-    # or clip path, what the parent covers, and whether the parent is a clip path. An entry without an element closes one whose children are done.
+    # or clip path, whether an animation moves or changes it, what the parent covers, and whether the parent is a clip
+    # path. An entry without an element closes one whose children are done.
     flat = _ratio(view[0] * view[0] + view[1] * view[1], view[0] * view[1])
     nothing = [_FAR, _FAR, -_FAR, -_FAR, 0]
     waiting: list[tuple[Any, ...]] = [
-        (root, page, _SAME, flat, view, 16, 1, 4, 0, animated, True, False, False, nothing, False)
+        (root, page, _SAME, flat, view, 16, 1, 4, 0, animated, True, False, False, False, nothing, False)
     ]
     while waiting:
         entry = waiting.pop()
         if entry[0] is None:
             close(*entry[1:])
             continue
-        el, scope, matrix, uneven, view, font, width, miter, dash, painted, visible, still, used, outer, clipped = entry
+        el, scope, matrix, uneven, view, font, width, miter, dash, painted, visible, still, used = entry[:13]
+        moving, outer, clipped = entry[13:]
         name = el.name
         attributes = el.attributes
         if name in _NO_CONTENT:
@@ -767,6 +814,7 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
             scope = _Scope(name)
             matrix = _SAME
             used = False
+            moving = False
             scope.fitted = (
                 attributes.get("maskContentUnits" if name == "mask" else "clipPathUnits") == "objectBoundingBox"
             )
@@ -779,6 +827,9 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
                 scope.region = (user, sides[0] * sides[1])
             if "id" in attributes:
                 scopes.setdefault(attributes["id"], scope)
+        # What moves with the whole clip path does not meet more of it.
+        if animated and name != "clipPath":
+            moving = moving or attributes.get("id") in targets or any(child.name == "animate" for child in el.children)
         # A transform of these two is ignored.
         own = _SAME if name in ("mask", "tspan") else _transform_of(attributes.get("transform"))
         matrix = _joined(matrix, own)
@@ -852,14 +903,25 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
                 # No letter has an outline longer than about six times its size.
                 shape = _Shape(False, 6 * font * el.letters, 20 * el.letters)
                 bounds[4] = 1
-            elif lines > 0 or used or scope is not page:
-                shape = _shape_of(el, view, font, used or scope.kind == "clipPath")
+            else:
+                shape = _shape_of(el, view, font, used or scope.kind != "mask")
             if shape is not None:
                 sums = scope.own
+                line = width if painted else 0
+                for x0, y0, x1, y1, _ in shape.boxes:
+                    _widen(bounds, (x0, y0, x1, y1))
+                x0, y0, x1, y1 = bounds[:4]
+                if scope is page and shape.boxes:
+                    size = (max(x1 - x0, y1 - y0) * scale) / whole
+                    size += line / _PIXELS if still else (line * scale) / whole
+                    if not size <= largest:
+                        largest = size
+                    if not size <= 1:
+                        larger += size - 1
                 if used:
                     # The corners of a stroke reach this far; a stroke that does not scale has no size in these units.
-                    room = (width * miter) / 2 if painted else 0
-                    for x0, y0, x1, y1, _ in shape.boxes:
+                    room = (line * miter) / 2
+                    if shape.boxes:
                         _widen(bounds, (x0 - room, y0 - room, x1 + room, y1 + room))
                     if still and painted:
                         bounds[4] = 1
@@ -873,6 +935,11 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
                         # has an id.
                         if visible and not named and not bounds[4] and clipped:
                             scope.sure += 1
+                        if moving:
+                            scope.moving.add(scope.shapes)
+                        scope.apart += len(shape.boxes) * (len(scope.boxes) if moving else scope.moved)
+                        if moving:
+                            scope.moved += len(shape.boxes)
                         for x0, y0, x1, y1, knot in shape.boxes:
                             number = -scope.shapes if knot < 0 else scope.shapes
                             scope.boxes.append((*_moved(matrix, x0, y0, x1, y1), number))
@@ -891,7 +958,7 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
         clipped = name == "clipPath"
         waiting.extend(
             (child, scope, matrix, uneven, view, font, width, miter, dash)
-            + (painted, visible, still, used, bounds, clipped)
+            + (painted, visible, still, used, moving, bounds, clipped)
             for child in reversed(el.children)
         )
 
@@ -907,7 +974,7 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
             return [math.nan, 0, 0, 0, 0, 0]
         scope.busy = True
         if scope.kind == "clipPath" and scope.shapes > 1 and scope.sure <= _JOINED_SHAPES:
-            joins += _joining(scope.boxes, checks, animated)
+            joins += _joining(scope, checks)
         for kind, reference, by, straight, extent, area, layer in scope.uses:
             target = scopes.get(reference)
             if target is None or target.kind != kind:
@@ -943,4 +1010,5 @@ def draw_work(root: _Element, animated: bool = False) -> tuple[float, float]:
     return (
         _DASH * count + _at_most(wider, _DASH_WIDE * count),
         everything[0] + everything[5] + _LENGTH * everything[1] + joins,
+        not (largest <= _MAX_LARGER and larger <= _MAX_LARGER_SUM),
     )
