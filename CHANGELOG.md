@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - **Background animations in a saved slider.** The slider builder has a Background animations section for the track and the fill, with up to four animations, and the preview plays them. The Library saves, exports and imports them with the slider.
 
+### Changed
+- **Images that would freeze the page are refused.** The image library no longer saves an SVG image with so many dashes, or with masks and clip paths so heavy, that a browser needs seconds to draw it. The error says which of the two it is. Ordinary dashed lines are fine. Images already in the library stay there and are still shown; saving one that is over the limit gives the reason. See [Limits](documentation/panel/images.md#limits).
+
 ## [2026.12.5-beta.1] - 2026-12-26
 
 A pre-release. The Sliders part of the Library needs Magic Card 2026.12.06-beta.1. Everything else works with Magic Card 2026.12.01 or newer, the same as 2026.12.04. The theme editor, slider builder and Forum shot files come from Magic Card 2026.12.06-beta.1.
