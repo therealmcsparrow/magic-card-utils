@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Background animations in a saved slider.** The slider builder has a Background animations section for the track and the fill, with up to four animations, and the preview plays them. The Library saves, exports and imports them with the slider.
+
 ## [2026.12.5-beta.1] - 2026-12-26
 
 A pre-release. The Sliders part of the Library needs Magic Card 2026.12.06-beta.1. Everything else works with Magic Card 2026.12.01 or newer, the same as 2026.12.04. The theme editor, slider builder and Forum shot files come from Magic Card 2026.12.06-beta.1.

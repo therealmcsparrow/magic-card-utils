@@ -1,4 +1,4 @@
-"""Contract: mcu-library 1.5.0. Saved icons, shapes, theme presets and sliders for Magic Card; the images part is library_images_contract.py, implemented in images.py.
+"""Contract: mcu-library 1.6.0. Saved icons, shapes, theme presets and sliders for Magic Card; the images part is library_images_contract.py, implemented in images.py.
 
 TypeScript mirror (same version, field names and rules): magic-card
 src/contracts/mcu-library.ts. Decision records: magic-card docs/adr/0018, 0020, 0022 and 0027.
@@ -95,6 +95,11 @@ Validation (defence in depth; Magic Card sanitises every SVG again before use):
   colour "slider", track also fit "repeat", handle also width / height (finite numbers, stored held between
   DRAWING_HANDLE_MIN_PX and DRAWING_HANDLE_MAX_PX). The svg texts together <= SLIDER_DRAWINGS_MAX_BYTES UTF-8.
   svg: plain shapes only, see slider_drawings.py. Empty drawings are not stored.
+- (1.6.0) slider values.slider_animations: list of 1..SLIDER_ANIMATIONS_MAX dicts with preset (SLIDER_ANIMATION_PRESETS)
+  and optional id, target, trigger, state, color, duration, delay, easing, iterations, direction, intensity, strength.
+  No other key: an entity belongs to the card that uses the slider. One bad entry refuses the value. A text is at most
+  SLIDER_ANIMATION_TEXT_CHARS UTF-16 units; id and state hold no template; color, duration, delay and easing are
+  printable ASCII. Magic Card takes exactly the same entries (src/look-editor/slider/saved-values.ts).
 Error codes below; field errors as error["errors"] = [{path, message}] (as animations.py).
 
 Theme editor backend adapter (r3, www/magic_card_utils_panel.js, magic-card theme-editor 1.1.0):
@@ -168,8 +173,8 @@ from __future__ import annotations
 import re
 from typing import Literal, NotRequired, TypedDict
 
-MCU_LIBRARY_CONTRACT_VERSION = "1.5.0"
-MCU_LIBRARY_CONTRACT_REVISION = 4
+MCU_LIBRARY_CONTRACT_VERSION = "1.6.0"
+MCU_LIBRARY_CONTRACT_REVISION = 5
 PROVIDER_API_VERSION = 1
 
 STORAGE_VERSION = 1
@@ -235,6 +240,16 @@ SLIDER_VALUE_KEYS = frozenset(
         "slider_color_to", "use_entity_color", "show_icon", "icon", "icon_position", "thumb", "thumb_size",
         "thumb_border", "thumb_border_color", "thumb_glow", "thumb_icon", "value_position", "ticks", "show_limits",
         "track_shape", "track_shape_options", "slider_color", "track_color", "show_value",
+        "slider_animations",
+    }
+)
+SLIDER_ANIMATIONS_MAX = 4
+SLIDER_ANIMATION_TEXT_CHARS = 64  # UTF-16 units, as JavaScript counts them
+SLIDER_ANIMATION_AMOUNT_MAX = 100_000  # intensity and strength, on both sides of zero
+SLIDER_ANIMATION_PRESETS = frozenset(
+    {
+        "aurora", "lava-lamp", "plasma-gradient", "gradient-flow", "color-cycle-bg", "starfield", "meteor-shower",
+        "bokeh", "matrix-rain", "smoke", "clouds-drift", "water-ripple", "fireworks",
     }
 )
 # Same pattern as magic-card src/contracts/theme-catalogue.ts THEME_VAR_RE. \Z, not $: "$" also matches before a trailing newline.

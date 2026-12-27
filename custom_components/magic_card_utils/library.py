@@ -1,12 +1,13 @@
 """Saved icons, shapes, theme presets and sliders for Magic Card: storage, validation and WebSocket API.
 
-Implements mcu-library 1.5.0, see library_contract.py. The frontend
+Implements mcu-library 1.6.0, see library_contract.py. The frontend
 provider (T6) is not part of this module. Magic Card sanitises every SVG again before
 use; the checks here are defence in depth and size/shape limits.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timezone
 import json
 import logging
@@ -67,6 +68,10 @@ from .library_contract import (
     SHAPE_KEYS,
     SHAPE_MAX_BYTES,
     SIGNAL_LIBRARY_UPDATED,
+    SLIDER_ANIMATION_AMOUNT_MAX,
+    SLIDER_ANIMATION_PRESETS,
+    SLIDER_ANIMATION_TEXT_CHARS,
+    SLIDER_ANIMATIONS_MAX,
     SLIDER_MAX_BYTES,
     SLIDER_VALUE_KEYS,
     SLIDER_VALUE_MAX_DEPTH,
@@ -358,6 +363,115 @@ def _slider_value_error(value: Any, depth: int = SLIDER_VALUE_MAX_DEPTH) -> str 
     return None
 
 
+# The checks of one background animation take exactly what Magic Card takes (src/look-editor/slider/saved-values.ts).
+# Every text is at most SLIDER_ANIMATION_TEXT_CHARS long before a pattern sees it, and patterns match the whole text.
+_PRINTABLE_RE = re.compile(r"[ -~]*")
+_TEMPLATE_RE = re.compile(r"\{[{%#]")
+_TIME_RE = re.compile(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:m?s)?")
+_NUMBER = r" *-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+) *"
+_EASING_RE = re.compile(
+    r"linear|ease|ease-in|ease-out|ease-in-out|spring|smooth|snap"
+    rf"|cubic-bezier\({_NUMBER}(?:,{_NUMBER}){{3}}\)"
+    r"|steps\( *[0-9]+ *(?:, *(?:start|end|jump-(?:start|end|none|both)) *)?\)"
+)
+_ENTITY_COLOUR_RE = re.compile(r"entity(?:\.[a-z0-9_]{1,64})?(?: +[0-9]+(?:\.[0-9]+)?%)?")
+_ENTITY_ID_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z0-9_]")
+_COLOUR_RE = re.compile(r"[#A-Za-z0-9_ (),.%+*/-]+")
+_COLOUR_FUNCTION_RE = re.compile(r"([A-Za-z-]+) *\(")
+_COLOUR_FUNCTIONS = frozenset(
+    {
+        "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix", "var",
+        "light-dark", "calc", "min", "max", "clamp",
+    }
+)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and is_finite(value)
+
+
+def _is_free_text(value: Any) -> bool:
+    return isinstance(value, str) and not _TEMPLATE_RE.search(value) and not any("\ud800" <= c <= "\udfff" for c in value)
+
+
+def _is_ascii(value: Any) -> bool:
+    return isinstance(value, str) and bool(_PRINTABLE_RE.fullmatch(value))
+
+
+def _is_colour(value: Any) -> bool:
+    if not _is_ascii(value):
+        return False
+    text = value.strip(" ")
+    if _ENTITY_COLOUR_RE.fullmatch(text):
+        return True
+    if not _COLOUR_RE.fullmatch(text) or _ENTITY_ID_RE.search(text) or "/*" in text or "*/" in text:
+        return False
+    depth = 0
+    for char in text:
+        depth += (char == "(") - (char == ")")
+        if depth < 0:
+            return False
+    names = _COLOUR_FUNCTION_RE.findall(text)
+    return depth == 0 and len(names) == text.count("(") and all(n.lower() in _COLOUR_FUNCTIONS for n in names)
+
+
+def _is_time(value: Any) -> bool:
+    if _is_number(value):
+        return value >= 0
+    return _is_ascii(value) and bool(_TIME_RE.fullmatch(value.strip(" ")))
+
+
+def _is_amount(value: Any) -> bool:
+    return _is_number(value) and -SLIDER_ANIMATION_AMOUNT_MAX <= value <= SLIDER_ANIMATION_AMOUNT_MAX
+
+
+def _one_of(*words: str) -> Callable[[Any], bool]:
+    return lambda value: isinstance(value, str) and value in words
+
+
+_ANIMATION_CHECKS: dict[str, Callable[[Any], bool]] = {
+    "id": _is_free_text,
+    "preset": _one_of(*SLIDER_ANIMATION_PRESETS),
+    "target": _one_of("track", "fill"),
+    "trigger": _one_of("always", "entity_on", "state"),
+    "state": _is_free_text,
+    "color": _is_colour,
+    "duration": _is_time,
+    "delay": _is_time,
+    "easing": lambda value: isinstance(value, str) and bool(_EASING_RE.fullmatch(value)),
+    "iterations": lambda value: value == "infinite" or (_is_number(value) and value > 0),
+    "direction": _one_of("normal", "reverse", "alternate", "alternate-reverse"),
+    "intensity": _is_amount,
+    "strength": _is_amount,
+}
+
+
+def _too_long(text: str) -> bool:
+    """Longer than SLIDER_ANIMATION_TEXT_CHARS in UTF-16 units."""
+    limit = SLIDER_ANIMATION_TEXT_CHARS
+    return len(text) > limit or len(text) + sum(c > "\uffff" for c in text) > limit
+
+
+def _slider_animations_error(value: Any) -> str | None:
+    """Why this is no list of background animations of a slider, or None when every entry is usable."""
+    if not isinstance(value, list):
+        return "Must be a list"
+    if not 1 <= len(value) <= SLIDER_ANIMATIONS_MAX:
+        return f"Must hold 1 to {SLIDER_ANIMATIONS_MAX} animations"
+    for number, entry in enumerate(value, 1):
+        if not isinstance(entry, dict):
+            return f"Animation {number} must be an object"
+        if "preset" not in entry:
+            return f"Animation {number} has no preset"
+        for key, item in entry.items():
+            check = _ANIMATION_CHECKS.get(key) if isinstance(key, str) else None
+            if check is None:
+                return f"Animation {number}: unknown setting {str(key)[:40]}"
+            if (isinstance(item, str) and _too_long(item)) or not check(item):
+                return f"Animation {number}: {key} is not valid"
+    return None
+
+
 def validate_slider(item: Any) -> Errors:
     """Check a SavedSliderInput with its id; returns ``{path, message}`` errors (empty when valid)."""
     if not isinstance(item, dict):
@@ -380,7 +494,8 @@ def validate_slider(item: Any) -> Errors:
         if unknown:
             errors.append(_err("values", "Unknown setting: " + ", ".join(unknown[:10])))
         for key in SLIDER_VALUE_KEYS & values.keys():
-            message = _slider_value_error(values[key])
+            check = _slider_animations_error if key == "slider_animations" else _slider_value_error
+            message = check(values[key])
             if message:
                 errors.append(_err(f"values.{key}", message))
     if "drawings" in item:

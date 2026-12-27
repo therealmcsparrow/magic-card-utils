@@ -1,6 +1,6 @@
 # Sliders chip
 
-The Sliders chip of the [Library](library.md) keeps the sliders you design. A saved slider is a look: the track, fill and handle, their sizes and colours, and your own drawings if you made any. It has no entity, so you can use it for any slider.
+The Sliders chip of the [Library](library.md) keeps the sliders you design. A saved slider is a look: the track, fill and handle, their sizes and colours, up to four background animations, and your own drawings if you made any. It has no entity, so you can use it for any slider.
 
 Open it with Library, then **Sliders**, or with the link `?tab=library&chip=sliders`.
 
