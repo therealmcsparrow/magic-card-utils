@@ -30,10 +30,20 @@ ATTRIBUTES = frozenset(
 )
 _MASKING = frozenset({"mask", "clipPath"})
 # Limits of the magic-card contract slider-drawings: elements inside one another with the root, uses of a mask,
-# and those uses times the elements inside all masks and clip paths.
+# those uses times the elements inside all masks and clip paths, how many times larger than the smaller side of the
+# viewBox a coordinate, length or line width may be after its transforms, the same for the sum of the numbers of a
+# path with relative or smooth commands, whose steps add up, and for all elements added up, those in a mask or clip
+# path once for every use.
 MAX_DEPTH = 65
 MAX_MASKED = 8
 MAX_MASK_WORK = 256
+MAX_REACH = 300
+MAX_STEPS = 20 * MAX_REACH
+MAX_REACH_WORK = 40_000
+_TOO_FAR = (
+    "A line is drawn far larger than the viewBox "
+    f"(at most {MAX_REACH} times its smaller side, after width, position and transforms)"
+)
 _PART_KEYS = {
     "track": frozenset({"svg", "colour", "fit"}),
     "fill": frozenset({"svg", "colour"}),
@@ -53,6 +63,9 @@ _VALUE_RE = re.compile(r"[A-Za-z0-9_ .,%/#()+\t\r\n-]*+")
 _URL_RE = re.compile(r"url\(", re.IGNORECASE)
 _LOCAL_URL_RE = re.compile(r"url\(#[A-Za-z][A-Za-z0-9_.-]*+\)", re.IGNORECASE)
 _NUMBER_RE = re.compile(r"[+-]?(?:[0-9]++(?:\.[0-9]++)?|\.[0-9]++)(?:[eE][+-]?[0-9]++)?")
+_NUMBERS_RE = re.compile(r"[+-]?[0-9]*\.?[0-9]+(?:[eE][+-]?[0-9]+)?")
+_TRANSFORM_RE = re.compile(r"([A-Za-z]{1,9})[ \t\r\n]*+\(([0-9 \t\r\n.,eE+-]*+)\)")
+_SIZE_RE = re.compile(r"d|points|[cr]?[xy]|[xy][12]|r|width|height|stroke-width")
 _NUMBER_GAP_RE = re.compile(r"[ \t\r\n]++(?:,[ \t\r\n]*+)?|,[ \t\r\n]*+")
 
 
@@ -74,9 +87,61 @@ def _single(text: str) -> float:
         return math.nan
 
 
-def _view_box_ok(value: str) -> bool:
+def _sides(value: str) -> tuple[float, float] | None:
+    """The smaller and the larger side of a viewBox, or None when it is not valid."""
     numbers = [_single(n) for n in _NUMBER_GAP_RE.split(value.strip(" \t\r\n"), maxsplit=4)]
-    return len(numbers) == 4 and all(map(math.isfinite, numbers)) and numbers[2] > 0 and numbers[3] > 0
+    if len(numbers) != 4 or not all(map(math.isfinite, numbers)) or numbers[2] <= 0 or numbers[3] <= 0:
+        return None
+    return min(numbers[2:]), max(numbers[2:])
+
+
+def _numbers(value: str) -> list[float]:
+    return [float(n) for n in _NUMBERS_RE.findall(value)]
+
+
+def _long(x: float, y: float) -> float:
+    # math.hypot may give another last bit than the check in Magic Card
+    return math.sqrt(x * x + y * y)
+
+
+def _stretch(transform: str) -> float:
+    """The most a transform lengthens a line; infinity for one that is not understood."""
+    if re.search(r"[^ \t\r\n,]", _TRANSFORM_RE.sub("", transform)):
+        return math.inf
+    most = 1.0
+    for name, arguments in _TRANSFORM_RE.findall(transform):
+        n = _numbers(arguments)
+        if name == "matrix" and len(n) == 6:
+            a, b, c, d = n[:4]
+            most *= (_long(a + d, b - c) + _long(a - d, b + c)) / 2
+        elif name == "scale" and len(n) in (1, 2):
+            most *= max(map(abs, n))
+        elif name in ("skewX", "skewY") and n and abs(n[0]) < 90:
+            most *= 90 / (90 - abs(n[0]))  # never below the true value, which needs a tangent
+        elif name not in ("translate", "rotate"):
+            return math.inf
+    return most
+
+
+def _reach(name: str, value: str, side: float) -> float:
+    """An upper bound of the largest number of an attribute in units of the drawing with this larger side."""
+    numbers = [abs(n) for n in _numbers(value)]
+    most = max(numbers, default=0.0)
+    if name == "points":
+        return most
+    if name == "d":
+        if re.search("[a-yT]", value):
+            total = 0.0
+            for n in numbers:  # not sum(), which rounds in another way than Magic Card
+                total += n
+            most = max(most, total * MAX_REACH / MAX_STEPS)
+        return most
+    if "(" in value:
+        return most * math.inf
+    if "%" in value:
+        return most * (side / 100)
+    # no unit is longer than an inch
+    return most * 96 if re.search("[a-df-zA-DF-Z]", value) else most
 
 
 def _attributes(text: str) -> dict[str, str] | str:
@@ -102,13 +167,20 @@ def svg_error(svg: str) -> str | None:
 
     A mask or clip path may not use another: the browser draws the inner one again for every use, so a short text
     could take minutes. The limits on nesting and on uses of a mask, and leaving out dashes, have the same reason. A clip
-    path has one element: two detailed ones can hang the browser.
+    path has one element: two detailed ones can hang the browser. A mask takes the scale of the element that uses it, and
+    a line width that of the element that inherits it, so both are compared with the limit at the end.
     """
     names: list[str] = []
     masking = 0
     masked = 0
     inside = 0
     clipped = False
+    scales: list[float] = []
+    side = larger = 0.0
+    in_mask = 0.0
+    elements = 0
+    work = mask_work = 0.0
+    line = top_scale = use_scale = 1.0
     pos = 0
     while True:
         first = pos == 0
@@ -120,6 +192,7 @@ def svg_error(svg: str) -> str | None:
         if closing:
             if attribute_text or empty or not names or names.pop() != name:
                 return f"The closing tag </{name[:40]}> does not match"
+            scales.pop()
             masking -= name in _MASKING
         else:
             if name not in ELEMENTS:
@@ -127,25 +200,63 @@ def svg_error(svg: str) -> str | None:
             attributes = _attributes(attribute_text)
             if isinstance(attributes, str):
                 return attributes
-            if first and not (name == "svg" and "xmlns" in attributes and _view_box_ok(attributes.get("viewBox", ""))):
-                return "Must start with an <svg> that has xmlns and a viewBox with a width and height above 0"
+            if first:
+                sides = _sides(attributes.get("viewBox", ""))
+                if name != "svg" or "xmlns" not in attributes or not sides:
+                    return "Must start with an <svg> that has xmlns and a viewBox with a width and height above 0"
+                side, larger = sides
+            elif name == "svg":
+                return "An <svg> inside the drawing is not allowed"
+            own = _stretch(attributes.get("transform", ""))
+            scale = max(1.0, own) if name in _MASKING else own * (scales[-1] if scales else 1.0)
+            if not scale < math.inf:
+                return "A transform is not valid or enlarges too much"
+            reach = 0.0
+            for key, value in attributes.items():
+                if key in ("maskContentUnits", "clipPathUnits") and value.startswith("o"):
+                    return f"{key} must be userSpaceOnUse"
+                # Magic Card leaves out the size of the root, and a gradient has no line
+                if not _SIZE_RE.fullmatch(key) or (first and key[0] in "whxy") or "Gradient" in name:
+                    continue
+                n = _reach(key, value, larger)
+                if not n * scale <= MAX_REACH * side:
+                    return _TOO_FAR
+                if key == "stroke-width":
+                    line = max(line, n)
+                else:
+                    reach = max(reach, n * scale)
+            top_scale = max(top_scale, scale)
             clip = "clipPath" in names
             if clip and clipped:
                 return "A clip path may hold only one shape"
             clipped = clip
-            inside += masking > 0
+            if masking:
+                inside += 1
+                in_mask = max(in_mask, reach)
+                mask_work += reach
+            elements += 1
+            work += reach
             uses = ("mask" in attributes) + ("clip-path" in attributes)
             if uses and (masking or name in _MASKING):
                 return "A mask or clip path may not use another"
-            masked += uses
+            if uses:
+                masked += uses
+                use_scale = max(use_scale, scale)
             if masked > MAX_MASKED:
                 return f"Too many uses of a mask or clip path (at most {MAX_MASKED})"
             if not empty:
                 if len(names) >= MAX_DEPTH:
                     return f"Too many elements inside one another (at most {MAX_DEPTH})"
                 names.append(name)
+                scales.append(scale)
                 masking += name in _MASKING
         if not names:
+            thick = line * top_scale
+            if max(in_mask, thick) * use_scale > MAX_REACH * side:
+                return _TOO_FAR
+            work += (mask_work * masked + (elements + inside * masked) * thick) * use_scale
+            if work > MAX_REACH_WORK * side:
+                return "Too many shapes are drawn far larger than the viewBox"
             if masked * inside > MAX_MASK_WORK:
                 return "The masks and clip paths have too many shapes for the number of times they are used"
             return None if _END_RE.fullmatch(svg, pos) else "Nothing may follow </svg>"
