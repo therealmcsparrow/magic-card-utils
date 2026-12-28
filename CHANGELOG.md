@@ -4,14 +4,16 @@ All notable changes to Magic Card Utils are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions use calendar versioning (`YYYY.MM.NN`).
 
-## [Unreleased]
+## [2026.12.5-beta.2] - Unreleased
+
+A pre-release. Background animations in a slider need Magic Card 2026.12.06-beta.2. Everything else works with the same Magic Card versions as 2026.12.5-beta.1.
 
 ### Added
 - **Background animations in a saved slider.** The slider builder has a Background animations section for the track and the fill, with up to four animations, and the preview plays them. The Library saves, exports and imports them with the slider.
 
 ### Changed
-- **Images that would freeze the page are refused.** The image library no longer saves an SVG image with so many dashes, with masks and clip paths so heavy, or with shapes so much larger than the image, that a browser needs seconds to draw it. The error says which of the three it is. Ordinary dashed lines are fine. Images already in the library stay there and are still shown; saving one that is over the limit gives the reason. See [Limits](documentation/panel/images.md#limits).
-- **Slider drawings that would freeze the page are refused.** The Library no longer saves a slider with a drawing whose line widths or curved shapes are hundreds of times larger than its `viewBox`. The error gives the reason. A slider already in the Library stays there with its drawings, and a card shows the slider's normal part instead. See [Limits](documentation/panel/sliders.md#limits).
+- **Images that would freeze the page are refused.** The image library no longer saves an SVG image with so many dashes, with masks and clip paths so heavy, or with shapes so much larger than the image, that a browser needs seconds to draw it. The error says which of the three it is. Ordinary dashed lines are fine. Images already in the library stay there, are still shown and can be exported. Saving, renaming or duplicating one that is over the limit gives the reason. An image that is only slow to draw is still stored, and Magic Card shows a warning when you save or import it. See [Limits](documentation/panel/images.md#limits).
+- **Slider drawings that would freeze the page are refused.** The Library no longer saves a slider with a drawing whose line widths or curved shapes are more than 300 times larger than its `viewBox`, with an `<svg>` inside it, or with the unit `objectBoundingBox` on a mask's content or a clip path. The error gives the reason. A slider already in the Library stays there with its drawings, and a card shows the slider's normal part instead. You can export and delete such a slider, but not rename or duplicate it until you replace the drawing. See [Limits](documentation/panel/sliders.md#limits).
 
 ## [2026.12.5-beta.1] - 2026-12-26
 
