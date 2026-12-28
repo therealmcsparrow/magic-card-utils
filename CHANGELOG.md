@@ -4,7 +4,16 @@ All notable changes to Magic Card Utils are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions use calendar versioning (`YYYY.MM.NN`).
 
-## [Unreleased]
+## [2026.12.5-beta.2] - 2026-12-28
+
+A pre-release. Background animations in a slider need Magic Card 2026.12.06-beta.2. Everything else works with the same Magic Card versions as 2026.12.5-beta.1. The theme editor, slider builder and Forum shot files come from Magic Card 2026.12.06-beta.2.
+
+### Added
+- **Background animations in a saved slider.** The slider builder has a Background animations section for the track and the fill, with up to four animations, and the preview plays them. The Library saves, exports and imports them with the slider. Export your sliders before you go back to an older version of Magic Card Utils: it does not know sliders with animations and removes them from the Library.
+
+### Changed
+- **Images that would freeze the page are refused.** The image library no longer saves an SVG image with so many dashes, with masks and clip paths so heavy, or with shapes so much larger than the image, that a browser needs seconds to draw it. The error says which of the three it is. Ordinary dashed lines are fine. Images already in the library stay there, are still shown and can be exported. Saving, renaming or duplicating one that is over the limit gives the reason. An image that is only slow to draw is still stored, and Magic Card shows a warning when you save or import it. See [Limits](documentation/panel/images.md#limits).
+- **Slider drawings that would freeze the page are refused.** The Library no longer saves a slider with a drawing whose line widths or curved shapes are more than 300 times larger than its `viewBox`, with an `<svg>` inside it, or with the unit `objectBoundingBox` on a mask's content or a clip path. The error gives the reason. A slider already in the Library stays there with its drawings, and a card shows the slider's normal part instead. You can export and delete such a slider, but not rename or duplicate it until you replace the drawing. See [Limits](documentation/panel/sliders.md#limits).
 
 ## [2026.12.5-beta.1] - 2026-12-26
 
@@ -506,7 +515,8 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.5-beta.1...HEAD
+[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.5-beta.2...HEAD
+[2026.12.5-beta.2]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.2
 [2026.12.5-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.1
 [2026.12.04]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.04
 [2026.12.03]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.03

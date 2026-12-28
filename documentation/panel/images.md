@@ -31,4 +31,6 @@ Export files contain your drawings and may contain entity names from bindings. C
 ## Limits
 
 - An image can be up to 1 MiB. That counts the drawing, its bindings and its animation together.
+- An image that would freeze the page is refused when it is saved or imported, and the message says why. That happens with a very large number of dashes in dashed lines, with masks and clip paths that take too long to draw, or with shapes drawn far larger than the image, such as a curved shape of hundreds of times its size. Ordinary dashed lines are fine, and so are thin dividers and wide banners. An image that is already in the library stays there and is still shown, but saving, renaming or duplicating it gives the same message. You can still export it.
+- An image that is only slow to draw is not refused. Magic Card shows a warning when you save or import it.
 - The library has no limit on the number of images or on its total size.

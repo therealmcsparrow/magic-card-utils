@@ -1,6 +1,6 @@
 """Saved full drawings ("library images") for Magic Card: storage, validation and WebSocket API.
 
-Implements the images part of mcu-library 1.5.0, see library_images_contract.py. An index Store holds
+Implements the images part of mcu-library 1.6.0, see library_images_contract.py. An index Store holds
 the small metadata of every image; each body (svg, bindings, animation, thumb, meta) is its own JSON file
 in a folder under .storage, so one 1 MiB drawing never has to be loaded with the others. Magic Card
 sanitises every image again before it renders it; the checks here are defence in depth and size/shape
@@ -30,6 +30,7 @@ from homeassistant.util.file import write_utf8_file_atomic
 from . import library_images_contract as contract
 from .const import DOMAIN
 from .image_animation import Morph, missing_part, morph_miss, morph_table, validate_animation
+from .image_limits import JS_TRIM, draw_errors
 from .library import (
     _ATTR_DENY_WIDE_RE,
     SERVER_KEYS,
@@ -250,13 +251,6 @@ def _scan(
             dropped += stack[-1][3]
 
 
-# What String.prototype.trim removes on the card, where an attribute value is trimmed before it is checked.
-_JS_TRIM = (
-    "\t\n\v\f\r \xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
-    "\u2028\u2029\u202f\u205f\u3000\ufeff"
-)
-
-
 def _kept_id(value: str, taken: set[str]) -> str | None:
     """The id the card keeps for an element's raw ``id`` value, or None when it drops it.
 
@@ -268,7 +262,7 @@ def _kept_id(value: str, taken: set[str]) -> str | None:
     if len(decoded) > contract.IMAGE_MAX_VALUE_CHARS:
         return None
     if decoded and (ord(decoded[0]) <= 32 or ord(decoded[-1]) <= 32):
-        decoded = decoded.strip(_JS_TRIM)
+        decoded = decoded.strip(JS_TRIM)
     if not contract.IMAGE_ID_RE.fullmatch(decoded) or decoded in taken:
         return None
     taken.add(decoded)
@@ -1019,7 +1013,10 @@ async def ws_images_save(hass: HomeAssistant, connection: websocket_api.ActiveCo
         _not_loaded(connection, msg["id"])
         return
     image = msg["image"]
+    # The limit on drawing work is no part of validate_image: a stored image over it is still served.
     errors = validate_image(image)
+    if not errors:
+        errors = await hass.async_add_executor_job(draw_errors, image["svg"], image.get("animation"))
     if errors:
         _send_invalid(connection, msg["id"], "The image is not valid", errors)
         return

@@ -1,6 +1,6 @@
-"""Contract: mcu-library 1.5.0, images part. Saved full drawings ("library images") for Magic Card.
+"""Contract: mcu-library 1.6.0, images part. Saved full drawings ("library images") for Magic Card.
 
-mcu-library 1.5.0 = library_contract.py (icons, shapes, theme presets, sliders, provider, panel) plus this module;
+mcu-library 1.6.0 = library_contract.py (icons, shapes, theme presets, sliders, provider, panel) plus this module;
 MCU_LIBRARY_CONTRACT_VERSION in library_contract.py names the same version. Additive over 1.1.0: every new
 field is optional for the caller, and the only new error code is ERR_EXISTS. TypeScript mirror (same version, names
 and rules): magic-card src/contracts/mcu-library-images.ts. The morph rule mirrors magic-card
@@ -163,8 +163,14 @@ Validation (defence in depth; the card sanitises every image again before it ren
   (invalid_format, path "svg", message naming the first offending element or attribute); it never
   strips. Hostile tests come first, including a quoted ">" followed by an event attribute
   (<rect x="1>" onload="x"/>), a raw "<" in a value, an unquoted value and a comment.
+- Drawing work, on images_save only (image_limits.py; magic-card src/svg-image/draw-limits.ts does the same sums and
+  refuses the same images): the work of the dashes, masks and clip paths of the drawing is estimated, and how
+  much larger than the image its shapes are. Over the limit: invalid_format with errors [{path: "svg", message: <a
+  sentence>, reason: REASON_TOO_MANY_DASHES, REASON_MASKS_TOO_HEAVY or REASON_DRAWN_TOO_LARGE}]. The card shows its own text for the reason. An image that is already stored is listed and
+  served whatever its work is; saving it again gives the error.
 - Card output passes: every markup the card's image sanitiser and serialiser emit (sanitizeImage
-  output, the editor's save payload, a transfer import, a Duplicate) passes this validation unchanged.
+  output, the editor's save payload, a transfer import, a Duplicate) passes this validation unchanged, unless it is over
+  the drawing work the card refuses too.
   A shared conformance test runs real card serialiser output (fixtures made by the card's build: shapes,
   text with tspan lines, gradients, theme var() with and without a hex fallback, imported part groups
   with their defs, bindings, an animated image with its morph <animate> copies and its animation)
@@ -202,7 +208,7 @@ from __future__ import annotations
 import re
 from typing import Literal, NotRequired, TypedDict
 
-MCU_LIBRARY_IMAGES_CONTRACT_VERSION = "1.5.0"
+MCU_LIBRARY_IMAGES_CONTRACT_VERSION = "1.6.0"
 
 STORAGE_KEY_IMAGES = "magic_card_utils.images"
 IMAGE_DIR = ".storage/magic_card_utils_images"
@@ -222,6 +228,10 @@ MAX_IMAGE_GET_IDS_SCHEMA = 64
 # Validation error message (like "too_large") for a TEXT_DENY word found anywhere in the markup, text
 # content and data-name included: {path: "svg", message: ERR_FORBIDDEN_TEXT, word: <the TEXT_DENY entry>}.
 ERR_FORBIDDEN_TEXT = "forbidden_text"
+# errors[].reason of a drawing that would take too long to draw: {path: "svg", message: <a sentence>, reason: <one of these>}.
+REASON_TOO_MANY_DASHES = "too_many_dashes"
+REASON_MASKS_TOO_HEAVY = "masks_too_heavy"
+REASON_DRAWN_TOO_LARGE = "drawn_too_large"
 
 # UTF-8 svg plus the compact JSON of bindings and animation.
 IMAGE_MAX_BYTES = 1024 * 1024
