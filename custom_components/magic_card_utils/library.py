@@ -83,6 +83,22 @@ from .library_contract import (
     SLIDER_ANIMATION_PRESETS,
     SLIDER_ANIMATION_TEXT_CHARS,
     SLIDER_ANIMATIONS_MAX,
+    LAYER_ANIMATIONS,
+    LAYER_ID_RE,
+    LAYER_KIND_LIMITS,
+    LAYER_LIMITS,
+    LAYER_SHAPES,
+    LAYER_SHOWS,
+    LAYER_STATE_MAX_CHARS,
+    LAYER_STATES_MAX,
+    LAYER_SVG_MAX_BYTES,
+    LAYER_TEXT_MAX_CHARS,
+    LAYERS_SVG_MAX_BYTES,
+    MAX_LAYERS,
+    PART_FONT_MAX_CHARS,
+    PART_LIMITS,
+    PART_NAMES,
+    PART_SHADOWS,
     SLIDER_MAX_BYTES,
     SLIDER_VALUE_KEYS,
     SLIDER_VALUE_MAX_DEPTH,
@@ -485,6 +501,132 @@ def _slider_animations_error(value: Any) -> str | None:
     return None
 
 
+def _within(low: float, high: float) -> Callable[[Any], bool]:
+    return lambda value: _is_number(value) and low <= value <= high
+
+
+def _short_text(limit: int) -> Callable[[Any], bool]:
+    """Free text of at most ``limit`` UTF-16 units."""
+    return lambda value: _is_free_text(value) and len(value) + sum(c > "\uffff" for c in value) <= limit
+
+
+def _is_flag(value: Any) -> bool:
+    return isinstance(value, bool)
+
+
+def _is_part_colour(value: Any) -> bool:
+    return isinstance(value, str) and len(value) <= 256 and not value.strip(" ").startswith("entity.") and _is_colour(value)
+
+
+def _is_font(value: Any) -> bool:
+    return isinstance(value, str) and len(value) <= PART_FONT_MAX_CHARS and bool(_FONT_RE.fullmatch(value))
+
+
+def _is_icon(value: Any) -> bool:
+    return isinstance(value, str) and len(value) <= 128 and bool(_ICON_RE.fullmatch(value))
+
+
+def _is_when(value: Any) -> bool:
+    if not isinstance(value, dict):
+        return False
+    state = _short_text(LAYER_STATE_MAX_CHARS)
+    for key, item in value.items():
+        if key == "states":
+            if not isinstance(item, list) or len(item) > LAYER_STATES_MAX or not all(map(state, item)):
+                return False
+        elif key not in ("above", "below") or not _is_number(item):
+            return False
+    return True
+
+
+def _is_layer_svg(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) <= LAYER_SVG_MAX_BYTES
+        and len(value.encode("utf-8", "surrogatepass")) <= LAYER_SVG_MAX_BYTES
+        and not drawings_errors({"track": {"svg": value}})
+    )
+
+
+_FONT_NAME = r"""(?:[A-Za-z0-9 _-]+|"[A-Za-z0-9 _-]+"|'[A-Za-z0-9 _-]+')"""
+_FONT_RE = re.compile(rf"{_FONT_NAME}(?:, *{_FONT_NAME}){{0,3}}")
+_ICON_RE = re.compile(r"[A-Za-z0-9_-]+:[A-Za-z0-9_.-]+")
+_PART_CHECKS: dict[str, Callable[[Any], bool]] = {
+    **{key: _within(*limits) for key, limits in PART_LIMITS.items()},
+    "hidden": _is_flag,
+    "color": _is_part_colour,
+    "font_family": _is_font,
+    "background": _is_part_colour,
+    "border_color": _is_part_colour,
+    "shadow": _one_of(*PART_SHADOWS),
+}
+_LAYER_CHECKS: dict[str, Callable[[Any], bool]] = {
+    **{key: _within(*limits) for key, limits in LAYER_LIMITS.items()},
+    "id": lambda value: isinstance(value, str) and bool(LAYER_ID_RE.match(value)),
+    "kind": _one_of(*LAYER_KIND_LIMITS),
+    "name": _short_text(LAYER_TEXT_MAX_CHARS),
+    "color": _is_part_colour,
+    "hidden": _is_flag,
+    "locked": _is_flag,
+    "behind": _is_flag,
+    "when": _is_when,
+    "animate": _one_of(*LAYER_ANIMATIONS),
+}
+_LAYER_KIND_CHECKS: dict[str, dict[str, Callable[[Any], bool]]] = {
+    "text": {"text": _short_text(LAYER_TEXT_MAX_CHARS), "show": _one_of(*LAYER_SHOWS), "font_family": _is_font},
+    "icon": {"icon": _is_icon},
+    "shape": {"shape": _one_of(*LAYER_SHAPES), "border_color": _is_part_colour},
+    "svg": {"svg": _is_layer_svg},
+}
+for _kind, _limits in LAYER_KIND_LIMITS.items():
+    _LAYER_KIND_CHECKS[_kind].update({key: _within(*limits) for key, limits in _limits.items()})
+
+
+def _settings_error(value: dict, checks: dict[str, Callable[[Any], bool]], name: str) -> str | None:
+    for key, item in value.items():
+        check = checks.get(key) if isinstance(key, str) else None
+        if check is None:
+            return f"{name}: unknown setting {str(key)[:40]}"
+        if not check(item):
+            return f"{name}: {key} is not valid"
+    return None
+
+
+def _parts_error(value: Any, module: str) -> str | None:
+    """Why this is no set of changed parts of a ``module``, or None when all of it is usable."""
+    if not isinstance(value, dict):
+        return "Must be an object"
+    for name, look in value.items():
+        if name not in PART_NAMES[module]:
+            return f"Unknown part: {str(name)[:40]}"
+        if not isinstance(look, dict):
+            return f"{name} must be an object"
+        message = _settings_error(look, _PART_CHECKS, name)
+        if message:
+            return message
+    return None
+
+
+def _layers_error(value: Any) -> str | None:
+    """Why this is no list of layers, or None when every layer is usable."""
+    if not isinstance(value, list):
+        return "Must be a list"
+    if len(value) > MAX_LAYERS:
+        return f"Must hold at most {MAX_LAYERS} layers"
+    size = 0
+    for number, layer in enumerate(value, 1):
+        if not isinstance(layer, dict):
+            return f"Layer {number} must be an object"
+        kind = layer.get("kind")
+        if not _LAYER_CHECKS["kind"](kind):
+            return f"Layer {number} has an unknown kind"
+        message = _settings_error(layer, {**_LAYER_CHECKS, **_LAYER_KIND_CHECKS[kind]}, f"Layer {number}")
+        if message:
+            return message
+        size += len(layer.get("svg", "").encode("utf-8"))
+    return f"The drawings are too large (at most {LAYERS_SVG_MAX_BYTES} bytes together)" if size > LAYERS_SVG_MAX_BYTES else None
+
+
 def validate_slider(item: Any) -> Errors:
     """Check a SavedSliderInput with its id; returns ``{path, message}`` errors (empty when valid)."""
     if not isinstance(item, dict):
@@ -507,8 +649,13 @@ def validate_slider(item: Any) -> Errors:
         if unknown:
             errors.append(_err("values", "Unknown setting: " + ", ".join(unknown[:10])))
         for key in SLIDER_VALUE_KEYS & values.keys():
-            check = _slider_animations_error if key == "slider_animations" else _slider_value_error
-            message = check(values[key])
+            message = _slider_value_error(values[key])
+            if key == "slider_animations":
+                message = _slider_animations_error(values[key])
+            elif key == "parts":
+                message = message or _parts_error(values[key], "slider")
+            elif key == "layers":
+                message = message or _layers_error(values[key])
             if message:
                 errors.append(_err(f"values.{key}", message))
     if "drawings" in item:
@@ -598,6 +745,7 @@ _DESIGN_CHECKS = {
     "states": _states_error,
     "feedback": _feedback_error,
     "severity": _severity_error,
+    "layers": _layers_error,
     "design": lambda value: None if isinstance(value, dict) else "Must be an object",
 }
 
@@ -632,6 +780,8 @@ def validate_design(item: Any) -> Errors:
         value = values[key]
         check = _DESIGN_CHECKS.get(key)
         message = _slider_value_error(value) or _design_text_error(value) or (check(value) if check else None)
+        if key == "parts" and not message:
+            message = _parts_error(value, module)
         if message:
             errors.append(_err(f"values.{key}", message))
     return errors

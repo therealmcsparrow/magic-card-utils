@@ -114,6 +114,10 @@ Validation (defence in depth; Magic Card sanitises every SVG again before use):
   the entity belongs to the card that uses the design. states: dict with keys in BUTTON_STATES, each an object with keys
   in BUTTON_STATE_KEYS. feedback: {enabled?: bool, wait?: 1..60, show?: 0.5..10}, in seconds. severity: colour ranges on
   a scale of 0 to 100; Magic Card fits them to the range of the card.
+- (1.7.0) parts and layers, in the values of a slider or a design: moved or styled parts (names in PART_NAMES[module],
+  settings within PART_LIMITS) and at most MAX_LAYERS own layers. A drawing of a layer follows the rules of the slider
+  drawings, <= LAYER_SVG_MAX_BYTES, all of them together <= LAYERS_SVG_MAX_BYTES. Magic Card takes exactly the same
+  (src/parts/values.ts).
 Error codes below; field errors as error["errors"] = [{path, message}] (as animations.py).
 
 Theme editor backend adapter (r3, www/magic_card_utils_panel.js, magic-card theme-editor 1.1.0):
@@ -261,20 +265,23 @@ SLIDER_VALUE_KEYS = frozenset(
         "slider_color_to", "use_entity_color", "show_icon", "icon", "icon_position", "thumb", "thumb_size",
         "thumb_border", "thumb_border_color", "thumb_glow", "thumb_icon", "value_position", "ticks", "show_limits",
         "track_shape", "track_shape_options", "slider_color", "track_color", "show_value",
-        "slider_animations",
+        "slider_animations", "parts", "layers",
     }
 )
 # The look of a button or a gauge. Entity, attribute, actions, range and whether a gauge can be turned belong to the card.
 # Same lists as magic-card src/contracts/mcu-library.ts BUTTON_VALUE_KEYS and GAUGE_VALUE_KEYS.
 DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
     "button": frozenset(
-        {"button_style", "icon", "icon_color", "use_entity_color", "show_state", "design", "states", "feedback"}
+        {
+            "button_style", "icon", "icon_color", "use_entity_color", "show_state", "design", "states", "feedback",
+            "parts", "layers",
+        }
     ),
     "gauge": frozenset(
         {
             "gauge_style", "needle", "needle_style", "needle_color", "track_color", "range_style", "show_name",
             "show_unit", "show_min_max", "ticks", "thickness", "size", "value_size", "value_range_color", "severity",
-            "design",
+            "design", "parts", "layers",
         }
     ),
 }
@@ -282,6 +289,40 @@ BUTTON_STATES = frozenset({"off", "on", "unavailable", "pressed", "busy", "done"
 BUTTON_STATE_KEYS = frozenset({"design", "icon", "icon_color", "label"})
 BUTTON_FEEDBACK_SECONDS = {"wait": (1, 60), "show": (0.5, 10)}
 DESIGN_ENTITY_KEY_RE = re.compile(r"(?:^|_)(?:entity(?:_ids?)?|entities)$")
+# Moved or styled parts and own layers of a slider, button or gauge. Same names and limits as magic-card
+# src/contracts/parts.ts 1.0.0.
+PART_NAMES: dict[str, frozenset[str]] = {
+    "button": frozenset({"icon", "label", "state"}),
+    "gauge": frozenset({"arc", "ranges", "ticks", "needle", "value", "unit", "name", "limits"}),
+    "slider": frozenset({"track", "fill", "handle", "value", "icon", "ticks"}),
+}
+PART_LIMITS = {
+    "x": (-100, 100), "y": (-100, 100), "scale": (0.2, 4), "rotate": (-180, 180), "opacity": (0, 1),
+    "font_size": (6, 96), "font_weight": (100, 900), "letter_spacing": (-5, 20), "border_width": (0, 12),
+    "radius": (0, 100), "padding": (0, 40),
+}
+PART_SHADOWS = ("none", "soft", "strong", "glow")
+LAYER_LIMITS = {
+    "x": (-100, 200), "y": (-100, 200), "w": (1, 300), "h": (1, 300), "rotate": (-180, 180), "opacity": (0, 1),
+    "duration": (0.2, 20),
+}
+LAYER_KIND_LIMITS = {
+    "text": {"font_size": (6, 96), "font_weight": (100, 900)},
+    "icon": {},
+    "shape": {"radius": (0, 100), "border_width": (0, 12)},
+    "svg": {},
+}
+LAYER_SHOWS = ("text", "value", "name", "state")
+LAYER_SHAPES = ("rect", "circle", "line")
+LAYER_ANIMATIONS = ("pulse", "spin", "blink", "float")
+MAX_LAYERS = 20
+LAYER_SVG_MAX_BYTES = 8 * 1024
+LAYERS_SVG_MAX_BYTES = 12 * 1024
+LAYER_TEXT_MAX_CHARS = 80  # UTF-16 units, as are the other two
+LAYER_STATES_MAX = 10
+LAYER_STATE_MAX_CHARS = 64
+PART_FONT_MAX_CHARS = 200
+LAYER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}\Z")
 SLIDER_ANIMATIONS_MAX = 4
 SLIDER_ANIMATION_TEXT_CHARS = 64  # UTF-16 units, as JavaScript counts them
 SLIDER_ANIMATION_AMOUNT_MAX = 100_000  # intensity and strength, on both sides of zero
