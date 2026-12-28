@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 A pre-release. Background animations in a slider need Magic Card 2026.12.06-beta.2. Everything else works with the same Magic Card versions as 2026.12.5-beta.1.
 
 ### Added
-- **Background animations in a saved slider.** The slider builder has a Background animations section for the track and the fill, with up to four animations, and the preview plays them. The Library saves, exports and imports them with the slider.
+- **Background animations in a saved slider.** The slider builder has a Background animations section for the track and the fill, with up to four animations, and the preview plays them. The Library saves, exports and imports them with the slider. Export your sliders before you go back to an older version of Magic Card Utils: it does not know sliders with animations and removes them from the Library.
 
 ### Changed
 - **Images that would freeze the page are refused.** The image library no longer saves an SVG image with so many dashes, with masks and clip paths so heavy, or with shapes so much larger than the image, that a browser needs seconds to draw it. The error says which of the three it is. Ordinary dashed lines are fine. Images already in the library stay there, are still shown and can be exported. Saving, renaming or duplicating one that is over the limit gives the reason. An image that is only slow to draw is still stored, and Magic Card shows a warning when you save or import it. See [Limits](documentation/panel/images.md#limits).
