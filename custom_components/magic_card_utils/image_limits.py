@@ -583,6 +583,8 @@ def _path_shape(d: str, boxed: bool, spreads: list[list[float]] | None = None) -
     cx = cy = 0.0
     last = ""
     arcs = 0
+    # How far rounding in 32 bits may have moved this point, the start of the part, and the last control point.
+    drift = start_drift = lean = 0.0
     for match in _PATH_RE.finditer(d):
         token = match[0]
         count = _COUNTS.get(token.lower())
@@ -621,7 +623,20 @@ def _path_shape(d: str, boxed: bool, spreads: list[list[float]] | None = None) -
         else:
             next_x = x if kind == "v" else a[0 if kind == "h" else -2] + dx
             next_y = y if kind == "h" else a[-1] + dy
+        # A browser rounds each point: relative steps add that up, an absolute point ends it, but the line to it runs
+        # from the moved point.
+        step = 2**-22 * (abs(x) + abs(y) + abs(next_x) + abs(next_y))
+        loose = drift + start_drift if kind == "z" else 0 if relative else drift
+        slack = step + loose
+        if kind == "z":
+            drift = start_drift
+        elif relative or kind in ("h", "v"):
+            drift += step
+        else:
+            drift = 0.0
         if kind == "m":
+            start_drift = drift
+            slack = 0
             # A fill closes the part before this one.
             if last and last != "z":
                 _add(shape, [x, y, start_x, start_y], 0)
@@ -630,8 +645,9 @@ def _path_shape(d: str, boxed: bool, spreads: list[list[float]] | None = None) -
             start_y = next_y
             command = "l" if relative else "L"
         elif kind == "a":
-            # In 32 bits the end points may lie a step further apart than they are written, and an arc grows with that.
-            chord = _hypot(next_x - x, next_y - y) + 2**-22 * (abs(x) + abs(y) + abs(next_x) + abs(next_y))
+            # The end points may lie that much further apart than they are written, and an arc grows with that.
+            chord = _hypot(next_x - x, next_y - y) + step + loose
+            slack = 0
             rx = abs(a[0])
             ry = abs(a[1])
             small = min(rx, ry)
@@ -676,7 +692,7 @@ def _path_shape(d: str, boxed: bool, spreads: list[list[float]] | None = None) -
                     and far <= _HUGE
                     and big <= _ORDINARY * small
                     and half >= _SHORT
-                    and far <= furthest
+                    and far + loose * 2**22 <= furthest
                 ):
                     # A short arc stays in the ellipse on its chord, a long one within twice its own ellipse from the
                     # middle of the chord.
@@ -697,8 +713,12 @@ def _path_shape(d: str, boxed: bool, spreads: list[list[float]] | None = None) -
                 shape.curved = True
         elif kind in ("c", "s", "q", "t"):
             points = [x, y]
+            smooth = last in ("c", "s") if kind == "s" else kind == "t" and last in ("q", "t")
+            # A mirrored control point is off by what the one before it was, and in a chain of t that adds up.
+            off = (lean if smooth else 0) + step + (step + loose if kind == "t" else 0)
+            lean = off if kind == "t" else step
+            slack = 2 * off + loose
             if kind in ("s", "t"):
-                smooth = last in ("c", "s") if kind == "s" else last in ("q", "t")
                 points += (2 * x - cx, 2 * y - cy) if smooth else (x, y)
             for i in range(0, len(a), 2):
                 points += (a[i] + dx, a[i + 1] + dy)
@@ -708,6 +728,7 @@ def _path_shape(d: str, boxed: bool, spreads: list[list[float]] | None = None) -
             cy = points[-3]
         else:
             _through(shape, [x, y, next_x, next_y])
+        shape.length += slack
         x = _held(next_x)
         y = _held(next_y)
         last = kind
