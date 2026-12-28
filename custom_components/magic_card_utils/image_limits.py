@@ -23,6 +23,10 @@ _MAX_WORK = 1500
 # How many times larger than the image a shape may be, and all shapes together for what each is larger.
 _MAX_LARGER = 300
 _MAX_LARGER_SUM = 5000
+# A shape of straight lines only costs the same at any size, so up to here it counts as no larger than the image, and
+# its line, as far as that is no wider than the image, counts for the sum as many times as the shape is larger. No shape
+# inside the flattest image that can be saved is larger than this, and a browser fills one of this size without delay.
+_MAX_STRAIGHT = 4096
 # A dash, and the most a dash costs more when its line is wide.
 _DASH = 0.005
 _DASH_WIDE = 0.3
@@ -166,15 +170,16 @@ class _Element:
 
 
 class _Shape:
-    """An outline, with the boxes of its segments when ``boxed``.
+    """An outline, with the boxes of its segments when ``boxed``; ``curved`` when not every segment is a straight line.
 
     The last number of a box is 0 for a cubic curve and -1 for any other segment.
     """
 
-    __slots__ = ("boxed", "boxes", "length", "segments")
+    __slots__ = ("boxed", "boxes", "curved", "length", "segments")
 
     def __init__(self, boxed: bool, length: float = 0, segments: int = 0) -> None:
         self.boxed = boxed
+        self.curved = False
         self.length = length
         self.segments = segments
         self.boxes: list[tuple[float, float, float, float, int]] = []
@@ -514,8 +519,8 @@ def _is_straight(m: Matrix) -> bool:
     return turned <= 1e-9 * level or level <= 1e-9 * turned
 
 
-def _add(shape: _Shape, points: list[float], length: float, room: float = 0, knot: int = -1) -> None:
-    """Add one segment through the points; ``room`` is how far it may leave their box."""
+def _add(shape: _Shape, points: list[float], length: float, knot: int = -1) -> None:
+    """Add one segment that stays in the box of the points."""
     shape.length += length
     shape.segments += 1
     if not shape.boxed:
@@ -526,11 +531,11 @@ def _add(shape: _Shape, points: list[float], length: float, room: float = 0, kno
             x0, x1 = x1, x0
         if y0 > y1:
             y0, y1 = y1, y0
-        shape.boxes.append((x0 - room, y0 - room, x1 + room, y1 + room, knot))
+        shape.boxes.append((x0, y0, x1, y1, knot))
         return
     xs = points[0::2]
     ys = points[1::2]
-    shape.boxes.append((min(xs) - room, min(ys) - room, max(xs) + room, max(ys) + room, knot))
+    shape.boxes.append((min(xs), min(ys), max(xs), max(ys), knot))
 
 
 def _through(shape: _Shape, points: list[float], knot: int = -1) -> None:
@@ -539,7 +544,7 @@ def _through(shape: _Shape, points: list[float], knot: int = -1) -> None:
         x = points[i] - points[i - 2]
         y = points[i + 1] - points[i - 1]
         length += math.sqrt(x * x + y * y)
-    _add(shape, points, length, 0, knot)
+    _add(shape, points, length, knot)
 
 
 def _path_shape(d: str, boxed: bool) -> _Shape:
@@ -599,17 +604,24 @@ def _path_shape(d: str, boxed: bool) -> _Shape:
             start_y = next_y
             command = "l" if relative else "L"
         elif kind == "a":
-            chord = _hypot(next_x - x, next_y - y)
             rx = abs(a[0])
             ry = abs(a[1])
-            small = min(rx, ry)
-            if small < _ZERO:
+            if min(rx, ry) < _ZERO:
                 _through(shape, [x, y, next_x, next_y])
             else:
-                ratio = max(rx, ry) / small
-                around = 2 * _PI * max(rx, ry, (chord * ratio) / 2)
-                length = around if a[3] else min((_PI / 2) * chord * ratio, around)
-                _add(shape, [x, y, next_x, next_y], length, length / 2)
+                s, c = _turn(a[2])
+                hx = (next_x - x) / 2
+                hy = (next_y - y) / 2
+                # Half the chord measured in radii; from 1 the radii grow with it, and the arc is half an ellipse on
+                # the chord.
+                half = _hypot((c * hx + s * hy) / rx, (c * hy - s * hx) / ry)
+                # A short arc stays in the ellipse on its chord, a long one within twice its own ellipse from the
+                # middle of the chord.
+                reach = 2 if a[3] and half < 1 else half
+                wide = reach * _hypot(rx * c, ry * s)
+                high = reach * _hypot(rx * s, ry * c)
+                _add(shape, [x + hx - wide, y + hy - high, x + hx + wide, y + hy + high], _PI * reach * max(rx, ry))
+                shape.curved = True
         elif kind in ("c", "s", "q", "t"):
             points = [x, y]
             if kind in ("s", "t"):
@@ -618,6 +630,7 @@ def _path_shape(d: str, boxed: bool) -> _Shape:
             for i in range(0, len(a), 2):
                 points += (a[i] + dx, a[i + 1] + dy)
             _through(shape, points, 0 if kind in ("c", "s") else -1)
+            shape.curved = True
             cx = points[-4]
             cy = points[-3]
         else:
@@ -656,6 +669,7 @@ def _shape_of(el: _Element, view: tuple[float, float, float], font: float, boxed
                 other = _path_shape(frame, boxed)
                 shape.length = max(shape.length, other.length)
                 shape.segments = max(shape.segments, other.segments)
+                shape.curved = shape.curved or other.curved
                 for i, (a, b) in enumerate(zip(shape.boxes, other.boxes, strict=False)):
                     shape.boxes[i] = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]), a[4])
                 shape.boxes += other.boxes[len(shape.boxes) :]
@@ -669,7 +683,9 @@ def _shape_of(el: _Element, view: tuple[float, float, float], font: float, boxed
         y = at("y")
         right = x + max(0, at("width"))
         bottom = y + max(0, at("height"))
-        return _polyline([x, y, right, y, right, bottom, x, bottom], True, boxed)
+        shape = _polyline([x, y, right, y, right, bottom, x, bottom], True, boxed)
+        shape.curved = "rx" in el.attributes or "ry" in el.attributes
+        return shape
     if name in ("circle", "ellipse"):
         # A radius below zero is no radius, and then the other one counts for both.
         wide = get("r" if name == "circle" else "rx")
@@ -681,6 +697,7 @@ def _shape_of(el: _Element, view: tuple[float, float, float], font: float, boxed
         x = at("cx")
         y = at("cy")
         shape = _Shape(boxed)
+        shape.curved = True
         for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
             _add(shape, [x, y + sy * ry, x + sx * rx, y], (_PI / 2) * max(rx, ry))
         return shape
@@ -912,12 +929,15 @@ def draw_work(root: _Element, animation: dict[str, Any] | None = None) -> tuple[
                     _widen(bounds, (x0, y0, x1, y1))
                 x0, y0, x1, y1 = bounds[:4]
                 if scope is page and shape.boxes:
-                    size = (max(x1 - x0, y1 - y0) * scale) / whole
-                    size += line / _PIXELS if still else (line * scale) / whole
+                    side = (max(x1 - x0, y1 - y0) * scale) / whole
+                    wide = line / _PIXELS if still else (line * scale) / whole
+                    straight = not shape.curved and side <= _MAX_STRAIGHT
+                    size = (min(side, 1) if straight else side) + wide
                     if not size <= largest:
                         largest = size
                     if not size <= 1:
-                        larger += size - 1
+                        more = (wide if wide < 1 else 1) * (side - 1) if straight and side > 1 else 0
+                        larger += size - 1 + more
                 if used:
                     # The corners of a stroke reach this far; a stroke that does not scale has no size in these units.
                     room = (line * miter) / 2
