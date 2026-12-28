@@ -124,11 +124,12 @@ section 3): converted to WOFF2 and reduced to a subset of the characters. It kee
 name, keeps the copyright notice and licence, is distributed under the same licence and is never sold on
 its own. The licence covers the font only, not Magic Card Utils.
 
-# Generated: Magic Card theme editor, slider builder and forum shot
+# Generated: Magic Card theme editor, Design studio and forum shot
 
-`magic-card-theme-editor.js`, `magic-card-slider-builder.js`, `magic-card-forum-shot.js` and the hashed chunks next to them
-(`magic-card-google-fonts.*.js`, `magic-card-i18n-icons.*.js`, `magic-card-i18n-labels.*.js`,
-`magic-card-icon-library.*.js`, `magic-card-studio-fonts.*.js`, `magic-card-svg-css.*.js`,
+`magic-card-theme-editor.js`, `magic-card-design-studio.js`, `magic-card-forum-shot.js` and the hashed chunks next to them
+(`magic-card-design-button.*.js`, `magic-card-design-gauge.*.js`, `magic-card-design-slider.*.js`,
+`magic-card-google-fonts.*.js`, `magic-card-i18n-icons.*.js`, `magic-card-i18n-labels.*.js`,
+`magic-card-icon-library.*.js`, `magic-card-path-core.*.js`, `magic-card-shape-path.*.js`, `magic-card-studio-fonts.*.js`, `magic-card-svg-css.*.js`,
 `magic-card-theme-presets.*.js`) are built from the
 Magic Card repository by `tools/export-utils-tools.mjs`. They are generated, never edited by hand. Magic Card is
 open source and these files are its own code; the third-party parts bundled into them are listed below.
