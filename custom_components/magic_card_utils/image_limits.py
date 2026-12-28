@@ -64,6 +64,18 @@ _MAX_DASH = 33554400
 _MAX_FONT = 10000
 _ZERO = 1e-45
 _PI = 3.141592653589793
+# A browser counts an arc in 32 bits and draws an angle that is nearly a quarter turn as that quarter turn. On a flat
+# arc this changes the size many times over, so an arc is measured closely only where it cannot: the angle within one
+# turn, no radius below 1 / _HUGE and no end point beyond _HUGE, the larger radius at most _ORDINARY times the smaller
+# one, half the chord at least _SHORT of the radii, and the end points no further from the origin than _ORDINARY times
+# the smaller radius for each radius in half the chord. _SPARE covers what rounding moves there. From a radius of 1 a
+# browser may also put the points of an arc on whole numbers, which moves each side at most _WHOLE and makes the arc
+# at most 10 times _WHOLE longer.
+_ORDINARY = 512
+_HUGE = 2**32
+_SHORT = 1 / 64
+_SPARE = 1 + 1 / 32
+_WHOLE = 0.5
 
 _MESSAGES = {
     contract.REASON_TOO_MANY_DASHES: (
@@ -519,8 +531,8 @@ def _is_straight(m: Matrix) -> bool:
     return turned <= 1e-9 * level or level <= 1e-9 * turned
 
 
-def _add(shape: _Shape, points: list[float], length: float, knot: int = -1) -> None:
-    """Add one segment that stays in the box of the points."""
+def _add(shape: _Shape, points: list[float], length: float, room: float = 0, knot: int = -1) -> None:
+    """Add one segment through the points; ``room`` is how far it may leave their box."""
     shape.length += length
     shape.segments += 1
     if not shape.boxed:
@@ -531,11 +543,11 @@ def _add(shape: _Shape, points: list[float], length: float, knot: int = -1) -> N
             x0, x1 = x1, x0
         if y0 > y1:
             y0, y1 = y1, y0
-        shape.boxes.append((x0, y0, x1, y1, knot))
+        shape.boxes.append((x0 - room, y0 - room, x1 + room, y1 + room, knot))
         return
     xs = points[0::2]
     ys = points[1::2]
-    shape.boxes.append((min(xs), min(ys), max(xs), max(ys), knot))
+    shape.boxes.append((min(xs) - room, min(ys) - room, max(xs) + room, max(ys) + room, knot))
 
 
 def _through(shape: _Shape, points: list[float], knot: int = -1) -> None:
@@ -544,11 +556,15 @@ def _through(shape: _Shape, points: list[float], knot: int = -1) -> None:
         x = points[i] - points[i - 2]
         y = points[i + 1] - points[i - 1]
         length += math.sqrt(x * x + y * y)
-    _add(shape, points, length, knot)
+    _add(shape, points, length, 0, knot)
 
 
-def _path_shape(d: str, boxed: bool) -> _Shape:
-    """The outline of a path: never shorter than the drawn one, as a curve is no longer than the line through its points."""
+def _path_shape(d: str, boxed: bool, morphs: bool = False) -> _Shape:
+    """The outline of a path: never shorter than the drawn one, as a curve is no longer than the line through its points.
+
+    ``morphs`` says that the path changes between frames that hold an arc: between two frames an arc can be larger than
+    in both, so none is measured closely then.
+    """
     shape = _Shape(boxed)
     command = ""
     wanted = 0
@@ -606,21 +622,50 @@ def _path_shape(d: str, boxed: bool) -> _Shape:
         elif kind == "a":
             rx = abs(a[0])
             ry = abs(a[1])
-            if min(rx, ry) < _ZERO:
+            small = min(rx, ry)
+            if small < _ZERO:
                 _through(shape, [x, y, next_x, next_y])
             else:
-                s, c = _turn(a[2])
+                big = max(rx, ry)
                 hx = (next_x - x) / 2
                 hy = (next_y - y) / 2
+                # Never too short, whatever the angle: the chord enlarged by the ratio of the radii.
+                chord = _hypot(next_x - x, next_y - y)
+                ratio = big / small
+                around = 2 * _PI * max(rx, ry, (chord * ratio) / 2)
+                rough = around if a[3] else min((_PI / 2) * chord * ratio, around)
+                s, c = _turn(a[2])
                 # Half the chord measured in radii; from 1 the radii grow with it, and the arc is half an ellipse on
                 # the chord.
                 half = _hypot((c * hx + s * hy) / rx, (c * hy - s * hx) / ry)
-                # A short arc stays in the ellipse on its chord, a long one within twice its own ellipse from the
-                # middle of the chord.
-                reach = 2 if a[3] and half < 1 else half
-                wide = reach * _hypot(rx * c, ry * s)
-                high = reach * _hypot(rx * s, ry * c)
-                _add(shape, [x + hx - wide, y + hy - high, x + hx + wide, y + hy + high], _PI * reach * max(rx, ry))
+                most = _ORDINARY * small
+                far = max(abs(x), abs(y), abs(next_x), abs(next_y))
+                out = rough / 2
+                if (
+                    not morphs
+                    and abs(a[2]) <= 360
+                    and small * _HUGE >= 1
+                    and far <= _HUGE
+                    and big <= most
+                    and half >= _SHORT
+                    and far <= most * half
+                ):
+                    # A short arc stays in the ellipse on its chord, a long one within twice its own ellipse from the
+                    # middle of the chord.
+                    reach = (max(2, half) if a[3] else half) * _SPARE
+                    lip = 0 if small * max(1, half) * _SPARE < 1 else _WHOLE
+                    wide = reach * _hypot(rx * c, ry * s) + lip
+                    high = reach * _hypot(rx * s, ry * c) + lip
+                    # And never beyond the rough measure.
+                    box = [
+                        max(x + hx - wide, min(x, next_x) - out),
+                        max(y + hy - high, min(y, next_y) - out),
+                        min(x + hx + wide, max(x, next_x) + out),
+                        min(y + hy + high, max(y, next_y) + out),
+                    ]
+                    _add(shape, box, min(rough, _PI * reach * big + 10 * lip))
+                else:
+                    _add(shape, [x, y, next_x, next_y], rough, out)
                 shape.curved = True
         elif kind in ("c", "s", "q", "t"):
             points = [x, y]
@@ -663,10 +708,13 @@ def _shape_of(el: _Element, view: tuple[float, float, float], font: float, boxed
 
     name = el.name
     if name == "path":
-        shape = _path_shape(el.attributes.get("d", ""), boxed)
+        # An arc changes only into the arc of another frame, so frames without one leave the arcs of the path as they
+        # are.
+        morphs = any(letter in child.attributes.get("values", "") for child in el.children for letter in "aA")
+        shape = _path_shape(el.attributes.get("d", ""), boxed, morphs)
         for child in el.children:
             for frame in child.attributes.get("values", "").split(";"):
-                other = _path_shape(frame, boxed)
+                other = _path_shape(frame, boxed, True)
                 shape.length = max(shape.length, other.length)
                 shape.segments = max(shape.segments, other.segments)
                 shape.curved = shape.curved or other.curved
