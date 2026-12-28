@@ -67,11 +67,14 @@ _PI = 3.141592653589793
 # A browser counts an arc in 32 bits and draws an angle that is nearly a quarter turn as that quarter turn. On a flat
 # arc this changes the size many times over, so an arc is measured closely only where it cannot: the angle within one
 # turn, no radius below 1 / _HUGE and no end point beyond _HUGE, the larger radius at most _ORDINARY times the smaller
-# one, half the chord at least _SHORT of the radii, and the end points no further from the origin than _ORDINARY times
-# the smaller radius for each radius in half the chord. _SPARE covers what rounding moves there. From a radius of 1 a
-# browser may also put the points of an arc on whole numbers, which moves each side at most _WHOLE and makes the arc
-# at most 10 times _WHOLE longer.
+# one, half the chord at least _SHORT of the radii, and the end points no further from the origin than _DISTANT times
+# the smaller radius for each radius in half the chord. An arc that takes the long way round on a chord over _STRETCHED
+# times its radii bulges by what a browser rounds, so its end points stay within _ORDINARY times instead. _SPARE covers
+# what rounding moves there. From a radius of 1 a browser may also put the points of an arc on whole numbers, which
+# moves each side at most _WHOLE and makes the arc at most 10 times _WHOLE longer.
 _ORDINARY = 512
+_DISTANT = 8192
+_STRETCHED = 1.5
 _HUGE = 2**32
 _SHORT = 1 / 64
 _SPARE = 1 + 1 / 32
@@ -559,11 +562,15 @@ def _through(shape: _Shape, points: list[float], knot: int = -1) -> None:
     _add(shape, points, length, 0, knot)
 
 
-def _path_shape(d: str, boxed: bool, morphs: bool = False) -> _Shape:
+def _path_shape(d: str, boxed: bool, spreads: list[list[float]] | None = None) -> _Shape:
     """The outline of a path: never shorter than the drawn one, as a curve is no longer than the line through its points.
 
-    ``morphs`` says that the path changes between frames that hold an arc: between two frames an arc can be larger than
-    in both, so none is measured closely then.
+    ``spreads`` says that the path is a frame of a change between frames that hold an arc. Between two frames a browser
+    draws an arc with a chord and radii between theirs, which can be far larger than the arc of both. So each arc is
+    noted there and measured roughly, with the longest chord, the largest radius and the smallest radius of all frames;
+    a radius that changes its sign or is zero in only some frames counts as the smallest radius there is. A note holds
+    the longest chord, the lowest and the highest of both radii as they are written, and whether a frame takes the long
+    way round.
     """
     shape = _Shape(boxed)
     command = ""
@@ -573,6 +580,7 @@ def _path_shape(d: str, boxed: bool, morphs: bool = False) -> _Shape:
     # The last control point, for the smooth curves.
     cx = cy = 0.0
     last = ""
+    arcs = 0
     for match in _PATH_RE.finditer(d):
         token = match[0]
         count = _COUNTS.get(token.lower())
@@ -620,9 +628,27 @@ def _path_shape(d: str, boxed: bool, morphs: bool = False) -> _Shape:
             start_y = next_y
             command = "l" if relative else "L"
         elif kind == "a":
+            chord = _hypot(next_x - x, next_y - y)
             rx = abs(a[0])
             ry = abs(a[1])
             small = min(rx, ry)
+            long = a[3]
+            if spreads is not None:
+                if arcs == len(spreads):
+                    spreads.append([chord, a[0], a[0], a[1], a[1], long])
+                every = spreads[arcs]
+                arcs += 1
+                every[0] = chord = max(every[0], chord)
+                every[1] = min(every[1], a[0])
+                every[2] = max(every[2], a[0])
+                every[3] = min(every[3], a[1])
+                every[4] = max(every[4], a[1])
+                every[5] = long = max(every[5], long)
+                rx = max(-every[1], every[2])
+                ry = max(-every[3], every[4])
+                # A radius of zero in every frame leaves a line.
+                least = min(max(every[1], -every[2]), max(every[3], -every[4]))
+                small = 0 if min(rx, ry) < _ZERO else max(_ZERO, least)
             if small < _ZERO:
                 _through(shape, [x, y, next_x, next_y])
             else:
@@ -630,10 +656,9 @@ def _path_shape(d: str, boxed: bool, morphs: bool = False) -> _Shape:
                 hx = (next_x - x) / 2
                 hy = (next_y - y) / 2
                 # Never too short, whatever the angle: the chord enlarged by the ratio of the radii.
-                chord = _hypot(next_x - x, next_y - y)
                 ratio = big / small
                 around = 2 * _PI * max(rx, ry, (chord * ratio) / 2)
-                rough = around if a[3] else min((_PI / 2) * chord * ratio, around)
+                rough = around if long else min((_PI / 2) * chord * ratio, around)
                 s, c = _turn(a[2])
                 # Half the chord measured in radii; from 1 the radii grow with it, and the arc is half an ellipse on
                 # the chord.
@@ -641,18 +666,19 @@ def _path_shape(d: str, boxed: bool, morphs: bool = False) -> _Shape:
                 most = _ORDINARY * small
                 far = max(abs(x), abs(y), abs(next_x), abs(next_y))
                 out = rough / 2
+                furthest = (most if long and half > _STRETCHED else _DISTANT * small) * half
                 if (
-                    not morphs
+                    spreads is None
                     and abs(a[2]) <= 360
                     and small * _HUGE >= 1
                     and far <= _HUGE
                     and big <= most
                     and half >= _SHORT
-                    and far <= most * half
+                    and far <= furthest
                 ):
                     # A short arc stays in the ellipse on its chord, a long one within twice its own ellipse from the
                     # middle of the chord.
-                    reach = (max(2, half) if a[3] else half) * _SPARE
+                    reach = (max(2, half) if long else half) * _SPARE
                     lip = 0 if small * max(1, half) * _SPARE < 1 else _WHOLE
                     wide = reach * _hypot(rx * c, ry * s) + lip
                     high = reach * _hypot(rx * s, ry * c) + lip
@@ -711,10 +737,16 @@ def _shape_of(el: _Element, view: tuple[float, float, float], font: float, boxed
         # An arc changes only into the arc of another frame, so frames without one leave the arcs of the path as they
         # are.
         morphs = any(letter in child.attributes.get("values", "") for child in el.children for letter in "aA")
-        shape = _path_shape(el.attributes.get("d", ""), boxed, morphs)
+        shape = _path_shape(el.attributes.get("d", ""), boxed, [] if morphs else None)
         for child in el.children:
-            for frame in child.attributes.get("values", "").split(";"):
-                other = _path_shape(frame, boxed, True)
+            frames = child.attributes.get("values", "").split(";")
+            spreads: list[list[float]] = []
+            # The frames are read once for what every arc is in all of them, and then measured with that.
+            if morphs:
+                for frame in frames:
+                    _path_shape(frame, boxed, spreads)
+            for frame in frames:
+                other = _path_shape(frame, boxed, spreads)
                 shape.length = max(shape.length, other.length)
                 shape.segments = max(shape.segments, other.segments)
                 shape.curved = shape.curved or other.curved
