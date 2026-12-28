@@ -1,4 +1,4 @@
-"""Contract: mcu-library 1.6.0. Saved icons, shapes, theme presets and sliders for Magic Card; the images part is library_images_contract.py, implemented in images.py.
+"""Contract: mcu-library 1.7.0. Saved icons, shapes, theme presets, sliders and designs for Magic Card; the images part is library_images_contract.py, implemented in images.py.
 
 TypeScript mirror (same version, field names and rules): magic-card
 src/contracts/mcu-library.ts. Decision records: magic-card docs/adr/0018, 0020, 0022 and 0027.
@@ -36,6 +36,7 @@ Entries that fail validation on load are dropped with a warning (as animations.p
 store needs no migration (it starts empty); the icons and shapes stores keep STORAGE_VERSION 1
 (author / description are optional, old entries stay valid).
 (1.5.0) Store(hass, STORAGE_VERSION, STORAGE_KEY_SLIDERS) -> {"sliders": {id: SavedSlider}}, a new store that starts empty.
+(1.7.0) Store(hass, STORAGE_VERSION, STORAGE_KEY_DESIGNS) -> {"designs": {id: SavedDesign}}, a new store that starts empty.
 
 Commands (``type``: request -> result). Reads: any authenticated user (cards render for non-admin
 users), registered with @callback or @async_response, never @require_admin. Writes:
@@ -56,10 +57,16 @@ users), registered with @callback or @async_response, never @require_admin. Writ
 - (1.5.0) CMD_SLIDERS_SAVE   {slider: SavedSliderInput, base_updated_at?: str} -> {slider: SavedSlider}
                               (id is optional: without one the server makes a new id)
 - (1.5.0) CMD_SLIDERS_DELETE {slider_id: str} -> {}  (unknown id: success)
+- (1.7.0) CMD_DESIGNS_LIST   {} -> {designs: [SavedDesign]}  (full items)
+- (1.7.0) CMD_DESIGNS_GET    {ids: [str] (1..100)} -> {designs: [SavedDesign]}  (unknown ids left out)
+- (1.7.0) CMD_DESIGNS_SAVE   {design: SavedDesignInput, base_updated_at?: str} -> {design: SavedDesign}
+                              (id is optional: without one the server makes a new id)
+- (1.7.0) CMD_DESIGNS_DELETE {design_id: str} -> {}  (unknown id: success)
 - CMD_SUBSCRIBE     {} -> events {action: "saved", kind: "icons", icon: IconSummary}
                               | {action: "saved", kind: "shapes", shape: SavedShape}
                               | {action: "saved", kind: "theme_presets", theme_preset: SavedThemePreset}
                               | {action: "saved", kind: "sliders", slider: SliderSummary}
+                              | {action: "saved", kind: "designs", design: SavedDesign}
                               | {action: "deleted", kind, id}
   (dispatcher signal SIGNAL_LIBRARY_UPDATED; no initial state. Clients ignore a kind they do not know.)
 
@@ -100,6 +107,13 @@ Validation (defence in depth; Magic Card sanitises every SVG again before use):
   No other key: an entity belongs to the card that uses the slider. One bad entry refuses the value. A text is at most
   SLIDER_ANIMATION_TEXT_CHARS UTF-16 units; id and state hold no template; color, duration, delay and easing are
   printable ASCII. Magic Card takes exactly the same entries (src/look-editor/slider/saved-values.ts).
+- (1.7.0) design: the look of a button or a gauge. Compact JSON without created_at / updated_at <= DESIGN_MAX_BYTES UTF-8.
+  module: "button" or "gauge", and it stays what it was when the design was made. values: dict with keys in
+  DESIGN_VALUE_KEYS[module]; every value is text, a finite number, a bool, or a list / object of those nested at most
+  SLIDER_VALUE_MAX_DEPTH deep. No text holds a template, and no key at any depth names an entity (DESIGN_ENTITY_KEY_RE):
+  the entity belongs to the card that uses the design. states: dict with keys in BUTTON_STATES, each an object with keys
+  in BUTTON_STATE_KEYS. feedback: {enabled?: bool, wait?: 1..60, show?: 0.5..10}, in seconds. severity: colour ranges on
+  a scale of 0 to 100; Magic Card fits them to the range of the card.
 Error codes below; field errors as error["errors"] = [{path, message}] (as animations.py).
 
 Theme editor backend adapter (r3, www/magic_card_utils_panel.js, magic-card theme-editor 1.1.0):
@@ -173,8 +187,8 @@ from __future__ import annotations
 import re
 from typing import Literal, NotRequired, TypedDict
 
-MCU_LIBRARY_CONTRACT_VERSION = "1.6.0"
-MCU_LIBRARY_CONTRACT_REVISION = 5
+MCU_LIBRARY_CONTRACT_VERSION = "1.7.0"
+MCU_LIBRARY_CONTRACT_REVISION = 6
 PROVIDER_API_VERSION = 1
 
 STORAGE_VERSION = 1
@@ -182,6 +196,7 @@ STORAGE_KEY_ICONS = "magic_card_utils.icons"
 STORAGE_KEY_SHAPES = "magic_card_utils.shapes"
 STORAGE_KEY_THEME_PRESETS = "magic_card_utils.theme_presets"
 STORAGE_KEY_SLIDERS = "magic_card_utils.sliders"
+STORAGE_KEY_DESIGNS = "magic_card_utils.designs"
 SIGNAL_LIBRARY_UPDATED = "magic_card_utils_library_updated"
 
 PROVIDER_URL = "/magic_card_utils_static/magic_card_utils_library.js"
@@ -209,6 +224,10 @@ CMD_SLIDERS_LIST = "magic_card_utils/sliders_list"
 CMD_SLIDERS_GET = "magic_card_utils/sliders_get"
 CMD_SLIDERS_SAVE = "magic_card_utils/sliders_save"
 CMD_SLIDERS_DELETE = "magic_card_utils/sliders_delete"
+CMD_DESIGNS_LIST = "magic_card_utils/designs_list"
+CMD_DESIGNS_GET = "magic_card_utils/designs_get"
+CMD_DESIGNS_SAVE = "magic_card_utils/designs_save"
+CMD_DESIGNS_DELETE = "magic_card_utils/designs_delete"
 CMD_SUBSCRIBE = "magic_card_utils/subscribe_library"
 
 LIBRARY_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}\Z")
@@ -229,6 +248,8 @@ MAX_SLIDERS = 100
 SLIDER_MAX_BYTES = 48 * 1024
 SLIDER_DRAWINGS_MAX_BYTES = 32 * 1024
 SLIDER_VALUE_MAX_DEPTH = 8
+MAX_DESIGNS = 100
+DESIGN_MAX_BYTES = 16 * 1024
 DRAWING_HANDLE_MIN_PX = 8
 DRAWING_HANDLE_MAX_PX = 96
 DRAWING_PARTS = ("track", "fill", "handle")
@@ -243,6 +264,24 @@ SLIDER_VALUE_KEYS = frozenset(
         "slider_animations",
     }
 )
+# The look of a button or a gauge. Entity, attribute, actions, range and whether a gauge can be turned belong to the card.
+# Same lists as magic-card src/contracts/mcu-library.ts BUTTON_VALUE_KEYS and GAUGE_VALUE_KEYS.
+DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
+    "button": frozenset(
+        {"button_style", "icon", "icon_color", "use_entity_color", "show_state", "design", "states", "feedback"}
+    ),
+    "gauge": frozenset(
+        {
+            "gauge_style", "needle", "needle_style", "needle_color", "track_color", "range_style", "show_name",
+            "show_unit", "show_min_max", "ticks", "thickness", "size", "value_size", "value_range_color", "severity",
+            "design",
+        }
+    ),
+}
+BUTTON_STATES = frozenset({"off", "on", "unavailable", "pressed", "busy", "done", "failed"})
+BUTTON_STATE_KEYS = frozenset({"design", "icon", "icon_color", "label"})
+BUTTON_FEEDBACK_SECONDS = {"wait": (1, 60), "show": (0.5, 10)}
+DESIGN_ENTITY_KEY_RE = re.compile(r"(?:^|_)(?:entity(?:_ids?)?|entities)$")
 SLIDER_ANIMATIONS_MAX = 4
 SLIDER_ANIMATION_TEXT_CHARS = 64  # UTF-16 units, as JavaScript counts them
 SLIDER_ANIMATION_AMOUNT_MAX = 100_000  # intensity and strength, on both sides of zero
@@ -274,7 +313,7 @@ ERR_LIBRARY_FULL = "library_full"
 ERR_NOT_LOADED = "not_loaded"
 ERR_SAVE_FAILED = "save_failed"
 
-Kind = Literal["icons", "shapes", "theme_presets", "sliders"]
+Kind = Literal["icons", "shapes", "theme_presets", "sliders", "designs"]
 
 
 class IconSummary(TypedDict):
@@ -336,5 +375,16 @@ class SavedSlider(TypedDict):
     description: NotRequired[str]
     values: dict
     drawings: NotRequired[dict]
+    created_at: str
+    updated_at: str
+
+
+class SavedDesign(TypedDict):
+    id: str
+    name: str
+    module: Literal["button", "gauge"]
+    author: NotRequired[str]
+    description: NotRequired[str]
+    values: dict
     created_at: str
     updated_at: str

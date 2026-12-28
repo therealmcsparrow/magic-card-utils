@@ -1,4 +1,4 @@
-"""Saved icons, shapes, theme presets and sliders for Magic Card: storage, validation and WebSocket API.
+"""Saved icons, shapes, theme presets, sliders and designs for Magic Card: storage, validation and WebSocket API.
 
 Implements mcu-library 1.6.0, see library_contract.py. The frontend
 provider (T6) is not part of this module. Magic Card sanitises every SVG again before
@@ -36,6 +36,10 @@ from .library_contract import (
     CMD_SHAPES_DELETE,
     CMD_SHAPES_LIST,
     CMD_SHAPES_SAVE,
+    CMD_DESIGNS_DELETE,
+    CMD_DESIGNS_GET,
+    CMD_DESIGNS_LIST,
+    CMD_DESIGNS_SAVE,
     CMD_SLIDERS_DELETE,
     CMD_SLIDERS_GET,
     CMD_SLIDERS_LIST,
@@ -62,6 +66,13 @@ from .library_contract import (
     MAX_NAME_LENGTH,
     MAX_SHAPE_POINTS,
     MAX_SHAPES,
+    BUTTON_FEEDBACK_SECONDS,
+    BUTTON_STATE_KEYS,
+    BUTTON_STATES,
+    DESIGN_ENTITY_KEY_RE,
+    DESIGN_MAX_BYTES,
+    DESIGN_VALUE_KEYS,
+    MAX_DESIGNS,
     MAX_SLIDERS,
     MAX_THEME_PRESETS,
     PATH_RE,
@@ -77,6 +88,7 @@ from .library_contract import (
     SLIDER_VALUE_MAX_DEPTH,
     STORAGE_KEY_ICONS,
     STORAGE_KEY_SHAPES,
+    STORAGE_KEY_DESIGNS,
     STORAGE_KEY_SLIDERS,
     STORAGE_KEY_THEME_PRESETS,
     STORAGE_VERSION,
@@ -106,6 +118,7 @@ ICON_INPUT_KEYS = frozenset(
 SHAPE_INPUT_KEYS = frozenset({"id", "name", "author", "description", "shape"})
 PRESET_INPUT_KEYS = frozenset({"id", "name", "author", "description", "doc"})
 SLIDER_INPUT_KEYS = frozenset({"id", "name", "author", "description", "values", "drawings"})
+DESIGN_INPUT_KEYS = frozenset({"id", "name", "module", "author", "description", "values"})
 # A client may echo a SavedIcon back; the server owns these two, so they are ignored.
 SERVER_KEYS = frozenset({"created_at", "updated_at"})
 
@@ -523,6 +536,107 @@ def _stored_slider_errors(item: Any) -> Errors:
     return [e for e in errors if e not in refused]
 
 
+def _design_text_error(value: Any) -> str | None:
+    """Why this value holds something that belongs to one card: a template or an entity."""
+    if isinstance(value, str):
+        return "Must not hold a template" if _TEMPLATE_RE.search(value) else None
+    if isinstance(value, dict):
+        for key in value:
+            if DESIGN_ENTITY_KEY_RE.search(key):
+                return f"Must not hold an entity ({key[:40]})"
+    for item in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
+        message = _design_text_error(item)
+        if message:
+            return message
+    return None
+
+
+def _states_error(value: Any) -> str | None:
+    if not isinstance(value, dict):
+        return "Must be an object"
+    for state, look in value.items():
+        if state not in BUTTON_STATES:
+            return f"Unknown state: {str(state)[:40]}"
+        if not isinstance(look, dict):
+            return f"{state} must be an object"
+        for key, item in look.items():
+            if key not in BUTTON_STATE_KEYS:
+                return f"Unknown setting of {state}: {str(key)[:40]}"
+            if not isinstance(item, dict if key == "design" else str):
+                return f"{state}.{key} has the wrong type"
+    return None
+
+
+def _feedback_error(value: Any) -> str | None:
+    if not isinstance(value, dict):
+        return "Must be an object"
+    for key, item in value.items():
+        if key == "enabled":
+            if not isinstance(item, bool):
+                return "enabled must be true or false"
+            continue
+        limits = BUTTON_FEEDBACK_SECONDS.get(key)
+        if limits is None:
+            return f"Unknown setting: {str(key)[:40]}"
+        if not _is_number(item) or not limits[0] <= item <= limits[1]:
+            return f"{key} must be a number from {limits[0]} to {limits[1]}"
+    return None
+
+
+def _severity_error(value: Any) -> str | None:
+    if not isinstance(value, list):
+        return "Must be a list"
+    for item in value:
+        if not isinstance(item, dict) or set(item) != {"from", "to", "color"}:
+            return "Every range needs from, to and color, and nothing else"
+        if not _is_number(item["from"]) or not _is_number(item["to"]) or not isinstance(item["color"], str):
+            return "from and to must be numbers and color must be text"
+    return None
+
+
+_DESIGN_CHECKS = {
+    "states": _states_error,
+    "feedback": _feedback_error,
+    "severity": _severity_error,
+    "design": lambda value: None if isinstance(value, dict) else "Must be an object",
+}
+
+
+def validate_design(item: Any) -> Errors:
+    """Check a SavedDesignInput with its id; returns ``{path, message}`` errors (empty when valid)."""
+    if not isinstance(item, dict):
+        return [_err("", "The design must be an object")]
+    errors: Errors = []
+    size = _json_size({k: v for k, v in item.items() if k not in SERVER_KEYS})
+    if size is None:
+        return [_err("", "Is not valid JSON")]
+    if size > DESIGN_MAX_BYTES:
+        return [_err("", f"Too large ({size} bytes, at most {DESIGN_MAX_BYTES})")]
+    _validate_common(item, errors)
+    for key in item:
+        if key not in DESIGN_INPUT_KEYS and key not in SERVER_KEYS:
+            errors.append(_err(str(key), "Unknown field"))
+    module = item.get("module")
+    allowed = DESIGN_VALUE_KEYS.get(module) if isinstance(module, str) else None
+    if allowed is None:
+        errors.append(_err("module", "Must be button or gauge"))
+        return errors
+    values = item.get("values")
+    if not isinstance(values, dict):
+        errors.append(_err("values", "Must be an object"))
+        return errors
+    unknown = sorted(str(k)[:40] for k in values if k not in allowed)
+    if unknown:
+        errors.append(_err("values", "Unknown setting: " + ", ".join(unknown[:10])))
+    for key in sorted(allowed & values.keys()):
+        value = values[key]
+        check = _DESIGN_CHECKS.get(key)
+        message = _slider_value_error(value) or _design_text_error(value) or (check(value) if check else None)
+        if message:
+            errors.append(_err(f"values.{key}", message))
+    return errors
+
+
 # --------------------------------------------------------------------- storage
 
 
@@ -559,7 +673,7 @@ def _stored_ok(doc: Any, key: str, errors: Errors) -> bool:
 
 
 class Library:
-    """In-memory icon, shape, theme preset and slider library, each kind in its own Home Assistant Store."""
+    """In-memory icon, shape, theme preset, slider and design library, each kind in its own Home Assistant Store."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
@@ -567,10 +681,12 @@ class Library:
         self.shape_store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY_SHAPES)
         self.theme_preset_store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY_THEME_PRESETS)
         self.slider_store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY_SLIDERS)
+        self.design_store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY_DESIGNS)
         self.icons: dict[str, dict] = {}
         self.shapes: dict[str, dict] = {}
         self.theme_presets: dict[str, dict] = {}
         self.sliders: dict[str, dict] = {}
+        self.designs: dict[str, dict] = {}
 
     async def async_load(self) -> None:
         """Load the stores; entries that no longer pass validation are dropped, except for the drawings of a slider."""
@@ -589,6 +705,9 @@ class Library:
         )
         self.sliders = self._clean(
             await self.slider_store.async_load(), "sliders", "slider", _stored_slider_errors, MAX_SLIDERS
+        )
+        self.designs = self._clean(
+            await self.design_store.async_load(), "designs", "design", validate_design, MAX_DESIGNS
         )
 
     @staticmethod
@@ -614,6 +733,8 @@ class Library:
             return self.shapes, self.shape_store, MAX_SHAPES
         if kind == "sliders":
             return self.sliders, self.slider_store, MAX_SLIDERS
+        if kind == "designs":
+            return self.designs, self.design_store, MAX_DESIGNS
         return self.theme_presets, self.theme_preset_store, MAX_THEME_PRESETS
 
     def check_save(self, kind: Kind, item_id: str, base_updated_at: str | None) -> str | None:
@@ -654,6 +775,8 @@ class Library:
             change = {"action": "saved", "kind": kind, "shape": doc}
         elif kind == "sliders":
             change = {"action": "saved", "kind": kind, "slider": _slider_summary(doc)}
+        elif kind == "designs":
+            change = {"action": "saved", "kind": kind, "design": doc}
         else:
             change = {"action": "saved", "kind": kind, "theme_preset": doc}
         async_dispatcher_send(self.hass, SIGNAL_LIBRARY_UPDATED, change)
@@ -679,6 +802,9 @@ class Library:
             doc["values"] = json.loads(json.dumps(item["values"]))
             if item.get("drawings"):
                 doc["drawings"] = _plain_drawings(item["drawings"])
+        elif kind == "designs":
+            doc["module"] = item["module"]
+            doc["values"] = json.loads(json.dumps(item["values"]))
         else:
             doc["doc"] = json.loads(json.dumps(item["doc"]))
         doc["created_at"] = created_at
@@ -746,6 +872,10 @@ async def async_setup_library(hass: HomeAssistant) -> None:
         ws_sliders_get,
         ws_sliders_save,
         ws_sliders_delete,
+        ws_designs_list,
+        ws_designs_get,
+        ws_designs_save,
+        ws_designs_delete,
         ws_subscribe_library,
     ):
         websocket_api.async_register_command(hass, command)
@@ -1063,3 +1193,75 @@ async def ws_sliders_delete(
 ) -> None:
     """Delete a slider by id; deleting an unknown id succeeds. Admin only."""
     await _delete(hass, connection, msg, "sliders", "slider_id")
+
+
+@websocket_api.websocket_command({vol.Required("type"): CMD_DESIGNS_LIST})
+@callback
+def ws_designs_list(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Return every saved design of a button or a gauge. Any authenticated user."""
+    library = _get_library(hass)
+    if library is None:
+        _not_loaded(connection, msg["id"])
+        return
+    connection.send_result(msg["id"], {"designs": list(library.designs.values())})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): CMD_DESIGNS_GET,
+        vol.Required("ids"): vol.All([str], vol.Length(min=1, max=MAX_GET_IDS)),
+    }
+)
+@callback
+def ws_designs_get(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Return the designs for the given ids; unknown ids are left out."""
+    library = _get_library(hass)
+    if library is None:
+        _not_loaded(connection, msg["id"])
+        return
+    designs = [library.designs[i] for i in dict.fromkeys(msg["ids"]) if i in library.designs]
+    connection.send_result(msg["id"], {"designs": designs})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): CMD_DESIGNS_SAVE,
+        vol.Required("design"): dict,
+        vol.Optional("base_updated_at"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_designs_save(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Create or replace a design by id; without an id a new one is made. Admin only."""
+    msg = {**msg, "design": {"id": uuid.uuid4().hex, **msg["design"]}}
+    library = _get_library(hass)
+
+    def validate(item: Any) -> Errors:
+        errors = validate_design(item)
+        if not errors and library and (old := library.designs.get(item["id"])) and old["module"] != item["module"]:
+            errors.append(_err("module", "Cannot change"))
+        return errors
+
+    await _save(hass, connection, msg, "designs", "design", validate)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): CMD_DESIGNS_DELETE,
+        vol.Required("design_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_designs_delete(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Delete a design by id; deleting an unknown id succeeds. Admin only."""
+    await _delete(hass, connection, msg, "designs", "design_id")
