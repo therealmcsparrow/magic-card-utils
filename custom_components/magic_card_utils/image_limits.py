@@ -69,10 +69,12 @@ _PI = 3.141592653589793
 # turn, no radius below 1 / _HUGE and no end point beyond _HUGE, the larger radius at most _ORDINARY times the smaller
 # one, half the chord at least _SHORT of the radii, and the end points no further from the origin than _DISTANT times
 # the smaller radius for each radius in half the chord. An arc that takes the long way round on a chord over _STRETCHED
-# times its radii bulges by what a browser rounds, so its end points stay within _ORDINARY times instead. _SPARE covers
-# what rounding moves there. From a radius of 1 a browser may also put the points of an arc on whole numbers, which
-# moves each side at most _WHOLE and makes the arc at most 10 times _WHOLE longer.
-_ORDINARY = 512
+# times its radii bulges by what a browser rounds, so its end points stay within _NEARBY times instead. _SPARE covers
+# what rounding moves there, to a thousandth of the size of the arc. From a radius of 1 a browser may also put the
+# points of an arc on whole numbers, which moves each side at most _WHOLE and makes the arc at most 10 times _WHOLE
+# longer.
+_ORDINARY = 4096
+_NEARBY = 512
 _DISTANT = 8192
 _STRETCHED = 1.5
 _HUGE = 2**32
@@ -628,7 +630,8 @@ def _path_shape(d: str, boxed: bool, spreads: list[list[float]] | None = None) -
             start_y = next_y
             command = "l" if relative else "L"
         elif kind == "a":
-            chord = _hypot(next_x - x, next_y - y)
+            # In 32 bits the end points may lie a step further apart than they are written, and an arc grows with that.
+            chord = _hypot(next_x - x, next_y - y) + 2**-22 * (abs(x) + abs(y) + abs(next_x) + abs(next_y))
             rx = abs(a[0])
             ry = abs(a[1])
             small = min(rx, ry)
@@ -663,16 +666,15 @@ def _path_shape(d: str, boxed: bool, spreads: list[list[float]] | None = None) -
                 # Half the chord measured in radii; from 1 the radii grow with it, and the arc is half an ellipse on
                 # the chord.
                 half = _hypot((c * hx + s * hy) / rx, (c * hy - s * hx) / ry)
-                most = _ORDINARY * small
                 far = max(abs(x), abs(y), abs(next_x), abs(next_y))
                 out = rough / 2
-                furthest = (most if long and half > _STRETCHED else _DISTANT * small) * half
+                furthest = (_NEARBY if long and half > _STRETCHED else _DISTANT) * small * half
                 if (
                     spreads is None
                     and abs(a[2]) <= 360
                     and small * _HUGE >= 1
                     and far <= _HUGE
-                    and big <= most
+                    and big <= _ORDINARY * small
                     and half >= _SHORT
                     and far <= furthest
                 ):
