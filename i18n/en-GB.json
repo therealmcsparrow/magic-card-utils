@@ -60,6 +60,16 @@
     "note": "Button above the animation studio or theme editor that closes it and returns to the list.",
     "max": 25
   },
+  "mcu-panel.panel.button": {
+    "text": "Button",
+    "note": "Type line in the inspector for a saved button.",
+    "max": 20
+  },
+  "mcu-panel.panel.buttons": {
+    "text": "Buttons",
+    "note": "Chip in My designs that shows only the saved buttons.",
+    "max": 20
+  },
   "mcu-panel.panel.cancel": {
     "text": "Cancel",
     "note": "Button that closes the edit, duplicate or delete window without saving anything.",
@@ -103,7 +113,7 @@
   },
   "mcu-panel.panel.choose-an-image": {
     "text": "Choose an image",
-    "note": "Title of the dialog in the slider builder that lists the images saved in the Library.",
+    "note": "Title of the dialog in the Design studio that lists the images saved in the Library.",
     "max": 30
   },
   "mcu-panel.panel.close": {
@@ -263,6 +273,11 @@
     "text": "Description",
     "note": "Label of the description field in the template editor.",
     "max": 20
+  },
+  "mcu-panel.panel.design-type": {
+    "text": "Type of design",
+    "note": "Read by screen readers: name of the row of chips Sliders, Buttons and Gauges in My designs.",
+    "max": 40
   },
   "mcu-panel.panel.details": {
     "text": "Details",
@@ -431,6 +446,16 @@
     "note": "Short introduction under the heading of the forum shot area.",
     "max": 90
   },
+  "mcu-panel.panel.gauge": {
+    "text": "Gauge",
+    "note": "Type line in the inspector for a saved gauge.",
+    "max": 20
+  },
+  "mcu-panel.panel.gauges": {
+    "text": "Gauges",
+    "note": "Chip in My designs that shows only the saved gauges.",
+    "max": 20
+  },
   "mcu-panel.panel.home": {
     "text": "Home",
     "note": "Label of the Home tab in the panel tab bar: the start view with quick-create buttons and recent changes.",
@@ -447,7 +472,7 @@
     "max": 15
   },
   "mcu-panel.panel.icons-shapes-images-and-presets": {
-    "text": "Icons, shapes, images, sliders and presets.",
+    "text": "Icons, shapes, images, presets and your designs.",
     "note": "One-line description on the Library card of the Home view.",
     "max": 70
   },
@@ -503,10 +528,10 @@
     "note": "Notice in the Images tab when Magic Card is not installed.",
     "max": 65
   },
-  "mcu-panel.panel.install-magic-card-to-make-sliders-here": {
-    "text": "Install Magic Card to make sliders here.",
-    "note": "Notice in the Sliders part of the Library when Magic Card is not installed.",
-    "max": 65
+  "mcu-panel.panel.install-magic-card-to-make-designs-here": {
+    "text": "Install Magic Card to make designs here.",
+    "note": "Notice in My designs when Magic Card is not installed.",
+    "max": 80
   },
   "mcu-panel.panel.kind": {
     "text": "Kind",
@@ -575,7 +600,7 @@
   },
   "mcu-panel.panel.loading-the-images": {
     "text": "Loading the images…",
-    "note": "Shown in the image dialog of the slider builder while the list of saved images is read.",
+    "note": "Shown in the image dialog of the Design studio while the list of saved images is read.",
     "max": 35
   },
   "mcu-panel.panel.loading-themes": {
@@ -656,12 +681,12 @@
       "version": "The value that replaces version in the text."
     }
   },
-  "mcu-panel.panel.making-sliders-here-needs-magic-card": {
-    "text": "Making sliders here needs Magic Card {version} or newer. Update Magic Card.",
-    "note": "Notice in the Sliders part of the Library when the installed Magic Card is too old. {version} is the lowest Magic Card version that has saved sliders.",
-    "max": 135,
+  "mcu-panel.panel.making-designs-here-needs-magic-card": {
+    "text": "Making these designs here needs Magic Card {version} or newer. Update Magic Card.",
+    "note": "Notice in My designs when the installed Magic Card is too old for the chosen type.",
+    "max": 145,
     "vars": {
-      "version": "The value that replaces version in the text."
+      "version": "The lowest Magic Card version that knows this type of design."
     }
   },
   "mcu-panel.panel.making-the-picture": {
@@ -686,6 +711,11 @@
     "vars": {
       "name": "The template name."
     }
+  },
+  "mcu-panel.panel.my-designs": {
+    "text": "My designs",
+    "note": "Library filter chip that shows the saved sliders, buttons and gauges.",
+    "max": 24
   },
   "mcu-panel.panel.n-linked-cards": {
     "text": "{n, plural, one {# linked card} other {# linked cards}}",
@@ -743,6 +773,16 @@
     "note": "Primary button above the animation list: opens the animation studio on a new animation, where animations are made, imported and edited.",
     "max": 24
   },
+  "mcu-panel.panel.new-button": {
+    "text": "New button",
+    "note": "Button in My designs, and quick-create button on the Home view: opens the Design studio on an empty button.",
+    "max": 24
+  },
+  "mcu-panel.panel.new-gauge": {
+    "text": "New gauge",
+    "note": "Button in My designs, and quick-create button on the Home view: opens the Design studio on an empty gauge.",
+    "max": 24
+  },
   "mcu-panel.panel.new-icon": {
     "text": "New icon",
     "note": "Quick-create button on the Home view: opens the icon editor on an empty icon.",
@@ -760,7 +800,7 @@
   },
   "mcu-panel.panel.new-slider": {
     "text": "New slider",
-    "note": "Button in the Sliders part of the Library, and quick-create button on the Home view: opens the slider builder on an empty slider.",
+    "note": "Button in My designs, and quick-create button on the Home view: opens the Design studio on an empty slider.",
     "max": 24
   },
   "mcu-panel.panel.new-template": {
@@ -873,10 +913,10 @@
     "note": "Notice in the Icons and Shapes tabs for users who are not Home Assistant administrators.",
     "max": 95
   },
-  "mcu-panel.panel.only-administrators-can-create-or-change-sliders": {
-    "text": "Only administrators can create or change sliders.",
-    "note": "Notice in the Library for users who are not Home Assistant administrators and try to open the slider builder.",
-    "max": 80
+  "mcu-panel.panel.only-administrators-can-create-or-change-designs": {
+    "text": "Only administrators can create or change designs.",
+    "note": "Notice in the Library for users who are not Home Assistant administrators and try to open the Design studio.",
+    "max": 100
   },
   "mcu-panel.panel.open-in-studio": {
     "text": "Open in studio",
@@ -1084,7 +1124,7 @@
   },
   "mcu-panel.panel.sliders": {
     "text": "Sliders",
-    "note": "Library filter chip that shows only the saved sliders.",
+    "note": "Chip in My designs that shows only the saved sliders.",
     "max": 24
   },
   "mcu-panel.panel.smaller-rows": {
@@ -1122,6 +1162,16 @@
     "note": "Label of the Templates tab in the panel tab bar.",
     "max": 15
   },
+  "mcu-panel.panel.that-design-could-not-be-read-try-again": {
+    "text": "That design could not be read. Try again.",
+    "note": "Notice in the Library when a chosen design fails to open in the Design studio.",
+    "max": 90
+  },
+  "mcu-panel.panel.that-design-no-longer-exists": {
+    "text": "That design no longer exists.",
+    "note": "Notice in the Library when a chosen design has been deleted in the meantime.",
+    "max": 60
+  },
   "mcu-panel.panel.that-file-has-no-templates-to-import": {
     "text": "That file has no templates to import.",
     "note": "Error when the chosen file is not a template export or holds no usable template.",
@@ -1140,16 +1190,6 @@
   "mcu-panel.panel.that-shape-no-longer-exists": {
     "text": "That shape no longer exists.",
     "note": "Notice in the Shapes tab when a chosen shape has been deleted in the meantime.",
-    "max": 45
-  },
-  "mcu-panel.panel.that-slider-could-not-be-read-try-again": {
-    "text": "That slider could not be read. Try again.",
-    "note": "Notice in the Library when a chosen slider fails to open in the slider builder.",
-    "max": 65
-  },
-  "mcu-panel.panel.that-slider-no-longer-exists": {
-    "text": "That slider no longer exists.",
-    "note": "Notice in the Library when a chosen slider has been deleted in the meantime.",
     "max": 45
   },
   "mcu-panel.panel.the-animation-could-not-be-deleted": {
@@ -1308,7 +1348,7 @@
   },
   "mcu-panel.panel.there-are-no-saved-images-yet": {
     "text": "There are no saved images yet. You can make them under Images in the Library.",
-    "note": "Shown in the image dialog of the slider builder when no image has been saved.",
+    "note": "Shown in the image dialog of the Design studio when no image has been saved.",
     "max": 120
   },
   "mcu-panel.panel.this-magic-card-utils-version-doesn-t": {

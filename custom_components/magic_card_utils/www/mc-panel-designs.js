@@ -1,29 +1,42 @@
-// Sliders in the panel's Library: the previews, what the slider builder saves with, and the dialog that lets it take a
-// saved image. No strings: every text is passed in by magic_card_utils_panel.js, the only file that calls tr().
-// Tested in tests/panel_sliders.test.mjs.
+// My designs in the panel's Library (sliders, buttons and gauges): the previews, what the Design studio saves with, and the
+// dialog that lets it take a saved image. No strings: every text is passed in by magic_card_utils_panel.js, the only file that calls tr().
+// Tested in tests/panel_designs.test.mjs.
 import { css } from "./lit-core.min.js";
 import { LazyPreviews } from "./mc-panel-blocks.js";
 
-const CMD_LIST = "magic_card_utils/sliders_list";
-const CMD_GET = "magic_card_utils/sliders_get";
-const CMD_SAVE = "magic_card_utils/sliders_save";
 const CMD_IMAGES_LIST = "magic_card_utils/images_list";
 const CMD_IMAGES_GET = "magic_card_utils/images_get";
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
-const ENTITY = "light.slider_preview";
-/** The preview is on at 60 %, in a warm colour. */
-const LIGHT = { supported_color_modes: ["rgb"], color_mode: "rgb", brightness: 153, rgb_color: [255, 170, 60] };
+/** A light that is on at 60 %, in a warm colour. */
+const LIGHT = { state: "on", attributes: { supported_color_modes: ["rgb"], color_mode: "rgb", brightness: 153, rgb_color: [255, 170, 60] } };
+/** The made-up entity in the preview of each type. */
+const PREVIEW = {
+  slider: { id: "light.slider_preview", ...LIGHT },
+  button: { id: "light.button_preview", ...LIGHT },
+  gauge: { id: "sensor.gauge_preview", state: "60", attributes: { unit_of_measurement: "%" } },
+};
+/** Sliders have a store of their own; the other types share one, where each item says its `module`. */
+const STORE = {
+  slider: { all: "sliders", one: "slider" },
+  other: { all: "designs", one: "design" },
+};
+const storeOf = (module) => (module === "slider" ? STORE.slider : STORE.other);
+const listOf = (res, store) => (Array.isArray(res && res[store.all]) ? res[store.all] : []);
 
-/** One saved slider with its drawings; undefined when it is gone. */
-export async function readSlider(hass, id) {
-  const res = await hass.callWS({ type: CMD_GET, ids: [id] });
-  return Array.isArray(res && res.sliders) ? res.sliders.find((s) => s && s.id === id) : undefined;
+/** One saved design with everything in it; undefined when it is gone. */
+export async function readDesign(hass, module, id) {
+  const store = storeOf(module);
+  const list = listOf(await hass.callWS({ type: `magic_card_utils/${store.all}_get`, ids: [id] }), store);
+  return list.find((s) => s && s.id === id && (module === "slider" || s.module === module));
 }
 
-/** Stores a slider. A failure keeps its code; a Magic Card Utils without the command becomes `unsupported`. */
-export async function saveSlider(hass, slider, base) {
+/** Stores a design. A failure keeps its code; a Magic Card Utils without the command becomes `unsupported`. */
+export async function saveDesign(hass, module, input, base) {
+  const store = storeOf(module);
+  const item = module === "slider" ? input : { ...input, module };
   try {
-    return (await hass.callWS({ type: CMD_SAVE, slider, ...(base ? { base_updated_at: base } : {}) })).slider;
+    const res = await hass.callWS({ type: `magic_card_utils/${store.all}_save`, [store.one]: item, ...(base ? { base_updated_at: base } : {}) });
+    return res[store.one];
   } catch (err) {
     if (err && err.code === "unknown_command") throw { ...err, code: "unsupported" };
     throw err;
@@ -32,17 +45,18 @@ export async function saveSlider(hass, slider, base) {
 
 const FRAMELESS = "height: auto; --ha-card-background: transparent; --ha-card-border-width: 0; --ha-card-box-shadow: none;";
 
-/** The card of a preview: one slider on a made-up light. Settings with a template are left out. */
-function previewConfig(values, drawings) {
+/** The card of a preview: one module on its made-up entity. Settings with a template are left out. */
+function previewConfig(module, values, drawings) {
   const look = {};
   for (const [k, v] of Object.entries(values || {})) if (!/\{\{|\{%/.test(JSON.stringify(v) || "")) look[k] = v;
-  const slider = { ...look, ...(drawings && Object.keys(drawings).length ? { drawings } : {}), id: "slider-preview", type: "slider", entity: ENTITY };
-  const rows = [{ id: "row", columns: [{ id: "column", modules: [slider] }] }];
+  const shown = { ...look, ...(drawings && Object.keys(drawings).length ? { drawings } : {}), id: "design-preview", type: module, entity: PREVIEW[module].id };
+  const rows = [{ id: "row", columns: [{ id: "column", modules: [shown] }] }];
   return { type: "custom:magic-card", padding: "4px", rows };
 }
 
-/** Home Assistant as a preview sees it: the made-up light only, and nothing it does reaches the real one. */
-function previewHass(real) {
+/** Home Assistant as a preview sees it: the made-up entity only, and nothing it does reaches the real one. */
+function previewHass(real, module, name) {
+  const { id, state, attributes } = PREVIEW[module];
   const { language, locale, config, themes, selectedTheme } = real || {};
   const none = async () => () => undefined;
   return {
@@ -51,7 +65,7 @@ function previewHass(real) {
     config,
     themes,
     selectedTheme,
-    states: { [ENTITY]: { entity_id: ENTITY, state: "on", attributes: { friendly_name: " ", ...LIGHT } } },
+    states: { [id]: { entity_id: id, state, attributes: { friendly_name: name, ...attributes } } },
     entities: {},
     devices: {},
     areas: {},
@@ -64,12 +78,15 @@ function previewHass(real) {
 }
 
 /**
- * The previews of the Sliders view, given to it through `rowExtra`. Each is a real <magic-card>, built only near the
- * screen. The list has every setting but not the drawings; those are read for the sliders on screen, in one call.
+ * The previews of one type in My designs, given to its view through `rowExtra`. Each is a real <magic-card>, built only
+ * near the screen. The list has every setting but not a slider's drawings; those are read for the sliders on screen, in
+ * one call.
  */
-export class SliderRows {
-  constructor(el, getHass) {
+export class DesignRows {
+  constructor(el, getHass, module) {
     this._el = el;
+    this._module = module;
+    this._store = storeOf(module);
     this._hass = getHass;
     this._byId = new Map();
     this._nodes = new Map();
@@ -80,7 +97,7 @@ export class SliderRows {
     this._timer = 0;
     this._previews = new LazyPreviews({ cap: 12, mount: (host, key) => this._mount(host, key), unmount: (host) => host.firstChild && host.firstChild.remove() });
     this._onChanged = (e) => {
-      if (!e || !e.detail || e.detail.kind !== "sliders") return;
+      if (!e || !e.detail || e.detail.kind !== this._store.all) return;
       clearTimeout(this._timer);
       this._timer = setTimeout(() => this.load(), 300);
     };
@@ -90,14 +107,14 @@ export class SliderRows {
   async load() {
     let list;
     try {
-      const res = await this._hass().callWS({ type: CMD_LIST });
-      list = Array.isArray(res && res.sliders) ? res.sliders : [];
+      const res = await this._hass().callWS({ type: `magic_card_utils/${this._store.all}_list` });
+      list = listOf(res, this._store).filter((s) => s && (this._module === "slider" || s.module === this._module));
     } catch (_err) {
       this._failed = true; // rows stay without a preview until the view is opened again
       return;
     }
     this._failed = false;
-    this._byId = new Map(list.filter((s) => s && typeof s.id === "string").map((s) => [s.id, s]));
+    this._byId = new Map(list.filter((s) => typeof s.id === "string").map((s) => [s.id, s]));
     for (const id of this._nodes.keys()) if (!this._byId.has(id)) this._nodes.delete(id);
     const keys = new Set([...this._byId.values()].map((s) => this._key(s)));
     for (const key of this._reads.keys()) if (!keys.has(key)) this._reads.delete(key);
@@ -105,7 +122,7 @@ export class SliderRows {
     this._el.rowExtra = (kind, id) => this._extra(kind, id);
   }
 
-  /** Whether the Sliders view is on screen. Called after every render; what failed is read again only when it comes back. */
+  /** Whether the view is on screen. Called after every render; what failed is read again only when it comes back. */
   show(on) {
     const back = on && !this._shown;
     this._shown = on;
@@ -121,14 +138,14 @@ export class SliderRows {
     this._previews.disconnect();
   }
 
-  /** The preview for the inspector: one node per version of a slider. */
+  /** The preview for the inspector: one node per version of a design. */
   picture(id, label) {
     const s = this._byId.get(id);
     if (!s) return null;
     const key = this._key(s);
     if (!this._pic || this._pic.key !== key) {
       const node = document.createElement("div");
-      node.className = "slider-pic";
+      node.className = "design-pic";
       node.setAttribute("role", "img");
       const pic = (this._pic = { key, node, failed: false });
       this._fill(node, s, () => this._pic === pic).then((ok) => (pic.failed = !ok));
@@ -142,7 +159,7 @@ export class SliderRows {
   }
 
   _extra(kind, id) {
-    const s = kind === "slider" ? this._byId.get(id) : null;
+    const s = kind === this._store.one ? this._byId.get(id) : null;
     if (!s) return undefined;
     const key = this._key(s);
     let hit = this._nodes.get(id);
@@ -190,15 +207,15 @@ export class SliderRows {
     if (!wanted() || host.firstChild) return true;
     try {
       const card = document.createElement("magic-card");
-      card.setConfig(previewConfig(s.values, drawings));
-      card.hass = previewHass(this._hass());
+      card.setConfig(previewConfig(this._module, s.values, drawings));
+      card.hass = previewHass(this._hass(), this._module, this._module === "button" ? s.name : " ");
       card.setAttribute("inert", "");
-      // only the slider, in the middle of its box: no card frame of its own
+      // only the module, in the middle of its box: no card frame of its own
       card.setAttribute("style", FRAMELESS);
       host.appendChild(card);
       return true;
     } catch (err) {
-      console.warn("[magic_card_utils] slider preview failed", err);
+      console.warn("[magic_card_utils] design preview failed", err);
       return false;
     }
   }
@@ -212,8 +229,8 @@ export class SliderRows {
         setTimeout(async () => {
           this._batch = null;
           try {
-            const res = await this._hass().callWS({ type: CMD_GET, ids: [...ids] });
-            done(new Map((Array.isArray(res && res.sliders) ? res.sliders : []).map((x) => [x.id, x.drawings])));
+            const res = await this._hass().callWS({ type: `magic_card_utils/${this._store.all}_get`, ids: [...ids] });
+            done(new Map(listOf(res, this._store).map((x) => [x.id, x.drawings])));
           } catch (_err) {
             done(null);
           }

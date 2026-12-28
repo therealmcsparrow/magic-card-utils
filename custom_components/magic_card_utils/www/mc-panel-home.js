@@ -5,8 +5,14 @@ import { css } from "./lit-core.min.js";
 /** The tabs, in order. Home is first. */
 export const TAB_IDS = ["home", "templates", "animations", "themes", "library", "forum-shot"];
 
-/** The Library chips, in order. Each one narrows the hosted library view to exactly one kind. */
-export const LIBRARY_CHIPS = ["icons", "shapes", "images", "animation-presets", "theme-presets", "sliders"];
+/** The Library chips, in order. Each one narrows the hosted library view to exactly one kind; "designs" has a type to choose. */
+export const LIBRARY_CHIPS = ["icons", "shapes", "images", "animation-presets", "theme-presets", "designs"];
+
+/** The types in My designs, in order. Each is a chip value of its own (`?chip=buttons`), shown under the Designs chip. */
+export const DESIGN_CHIPS = ["sliders", "buttons", "gauges"];
+
+/** The chip of the row that a chip value belongs to. */
+export const chipOfRow = (chip) => (DESIGN_CHIPS.includes(chip) ? "designs" : chip);
 
 /** The chip the Library opens on, and the one an unknown or old chip value (such as "all") falls back to. */
 export const DEFAULT_CHIP = "icons";
@@ -15,7 +21,9 @@ export const DEFAULT_CHIP = "icons";
 export const RECENTS_LIMIT = 8;
 
 const isTab = (v) => typeof v === "string" && TAB_IDS.includes(v);
-const isChip = (v) => typeof v === "string" && LIBRARY_CHIPS.includes(v);
+const isChip = (v) => typeof v === "string" && v !== "designs" && (LIBRARY_CHIPS.includes(v) || DESIGN_CHIPS.includes(v));
+/** The chip value to open: "designs" alone opens its first type, anything unknown the default. */
+const chipFor = (v) => (isChip(v) ? v : v === "designs" ? DESIGN_CHIPS[0] : DEFAULT_CHIP);
 
 /**
  * Old and new tab ids to the view they open: `{ tab, chip }` (`chip` only for the Library tab), or null for an id
@@ -34,7 +42,7 @@ export function resolveTab(id, chip) {
     case "images":
       return { tab: "library", chip: "images" };
     case "library":
-      return { tab: "library", chip: isChip(chip) ? chip : DEFAULT_CHIP };
+      return { tab: "library", chip: chipFor(chip) };
     default:
       return isTab(id) ? { tab: id } : null;
   }
@@ -58,8 +66,8 @@ export function viewFromQuery(search) {
 export function landingView({ animation, theme, themeKept, query, last } = {}) {
   if (animation) return { tab: "animations" };
   if (theme || themeKept) return { tab: "themes" };
-  if (query && isTab(query.tab)) return query.tab === "library" ? { tab: "library", chip: isChip(query.chip) ? query.chip : DEFAULT_CHIP } : { tab: query.tab };
-  if (last && isTab(last.tab)) return last.tab === "library" ? { tab: "library", chip: isChip(last.chip) ? last.chip : DEFAULT_CHIP } : { tab: last.tab };
+  if (query && isTab(query.tab)) return query.tab === "library" ? { tab: "library", chip: chipFor(query.chip) } : { tab: query.tab };
+  if (last && isTab(last.tab)) return last.tab === "library" ? { tab: "library", chip: chipFor(last.chip) } : { tab: last.tab };
   return { tab: "home" };
 }
 

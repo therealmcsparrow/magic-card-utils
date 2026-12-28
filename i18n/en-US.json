@@ -43,6 +43,14 @@
     "text": "Back to the list",
     "hash": "79b6c5ff"
   },
+  "mcu-panel.panel.button": {
+    "text": "Button",
+    "hash": "707eab0c"
+  },
+  "mcu-panel.panel.buttons": {
+    "text": "Buttons",
+    "hash": "d452583a"
+  },
   "mcu-panel.panel.cancel": {
     "text": "Cancel",
     "hash": "19766ed6"
@@ -179,6 +187,10 @@
     "text": "Description",
     "hash": "526e0087"
   },
+  "mcu-panel.panel.design-type": {
+    "text": "Type of design",
+    "hash": "732fba91"
+  },
   "mcu-panel.panel.details": {
     "text": "Details",
     "hash": "45989de4"
@@ -295,6 +307,14 @@
     "text": "Pick one of your Magic Cards and save it as a picture to post in a forum.",
     "hash": "87c3964a"
   },
+  "mcu-panel.panel.gauge": {
+    "text": "Gauge",
+    "hash": "f6d8f4c8"
+  },
+  "mcu-panel.panel.gauges": {
+    "text": "Gauges",
+    "hash": "8f29ebdc"
+  },
   "mcu-panel.panel.home": {
     "text": "Home",
     "hash": "3a786953"
@@ -308,8 +328,8 @@
     "hash": "eae96e02"
   },
   "mcu-panel.panel.icons-shapes-images-and-presets": {
-    "text": "Icons, shapes, images, sliders and presets.",
-    "hash": "0c1b7f15"
+    "text": "Icons, shapes, images, presets and your designs.",
+    "hash": "1d5f98a5"
   },
   "mcu-panel.panel.id": {
     "text": "ID",
@@ -347,9 +367,9 @@
     "text": "Install Magic Card to draw images here.",
     "hash": "0fdc1e5b"
   },
-  "mcu-panel.panel.install-magic-card-to-make-sliders-here": {
-    "text": "Install Magic Card to make sliders here.",
-    "hash": "ecebf75d"
+  "mcu-panel.panel.install-magic-card-to-make-designs-here": {
+    "text": "Install Magic Card to make designs here.",
+    "hash": "68f0cf9c"
   },
   "mcu-panel.panel.kind": {
     "text": "Kind",
@@ -463,9 +483,9 @@
     "text": "Magic Card {version} is too old for Magic Card Utils (needs API version {min} or newer). Update Magic Card.",
     "hash": "ecaa55e6"
   },
-  "mcu-panel.panel.making-sliders-here-needs-magic-card": {
-    "text": "Making sliders here needs Magic Card {version} or newer. Update Magic Card.",
-    "hash": "62eb43b7"
+  "mcu-panel.panel.making-designs-here-needs-magic-card": {
+    "text": "Making these designs here needs Magic Card {version} or newer. Update Magic Card.",
+    "hash": "fb45afbb"
   },
   "mcu-panel.panel.making-the-picture": {
     "text": "Making the picture…",
@@ -482,6 +502,10 @@
   "mcu-panel.panel.more-actions-for-name": {
     "text": "More actions for {name}",
     "hash": "fa2c04db"
+  },
+  "mcu-panel.panel.my-designs": {
+    "text": "My designs",
+    "hash": "60b1c470"
   },
   "mcu-panel.panel.n-linked-cards": {
     "text": "{n, plural, one {# linked card} other {# linked cards}}",
@@ -514,6 +538,14 @@
   "mcu-panel.panel.new-animation": {
     "text": "New animation",
     "hash": "cd620440"
+  },
+  "mcu-panel.panel.new-button": {
+    "text": "New button",
+    "hash": "c499cbe3"
+  },
+  "mcu-panel.panel.new-gauge": {
+    "text": "New gauge",
+    "hash": "c8f11dbe"
   },
   "mcu-panel.panel.new-icon": {
     "text": "New icon",
@@ -619,9 +651,9 @@
     "text": "Only administrators can create or change icons and shapes.",
     "hash": "a634e825"
   },
-  "mcu-panel.panel.only-administrators-can-create-or-change-sliders": {
-    "text": "Only administrators can create or change sliders.",
-    "hash": "946b6281"
+  "mcu-panel.panel.only-administrators-can-create-or-change-designs": {
+    "text": "Only administrators can create or change designs.",
+    "hash": "d19a3dd7"
   },
   "mcu-panel.panel.open-in-studio": {
     "text": "Open in studio",
@@ -807,6 +839,14 @@
     "text": "Templates",
     "hash": "56b564b7"
   },
+  "mcu-panel.panel.that-design-could-not-be-read-try-again": {
+    "text": "That design could not be read. Try again.",
+    "hash": "92a84278"
+  },
+  "mcu-panel.panel.that-design-no-longer-exists": {
+    "text": "That design no longer exists.",
+    "hash": "9d048fab"
+  },
   "mcu-panel.panel.that-file-has-no-templates-to-import": {
     "text": "That file has no templates to import.",
     "hash": "3f0dea95"
@@ -822,14 +862,6 @@
   "mcu-panel.panel.that-shape-no-longer-exists": {
     "text": "That shape no longer exists.",
     "hash": "10a53b14"
-  },
-  "mcu-panel.panel.that-slider-could-not-be-read-try-again": {
-    "text": "That slider could not be read. Try again.",
-    "hash": "9279c697"
-  },
-  "mcu-panel.panel.that-slider-no-longer-exists": {
-    "text": "That slider no longer exists.",
-    "hash": "f020d007"
   },
   "mcu-panel.panel.the-animation-could-not-be-deleted": {
     "text": "The animation could not be deleted",

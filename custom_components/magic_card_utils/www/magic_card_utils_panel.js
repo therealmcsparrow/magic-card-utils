@@ -39,9 +39,11 @@ import {
 } from "./mc-panel-blocks.js";
 import {
   DEFAULT_CHIP,
+  DESIGN_CHIPS,
   LIBRARY_CHIPS,
   RECENTS_LIMIT,
   chipKeyTarget,
+  chipOfRow,
   homeStyles,
   landingView,
   mergeRecents,
@@ -50,7 +52,7 @@ import {
   resolveTab,
   viewFromQuery,
 } from "./mc-panel-home.js";
-import { SliderRows, coverPage, pickImage, readSlider, saveSlider } from "./mc-panel-sliders.js";
+import { DesignRows, coverPage, pickImage, readDesign, saveDesign } from "./mc-panel-designs.js";
 import { setI18nLocale } from "./mc-i18n.js";
 import { t as tr, tx as trx, locale } from "./mc-i18n-panel.js";
 
@@ -180,8 +182,12 @@ const MIN_MAGIC_CARD_FOR_IMAGES = "2026.11.04";
 // carry the version before, so the version is only what the message asks for.
 const SLIDERS_MIN_CONTRACT_REVISION = 9;
 const MIN_MAGIC_CARD_FOR_SLIDERS = "2026.12.06-beta.1";
-const SLIDER_BUILDER_FILE = "magic-card-slider-builder.js";
-const SLIDER_BUILDER_TAG = "magic-card-slider-builder";
+// Buttons and gauges (mcu-library 1.7.0).
+const DESIGNS_MIN_CONTRACT_REVISION = 10;
+const MIN_MAGIC_CARD_FOR_DESIGNS = "2026.12.06-beta.3";
+const DESIGN_STUDIO_FILE = "magic-card-design-studio.js";
+const DESIGN_STUDIO_TAG = "magic-card-design-studio";
+const DESIGN_MODULES = ["slider", "button", "gauge"];
 const LIBRARY_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const FOCUS_KEY_RE = /^[A-Za-z0-9_.:-]{1,96}$/;
 const msgNoCard = () => tr("mcu-panel.panel.install-magic-card-to-draw-icons-and");
@@ -190,9 +196,9 @@ const msgUpdateCard = () => tr("mcu-panel.panel.drawing-icons-and-shapes-here-ne
 const msgNoCardImages = () => tr("mcu-panel.panel.install-magic-card-to-draw-images-here");
 const msgUpdateImages = () => tr("mcu-panel.panel.drawing-images-here-needs-magic-card", { version: MIN_MAGIC_CARD_FOR_IMAGES });
 const msgAdminOnlyImages = () => tr("mcu-panel.panel.only-administrators-can-create-or-change");
-const msgNoCardSliders = () => tr("mcu-panel.panel.install-magic-card-to-make-sliders-here");
-const msgUpdateSliders = () => tr("mcu-panel.panel.making-sliders-here-needs-magic-card", { version: MIN_MAGIC_CARD_FOR_SLIDERS });
-const msgAdminOnlySliders = () => tr("mcu-panel.panel.only-administrators-can-create-or-change-sliders");
+const msgNoCardDesigns = () => tr("mcu-panel.panel.install-magic-card-to-make-designs-here");
+const msgUpdateDesigns = (version) => tr("mcu-panel.panel.making-designs-here-needs-magic-card", { version });
+const msgAdminOnlyDesigns = () => tr("mcu-panel.panel.only-administrators-can-create-or-change-designs");
 const msgAdminOnly = () => tr("mcu-panel.panel.only-administrators-can-create-or-change-2");
 const MAX_TEMPLATE_IMPORT_BYTES = 5 * 1024 * 1024;
 const msgEditorLoad = () => tr("mcu-panel.panel.the-editor-files-could-not-be-loaded");
@@ -241,9 +247,12 @@ const CHIP_LABELS = {
   images: () => tr("mcu-panel.panel.images"),
   "animation-presets": () => tr("mcu-panel.panel.animation-presets"),
   "theme-presets": () => tr("mcu-panel.panel.theme-presets"),
+  designs: () => tr("mcu-panel.panel.my-designs"),
   sliders: () => tr("mcu-panel.panel.sliders"),
+  buttons: () => tr("mcu-panel.panel.buttons"),
+  gauges: () => tr("mcu-panel.panel.gauges"),
 };
-// One hosted <mc-library-view> per chip. `p` prefixes the fields (`<p>El`, `<p>Status`, `<p>Message`); `kinds` narrows the view
+// One hosted <mc-library-view> per chip, and per type in My designs (`module`). `p` prefixes the fields (`<p>El`, `<p>Status`, `<p>Message`); `kinds` narrows the view
 // to exactly one kind (a view with several kinds shows its own kind tab row, which would repeat the chips); `ensure` is what _ensureEditors loads; images take no preset backend.
 const LIB_SLOTS = {
   icons: { p: "_icons", host: "icons-host", kinds: ["icon"], ensure: "library", presets: true, mount: "_mountIconsView", attach: "_attachIconsView" },
@@ -251,7 +260,9 @@ const LIB_SLOTS = {
   images: { p: "_images", host: "images-host", kinds: ["image"], ensure: "images", presets: false, mount: "_mountImagesView", attach: "_attachImagesView" },
   "animation-presets": { p: "_animPresets", host: "anim-presets-host", kinds: ["animation"], ensure: "library", presets: true, mount: "_mountAnimPresetsView", attach: "_attachAnimPresetsView" },
   "theme-presets": { p: "_themePresets", host: "theme-presets-host", kinds: ["theme"], ensure: "library", presets: true, mount: "_mountThemePresetsView", attach: "_attachThemePresetsView" },
-  sliders: { p: "_sliders", host: "sliders-host", kinds: ["slider"], ensure: "sliders", presets: false, mount: "_mountSlidersView", attach: "_attachSlidersView" },
+  sliders: { p: "_sliders", host: "designs-host", kinds: ["slider"], module: "slider", ensure: "sliders", presets: false, mount: "_mountSlidersView", attach: "_attachSlidersView" },
+  buttons: { p: "_buttons", host: "designs-host", kinds: ["design"], module: "button", ensure: "designs", presets: false, mount: "_mountButtonsView", attach: "_attachButtonsView" },
+  gauges: { p: "_gauges", host: "designs-host", kinds: ["design"], module: "gauge", ensure: "designs", presets: false, mount: "_mountGaugesView", attach: "_attachGaugesView" },
 };
 // Kept for the page's lifetime: the editor holds the draft and the dashboard trial, and the trial
 // bar's "Back to theme editor" re-opens the panel, which builds a new panel element.
@@ -545,7 +556,7 @@ function _deepFindByFocusKey(root, key) {
   return null;
 }
 
-const ITEM_KINDS = ["preset", "icon", "shape", "image", "slider"];
+const ITEM_KINDS = ["preset", "icon", "shape", "image", "slider", "design"];
 const NUM_RE = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e-?\d+)?$/i;
 const PATH_D_RE = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]*$/;
 const PART_TAG_RE = /<(path|circle|rect)(?=[\s/>])/gi;
@@ -705,6 +716,10 @@ class MagicCardUtilsPanel extends LitElement {
       _themePresetsMessage: { type: String, state: true },
       _slidersStatus: { type: String, state: true },
       _slidersMessage: { type: String, state: true },
+      _buttonsStatus: { type: String, state: true },
+      _buttonsMessage: { type: String, state: true },
+      _gaugesStatus: { type: String, state: true },
+      _gaugesMessage: { type: String, state: true },
       _chip: { type: String, state: true }, // the Library tab's filter chip
       _libState: { type: Object, state: true }, // chip -> last `mc-library-state` detail of a view that has the card layout
       _libFilter: { type: Object, state: true }, // chip -> the search text of the panel's Library toolbar
@@ -763,6 +778,7 @@ class MagicCardUtilsPanel extends LitElement {
     });
     this._tab = land.tab;
     this._chip = land.chip || DEFAULT_CHIP;
+    this._designChip = DESIGN_CHIPS.includes(this._chip) ? this._chip : DESIGN_CHIPS[0]; // the type My designs opens on
     this._libState = {};
     this._libFilter = {};
     this._libCards = {}; // chip -> true when its view runs in the card layout with the panel's own toolbar
@@ -831,7 +847,13 @@ class MagicCardUtilsPanel extends LitElement {
     this._slidersStatus = "";
     this._slidersMessage = "";
     this._slidersEl = null;
-    this._sliderRows = null;
+    this._buttonsStatus = "";
+    this._buttonsMessage = "";
+    this._buttonsEl = null;
+    this._gaugesStatus = "";
+    this._gaugesMessage = "";
+    this._gaugesEl = null;
+    this._designRows = {}; // chip -> the previews of its view
   }
 
   _processTemplates(templates) {
@@ -1050,7 +1072,7 @@ class MagicCardUtilsPanel extends LitElement {
         if (this.hass && !this[s.p + "El"] && this[s.p + "Status"] === "") this[s.mount]();
         if (this[s.p + "Status"] === "ready") this[s.attach]();
       }
-      if (this._sliderRows) this._sliderRows.show(slot === "sliders");
+      for (const [chip, rows] of Object.entries(this._designRows || {})) rows.show(chip === slot);
     }
     // Home reuses what the Animations and Themes tabs load, and loads it the same lazy way.
     if (this._tab === "home" && this.hass) {
@@ -1382,6 +1404,7 @@ class MagicCardUtilsPanel extends LitElement {
     if (this._tab === r.tab && this._chip === nextChip) return;
     this._tab = r.tab;
     this._chip = nextChip;
+    if (DESIGN_CHIPS.includes(nextChip)) this._designChip = nextChip;
     this._shapeSavedNote = false;
     _lastTab = r.tab;
     _lastChip = nextChip;
@@ -1405,11 +1428,24 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   _onChipKeydown(e) {
-    const j = chipKeyTarget(this._dirKey(e.key), LIBRARY_CHIPS.indexOf(this._chip), LIBRARY_CHIPS.length);
-    if (j < 0) return;
+    const j = chipKeyTarget(this._dirKey(e.key), LIBRARY_CHIPS.indexOf(chipOfRow(this._chip)), LIBRARY_CHIPS.length);
+    this._moveChip(e, LIBRARY_CHIPS[j]);
+  }
+
+  _onDesignChipKeydown(e) {
+    const j = chipKeyTarget(this._dirKey(e.key), DESIGN_CHIPS.indexOf(this._chip), DESIGN_CHIPS.length);
+    this._moveChip(e, DESIGN_CHIPS[j]);
+  }
+
+  /** The chip value a click on `chip` opens: My designs comes back on the type it was left on. */
+  _chipTarget(chip) {
+    return chip === "designs" ? this._designChip || DESIGN_CHIPS[0] : chip;
+  }
+
+  _moveChip(e, next) {
+    if (!next) return;
     e.preventDefault();
-    const next = LIBRARY_CHIPS[j];
-    this._setTab("library", next);
+    this._setTab("library", this._chipTarget(next));
     this.updateComplete.then(() => {
       const btn = this.shadowRoot.querySelector(`.mc-chip[data-chip="${next}"]`);
       if (btn) btn.focus();
@@ -2669,19 +2705,20 @@ class MagicCardUtilsPanel extends LitElement {
     // 'image' (the editor on an image) and 'images' (the Images tab's view) have their own, later minimum and message.
     const images = what === "image" || what === "images";
     const sliders = what === "slider" || what === "sliders";
-    const tooOld = images ? msgUpdateImages : sliders ? msgUpdateSliders : msgUpdateCard;
+    const designs = sliders || what === "design" || what === "designs";
+    const tooOld = images ? msgUpdateImages : designs ? () => msgUpdateDesigns(sliders ? MIN_MAGIC_CARD_FOR_SLIDERS : MIN_MAGIC_CARD_FOR_DESIGNS) : msgUpdateCard;
     const card = await this._ensureMagicCard();
     if (!card.ok) {
       // Not registered: not installed (no resource) or a genuine load failure (its own plain message).
-      if (!customElements.get(CARD_TAG)) return { ok: false, message: this._magicCardUrl ? card.message : images ? msgNoCardImages() : sliders ? msgNoCardSliders() : msgNoCard() };
+      if (!customElements.get(CARD_TAG)) return { ok: false, message: this._magicCardUrl ? card.message : images ? msgNoCardImages() : designs ? msgNoCardDesigns() : msgNoCard() };
       return { ok: false, message: tooOld() }; // there, but too old to speak the panel contract
     }
     // The one version gate. A Magic Card that exposes no version predates the editors.
     const cmp = _compareCalVer(window.MagicCard && window.MagicCard.version, images ? MIN_MAGIC_CARD_FOR_IMAGES : MIN_MAGIC_CARD_FOR_EDITORS);
     if (cmp === null || cmp < 0) return { ok: false, message: tooOld() };
     if (typeof window.MagicCard.loadEditor !== "function") return { ok: false, message: tooOld() };
-    // The slider builder is a file of Magic Card Utils; the card's library view says whether the card itself has sliders.
-    const view = what === "library" || what === "images" || sliders;
+    // The Design studio is a file of Magic Card Utils; the card's library view says whether the card itself knows the type.
+    const view = what === "library" || what === "images" || designs;
     const loader = view ? "loadTransfer" : what === "shape" ? "loadShapeEditor" : "loadSvgEditor";
     try {
       if (!(await window.MagicCard.loadEditor())) return { ok: false, message: msgEditorLoad() };
@@ -2697,30 +2734,30 @@ class MagicCardUtilsPanel extends LitElement {
     const ctor = customElements.get(tag);
     if (!ctor) return { ok: false, message: msgEditorLoad() };
     // Internal sanity check, never worded as a revision: an element below the needed contractRevision is an old build.
-    if (!(Number(ctor.contractRevision) >= (images ? IMAGES_MIN_CONTRACT_REVISION : sliders ? SLIDERS_MIN_CONTRACT_REVISION : EDITORS_MIN_CONTRACT_REVISION))) return { ok: false, message: tooOld() };
-    if (what === "slider") return this._ensureSliderBuilder();
+    if (!(Number(ctor.contractRevision) >= (images ? IMAGES_MIN_CONTRACT_REVISION : sliders ? SLIDERS_MIN_CONTRACT_REVISION : designs ? DESIGNS_MIN_CONTRACT_REVISION : EDITORS_MIN_CONTRACT_REVISION))) return { ok: false, message: tooOld() };
+    if (what === "slider" || what === "design") return this._ensureDesignStudio();
     return { ok: true };
   }
 
-  /** The slider builder, from the same folder as the panel. */
-  async _ensureSliderBuilder() {
-    if (!customElements.get(SLIDER_BUILDER_TAG)) {
-      if (!this._builderLoad) {
-        this._builderLoad = (async () => {
-          const url = _toolEntryUrl(SLIDER_BUILDER_FILE);
+  /** The Design studio, from the same folder as the panel. */
+  async _ensureDesignStudio() {
+    if (!customElements.get(DESIGN_STUDIO_TAG)) {
+      if (!this._studioFileLoad) {
+        this._studioFileLoad = (async () => {
+          const url = _toolEntryUrl(DESIGN_STUDIO_FILE);
           if (!url) return;
           try {
             await import(url);
           } catch (_err) {
-            console.warn("[magic_card_utils] slider builder not loaded");
+            console.warn("[magic_card_utils] design studio not loaded");
           }
         })();
       }
-      await this._builderLoad;
+      await this._studioFileLoad;
     }
-    const ctor = customElements.get(SLIDER_BUILDER_TAG);
+    const ctor = customElements.get(DESIGN_STUDIO_TAG);
     if (ctor && Number(ctor.contractRevision) >= 1) return { ok: true };
-    this._builderLoad = undefined; // allow a retry
+    this._studioFileLoad = undefined; // allow a retry
     return { ok: false, message: msgEditorLoad() };
   }
 
@@ -2741,19 +2778,21 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   /**
-   * The editor shell, shared by the editor tabs. `kind` is 'icon', 'shape' or 'image', `id` a saved item to edit
+   * The editor shell, shared by the editor tabs. `kind` is 'icon', 'shape', 'image', 'slider' or
+   * 'design' (with `module` 'button' or 'gauge'), `id` a saved item to edit
    * (none = new), `opener` the control to return focus to.
    */
-  async _openEditor({ kind, id, opener } = {}) {
+  async _openEditor({ kind, module, id, opener } = {}) {
     // the user can have left by the time the library view asks for the editor
     if (this.isConnected === false) return;
     if (this._editorOpen || this._editorBusy || this._editorEl) return;
-    if (kind !== "icon" && kind !== "shape" && kind !== "image" && kind !== "slider") return;
+    const design = kind === "slider" ? "slider" : kind === "design" && module !== "slider" && DESIGN_MODULES.includes(module) ? module : "";
+    if (kind !== "icon" && kind !== "shape" && kind !== "image" && !design) return;
     if (id !== undefined && !(typeof id === "string" && LIBRARY_ID_RE.test(id))) return;
     // The save commands are admin-only; the Library view shows its buttons to everyone. A saved image still opens for
     // anyone: the editor itself is view-only for a non-admin, so a new image is the only thing refused here.
     if (!this._isAdmin() && (kind !== "image" || !id)) {
-      this._editorNotice = kind === "image" ? msgAdminOnlyImages() : kind === "slider" ? msgAdminOnlySliders() : msgAdminOnly();
+      this._editorNotice = kind === "image" ? msgAdminOnlyImages() : design ? msgAdminOnlyDesigns() : msgAdminOnly();
       return;
     }
     this._editorBusy = true;
@@ -2767,7 +2806,7 @@ class MagicCardUtilsPanel extends LitElement {
         this._editorNotice = status.message;
         return;
       }
-      if (kind === "slider") return await this._openSliderBuilder(id, opener, left);
+      if (design) return await this._openDesignStudio(design, id, opener, left);
       let value;
       if (kind === "shape" && id) {
         let res;
@@ -2833,30 +2872,31 @@ class MagicCardUtilsPanel extends LitElement {
   }
 
   /**
-   * The slider builder covers the whole page, so it goes into the page itself and everything behind it is out of reach. The Library
-   * stays as it is: its view reads the list again when a slider is saved.
+   * The Design studio covers the whole page, so it goes into the page itself and everything behind it is out of reach. The Library
+   * stays as it is: its view reads the list again when a design is saved.
    */
-  async _openSliderBuilder(id, opener, left) {
-    let slider;
+  async _openDesignStudio(module, id, opener, left) {
+    let item;
     if (id) {
       try {
-        slider = await readSlider(this.hass, id);
+        item = await readDesign(this.hass, module, id);
       } catch (_err) {
-        if (!left()) this._editorNotice = tr("mcu-panel.panel.that-slider-could-not-be-read-try-again");
+        if (!left()) this._editorNotice = tr("mcu-panel.panel.that-design-could-not-be-read-try-again");
         return;
       }
       if (left()) return;
-      if (!slider) {
-        this._editorNotice = tr("mcu-panel.panel.that-slider-no-longer-exists");
+      if (!item) {
+        this._editorNotice = tr("mcu-panel.panel.that-design-no-longer-exists");
         return;
       }
     }
-    const el = document.createElement(SLIDER_BUILDER_TAG);
+    const el = document.createElement(DESIGN_STUDIO_TAG);
     el.hass = this.hass;
-    if (slider) el.slider = slider;
+    el.module = module;
+    if (item) el.item = item;
     const gone = new AbortController();
     el.backend = {
-      save: (input, base) => saveSlider(this.hass, input, base),
+      save: (of, input, base) => saveDesign(this.hass, of, input, base),
       pickImage: () =>
         pickImage({
           hass: this.hass,
@@ -2871,8 +2911,8 @@ class MagicCardUtilsPanel extends LitElement {
         }),
     };
     const onClose = () => this._closeEditor();
-    el.addEventListener("mc-slider-close", onClose);
-    this._editorListeners = [["mc-slider-close", onClose]];
+    el.addEventListener("mc-design-close", onClose);
+    this._editorListeners = [["mc-design-close", onClose]];
     this._rememberOpener(opener);
     const uncover = coverPage(el);
     this._editorLeave = () => {
@@ -2880,7 +2920,7 @@ class MagicCardUtilsPanel extends LitElement {
       uncover();
     };
     this._editorEl = el;
-    this._editorKind = "slider";
+    this._editorKind = "design";
     document.body.appendChild(el);
   }
 
@@ -2945,16 +2985,16 @@ class MagicCardUtilsPanel extends LitElement {
     if (target && typeof target.focus === "function") target.focus();
   }
 
-  /** `mc-library-open` from <mc-library-view>: detail { kind: 'icon' | 'shape' | 'image' | 'slider', id? }. */
+  /** `mc-library-open` from <mc-library-view>: detail { kind: 'icon' | 'shape' | 'image' | 'slider' | 'design', module?, id? }. */
   _onLibraryOpen(e) {
     const d = e && e.detail;
-    if (!d || !["icon", "shape", "image", "slider"].includes(d.kind)) return;
+    if (!d || !["icon", "shape", "image", "slider", "design"].includes(d.kind)) return;
     if (d.id !== undefined && !(typeof d.id === "string" && LIBRARY_ID_RE.test(d.id))) return;
     // The view fires the event on itself, so the control that was used is the one holding focus.
     const path = typeof e.composedPath === "function" ? e.composedPath() : [];
     const opener = path.find((n) => n && n.tagName === "BUTTON") || this._libOpener || this._deepActiveElement();
     this._libOpener = null;
-    this._openEditor({ kind: d.kind, id: d.id, opener });
+    this._openEditor({ kind: d.kind, module: d.module, id: d.id, opener });
   }
 
   /** `mc-library-state` from a view in the card layout: the toolbar above it follows. */
@@ -2968,7 +3008,7 @@ class MagicCardUtilsPanel extends LitElement {
   _renderLibToolbar(slot) {
     const el = this[LIB_SLOTS[slot].p + "El"];
     const m = libraryToolbarModel(this._libState[slot]);
-    const create = { icons: () => tr("mcu-panel.panel.new-icon"), shapes: () => tr("mcu-panel.panel.new-shape"), images: () => tr("mcu-panel.panel.new-image"), sliders: () => tr("mcu-panel.panel.new-slider") }[slot];
+    const create = { icons: () => tr("mcu-panel.panel.new-icon"), shapes: () => tr("mcu-panel.panel.new-shape"), images: () => tr("mcu-panel.panel.new-image"), sliders: () => tr("mcu-panel.panel.new-slider"), buttons: () => tr("mcu-panel.panel.new-button"), gauges: () => tr("mcu-panel.panel.new-gauge") }[slot];
     const count = m.count === null ? "" : m.filtered !== null ? tr("mcu-panel.panel.count-n-of-total-items", { n: m.count, total: m.filtered }) : tr("mcu-panel.panel.count-items", { n: m.count });
     return html`<div class="lib-toolbar">${renderToolbar({
       label: CHIP_LABELS[slot](),
@@ -3035,6 +3075,7 @@ class MagicCardUtilsPanel extends LitElement {
     const el = document.createElement(LIBRARY_VIEW_TAG);
     el.context = "mcu-panel";
     if (s.kinds) el.kinds = s.kinds;
+    if (s.module && s.module !== "slider") el.designModule = s.module;
     el.hass = this.hass;
     if (s.presets) el.presets = _createPresetBackend(_makeCall(() => this.hass));
     el.addEventListener("mc-library-open", (e) => this._onLibraryOpen(e));
@@ -3055,7 +3096,7 @@ class MagicCardUtilsPanel extends LitElement {
     if (left()) return;
     this._attachView(slot);
     if (slot === "shapes") this._wireShapeRows(el);
-    if (slot === "sliders") await this._wireSliderRows(el);
+    if (s.module) await this._wireDesignRows(slot, el);
   }
 
   _attachView(slot) {
@@ -3081,6 +3122,8 @@ class MagicCardUtilsPanel extends LitElement {
   _mountThemePresetsView() { return this._mountView("theme-presets"); }
 
   _mountSlidersView() { return this._mountView("sliders"); }
+  _mountButtonsView() { return this._mountView("buttons"); }
+  _mountGaugesView() { return this._mountView("gauges"); }
 
   _attachIconsView() { this._attachView("icons"); }
   _attachShapesView() { this._attachView("shapes"); }
@@ -3088,18 +3131,21 @@ class MagicCardUtilsPanel extends LitElement {
   _attachAnimPresetsView() { this._attachView("animation-presets"); }
   _attachThemePresetsView() { this._attachView("theme-presets"); }
   _attachSlidersView() { this._attachView("sliders"); }
+  _attachButtonsView() { this._attachView("buttons"); }
+  _attachGaugesView() { this._attachView("gauges"); }
 
-  /** The previews of the Sliders view. */
-  async _wireSliderRows(el) {
-    this._stopSliderRows();
-    this._sliderRows = new SliderRows(el, () => this.hass);
-    await this._sliderRows.load();
-    if (this._itemSel && this._itemSel.kind === "slider") this.requestUpdate();
+  /** The previews of one type in My designs. */
+  async _wireDesignRows(slot, el) {
+    const old = (this._designRows ||= {})[slot];
+    if (old) old.stop();
+    const rows = (this._designRows[slot] = new DesignRows(el, () => this.hass, LIB_SLOTS[slot].module));
+    await rows.load();
+    if (this._itemSel && this._itemSel.tab === slot) this.requestUpdate();
   }
 
-  _stopSliderRows() {
-    if (this._sliderRows) this._sliderRows.stop();
-    this._sliderRows = null;
+  _stopDesignRows() {
+    for (const rows of Object.values(this._designRows || {})) rows.stop();
+    this._designRows = {};
   }
 
   /** What an edit of a saved shape does to cards, as the card resolves it (a ref follows the library, an own copy stays). */
@@ -3185,12 +3231,27 @@ class MagicCardUtilsPanel extends LitElement {
             class="mc-chip"
             role="radio"
             data-chip=${c}
-            aria-checked=${slot === c ? "true" : "false"}
-            tabindex=${slot === c ? "0" : "-1"}
-            @click=${() => this._setTab("library", c)}
+            aria-checked=${chipOfRow(slot) === c ? "true" : "false"}
+            tabindex=${chipOfRow(slot) === c ? "0" : "-1"}
+            @click=${() => this._setTab("library", this._chipTarget(c))}
           >${CHIP_LABELS[c]()}</button>`
         )}
       </div>
+      ${LIB_SLOTS[slot].module
+        ? html`<div class="mc-chips mc-types" role="radiogroup" aria-label=${tr("mcu-panel.panel.design-type")} @keydown=${(e) => this._onDesignChipKeydown(e)}>
+            ${DESIGN_CHIPS.map(
+              (c) => html`<button
+                type="button"
+                class="mc-chip"
+                role="radio"
+                data-chip=${c}
+                aria-checked=${slot === c ? "true" : "false"}
+                tabindex=${slot === c ? "0" : "-1"}
+                @click=${() => this._setTab("library", c)}
+              >${CHIP_LABELS[c]()}</button>`
+            )}
+          </div>`
+        : ""}
       ${this._renderLibSlot(slot)}
     `;
   }
@@ -3259,7 +3320,7 @@ class MagicCardUtilsPanel extends LitElement {
   /** The start view: quick-create buttons, recently changed items and a card per section. Reuses what the tabs load. */
   _renderHomeTab() {
     const admin = this._isAdmin();
-    // Same rules as the tabs: the three editors are open to everyone, the icon, shape, image and slider editors are admin only.
+    // Same rules as the tabs: the three editors are open to everyone, the icon, shape and image editors and the Design studio are admin only.
     const create = [
       { id: "template", icon: "mdi:file-document-plus-outline", label: tr("mcu-panel.panel.new-template"), run: () => { this._setTab("templates"); this._openNewTemplate(); } },
       { id: "animation", icon: "mdi:animation-play-outline", label: tr("mcu-panel.panel.new-animation"), run: (o) => { this._setTab("animations"); this._startAnimationStudio(o); } },
@@ -3270,6 +3331,8 @@ class MagicCardUtilsPanel extends LitElement {
             { id: "shape", icon: "mdi:shape-outline", label: tr("mcu-panel.panel.new-shape"), run: (o) => this._openEditor({ kind: "shape", opener: o }) },
             { id: "image", icon: "mdi:image-outline", label: tr("mcu-panel.panel.new-image"), run: (o) => this._openEditor({ kind: "image", opener: o }) },
             { id: "slider", icon: "mdi:tune-variant", label: tr("mcu-panel.panel.new-slider"), run: (o) => this._openEditor({ kind: "slider", opener: o }) },
+            { id: "button", icon: "mdi:gesture-tap-button", label: tr("mcu-panel.panel.new-button"), run: (o) => this._openEditor({ kind: "design", module: "button", opener: o }) },
+            { id: "gauge", icon: "mdi:gauge", label: tr("mcu-panel.panel.new-gauge"), run: (o) => this._openEditor({ kind: "design", module: "gauge", opener: o }) },
           ]
         : []),
     ];
@@ -3387,7 +3450,7 @@ class MagicCardUtilsPanel extends LitElement {
     this._menu.close(false);
     this._previews.disconnect();
     this._stopShapeRows();
-    this._stopSliderRows();
+    this._stopDesignRows();
     if (this._resizeObserver) this._resizeObserver.disconnect();
     this._resizeObserver = null;
     const animPending = this._animUnsubPromise;
@@ -3509,6 +3572,10 @@ class MagicCardUtilsPanel extends LitElement {
         ? tr("mcu-panel.panel.image")
         : it.kind === "slider"
         ? tr("mcu-panel.panel.slider")
+        : it.kind === "design"
+        ? it.tab === "gauges"
+          ? tr("mcu-panel.panel.gauge")
+          : tr("mcu-panel.panel.button")
         : tr("mcu-panel.panel.preset");
     const fields = [
       { kind: "field", label: tr("mcu-panel.panel.name"), value: it.name },
@@ -3528,8 +3595,9 @@ class MagicCardUtilsPanel extends LitElement {
 
   /** The picture of an item at 96 px (icons, shapes) or its thumbnail (library, images), else a text. */
   _itemPicture(it) {
-    if (it.kind === "slider") {
-      const node = this._sliderRows && this._sliderRows.picture(it.id, tr("mcu-panel.panel.name-preview", { name: it.name }));
+    if (it.kind === "slider" || it.kind === "design") {
+      const rows = this._designRows && this._designRows[it.tab];
+      const node = rows && rows.picture(it.id, tr("mcu-panel.panel.name-preview", { name: it.name }));
       if (node) return { caption: "", body: html`<div class="item-pic">${node}</div>` };
     }
     let parts = null;
@@ -4247,6 +4315,7 @@ export const _testing = {
   EDITORS_MIN_CONTRACT_REVISION,
   MIN_MAGIC_CARD_FOR_IMAGES,
   MIN_MAGIC_CARD_FOR_SLIDERS,
+  MIN_MAGIC_CARD_FOR_DESIGNS,
   toolEntryUrl: _toolEntryUrl,
   IMAGES_MIN_CONTRACT_REVISION,
   TABS,
