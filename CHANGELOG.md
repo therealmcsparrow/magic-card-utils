@@ -4,9 +4,9 @@ All notable changes to Magic Card Utils are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions use calendar versioning (`YYYY.MM.NN`).
 
-## [2026.12.5-beta.2] - Unreleased
+## [2026.12.5-beta.2] - 2026-12-28
 
-A pre-release. Background animations in a slider need Magic Card 2026.12.06-beta.2. Everything else works with the same Magic Card versions as 2026.12.5-beta.1.
+A pre-release. Background animations in a slider need Magic Card 2026.12.06-beta.2. Everything else works with the same Magic Card versions as 2026.12.5-beta.1. The theme editor, slider builder and Forum shot files come from Magic Card 2026.12.06-beta.2.
 
 ### Added
 - **Background animations in a saved slider.** The slider builder has a Background animations section for the track and the fill, with up to four animations, and the preview plays them. The Library saves, exports and imports them with the slider. Export your sliders before you go back to an older version of Magic Card Utils: it does not know sliders with animations and removes them from the Library.
@@ -515,7 +515,8 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.5-beta.1...HEAD
+[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.5-beta.2...HEAD
+[2026.12.5-beta.2]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.2
 [2026.12.5-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.1
 [2026.12.04]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.04
 [2026.12.03]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.03
