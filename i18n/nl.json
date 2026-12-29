@@ -435,9 +435,17 @@
     "text": "Bibliotheekinhoud",
     "hash": "4f6ae31e"
   },
+  "mcu-panel.panel.light": {
+    "text": "Lamp",
+    "hash": "dbcd5e7b"
+  },
   "mcu-panel.panel.light-and-dark": {
     "text": "Licht en donker",
     "hash": "59644334"
+  },
+  "mcu-panel.panel.lights": {
+    "text": "Lampen",
+    "hash": "18786940"
   },
   "mcu-panel.panel.loading": {
     "text": "Laden",
@@ -602,6 +610,10 @@
   "mcu-panel.panel.new-image": {
     "text": "Nieuwe afbeelding",
     "hash": "1699c319"
+  },
+  "mcu-panel.panel.new-light": {
+    "text": "Nieuwe lamp",
+    "hash": "5c4d9b83"
   },
   "mcu-panel.panel.new-separator": {
     "text": "Nieuwe scheidingslijn",

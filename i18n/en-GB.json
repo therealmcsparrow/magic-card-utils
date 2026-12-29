@@ -613,10 +613,20 @@
     "note": "Accessible name of the row of filter chips at the top of the Library tab.",
     "max": 30
   },
+  "mcu-panel.panel.light": {
+    "text": "Light",
+    "note": "Type of a saved design: a light.",
+    "max": 24
+  },
   "mcu-panel.panel.light-and-dark": {
     "text": "Light and dark",
     "note": "Summary of a theme that has a light and a dark mode.",
     "max": 20
+  },
+  "mcu-panel.panel.lights": {
+    "text": "Lights",
+    "note": "Chip in My designs and on the Home view: the saved light designs.",
+    "max": 24
   },
   "mcu-panel.panel.loading": {
     "text": "Loading",
@@ -851,6 +861,11 @@
   "mcu-panel.panel.new-image": {
     "text": "New image",
     "note": "Quick-create button on the Home view: opens the image editor on an empty image.",
+    "max": 24
+  },
+  "mcu-panel.panel.new-light": {
+    "text": "New light",
+    "note": "Button in My designs and on the Home view: opens the Design studio on an empty light.",
     "max": 24
   },
   "mcu-panel.panel.new-separator": {

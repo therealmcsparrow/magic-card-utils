@@ -296,6 +296,7 @@ DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
     "weather": frozenset("animated_icons show_temperature show_condition show_forecast forecast_days weather_layout item_gap day_names design parts layers".split()),
     "forecast": frozenset("animated_icons num_forecasts show_temperature show_precipitation show_wind forecast_layout item_gap day_names temp_bar design parts layers".split()),
     "separator": frozenset("separator_style separator_color separator_width direction line_shape design parts layers".split()),
+    "light": frozenset("show_brightness show_color_temp show_color show_effect compact light_options design parts layers".split()),
 }
 BUTTON_STATES = frozenset({"off", "on", "unavailable", "pressed", "busy", "done", "failed"})
 BUTTON_STATE_KEYS = frozenset({"design", "icon", "icon_color", "label"})
@@ -313,6 +314,9 @@ PART_NAMES: dict[str, frozenset[str]] = {
     "weather": frozenset({"icon", "temperature", "condition", "forecast", "background"}),
     "forecast": frozenset({"day", "label", "icon", "temperature", "low", "rain", "wind", "range", "background"}),
     "separator": frozenset({"line"}),
+    "light": frozenset({
+        "background", "icon", "name", "state", "brightness", "brightness_fill", "temperature", "color", "effect", "value",
+    }),
 }
 PART_LIMITS = {
     "x": (-100, 100), "y": (-100, 100), "scale": (0.2, 4), "rotate": (-180, 180), "opacity": (0, 1),
@@ -356,6 +360,10 @@ PART_KINDS: dict[str, dict[str, str]] = {
         "background": "background",
     },
     "separator": {"line": "line"},
+    "light": {
+        "background": "background", "icon": "icon", "name": "box", "state": "box", "brightness": "surface",
+        "brightness_fill": "surface", "temperature": "surface", "color": "surface", "effect": "box", "value": "box",
+    },
 }
 _SHAPE = ("w", "h", "skew_x", "skew_y")
 _FILTERS = ("shadows", "blur", "brightness", "saturate", "hue", "looks")
@@ -398,10 +406,12 @@ EFFECTS_MAX = 3
 # the parts of each module that take a fill effect, and those that take an animated background
 FILL_EFFECT_PARTS = {
     "slider": ("fill",), "gauge": ("arc",), "bar": ("fill",), "graphs": ("line", "area"), "separator": ("line",),
+    "light": ("brightness_fill",),
 }
 BACKGROUND_EFFECT_PARTS = {
     "button": ("background",), "gauge": ("arc",), "bar": ("track", "fill"), "graphs": ("area",),
     "clock": ("background",), "weather": ("background",), "forecast": ("background",),
+    "light": ("background",),
 }
 BACKGROUND_KEYS = frozenset(
     {"color", "background", "border_width", "border_color", "radius", "shadow", "opacity"}

@@ -43,6 +43,7 @@ const PREVIEW = {
   weather: { id: "weather.weather_preview", sample: sampleWeather },
   forecast: { id: "weather.forecast_preview", sample: sampleWeather },
   separator: {},
+  light: { id: "light.light_preview", state: "on", attributes: { supported_color_modes: ["color_temp", "hs"], color_mode: "hs", brightness: 180, color_temp_kelvin: 3200, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 170, 60], hs_color: [34, 76], effect_list: ["Rainbow", "Pulse", "Candle"], supported_features: 4 } },
 };
 /** Sliders have a store of their own; the other types share one, where each item says its `module`. */
 const STORE = {

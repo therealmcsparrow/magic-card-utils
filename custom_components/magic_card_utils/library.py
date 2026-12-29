@@ -979,15 +979,46 @@ _LINE_SHAPE = {
 }
 
 
-# the settings of bar, graphs, clock, weather, forecast and separator, by the rules of the card
+_LIGHT_TEXT = _one_of("name", "state", "brightness", "last_changed", "last_updated", "none")
+
+
+def _is_swatches(value: Any) -> bool:
+    return isinstance(value, list) and 0 < len(value) <= 8 and all(
+        bool(re.fullmatch(r"#[0-9a-fA-F]{6}", s)) if isinstance(s, str) else _whole(1000, 40000)(s) for s in value
+    )
+
+
+# `light_options` of a saved design; the effect list belongs to a card and is not part of it
+_LIGHT_OPTIONS = {
+    "layout": _one_of("horizontal", "vertical"),
+    "controls": _one_of("rows", "tabs", "inline"),
+    "collapse_off": _is_flag,
+    "light_color": _is_flag,
+    "primary": _LIGHT_TEXT,
+    "secondary": _LIGHT_TEXT,
+    "icon_shape": _one_of("none", "circle", "rounded", "square"),
+    "slider_style": _one_of("thin", "thick"),
+    "slider_height": _within(4, 60),
+    "color_control": _one_of("picker", "hue", "saturation", "hue_saturation"),
+    "swatches": _is_swatches,
+    "temperature_track": _is_flag,
+    "show_values": _is_flag,
+    "show_icons": _is_flag,
+    "power": _is_flag,
+}
+
+
+# the settings of bar, graphs, clock, weather, forecast, separator and light, by the rules of the card
 _MODULE_CHECKS = {
     **{key: _rule(_is_flag) for key in (
         "fill", "show_points", "show_labels", "show_seconds", "animated_icons", "show_condition",
         "show_forecast", "show_precipitation", "show_wind", "show_extremes", "show_last", "temp_bar", "format_12h", "leading_zero",
+        "show_brightness", "show_color_temp", "show_color", "show_effect", "compact",
     )},
     **{key: _rule(_is_part_colour) for key in ("bar_color", "bar_background", "line_color", "fill_color", "separator_color")},
     "bar_height": _rule(_is_length),
     "bar_options": _rule(_options(_BAR_OPTIONS)),
+    "light_options": _rule(_options(_LIGHT_OPTIONS)),
     "button_options": _rule(_options(_BUTTON_OPTIONS)),
     "start_angle": _rule(_within(-360, 360)),
     "end_angle": _rule(_within(-360, 360)),

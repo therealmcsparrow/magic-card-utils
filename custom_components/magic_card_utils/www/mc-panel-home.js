@@ -9,7 +9,7 @@ export const TAB_IDS = ["home", "templates", "animations", "themes", "library", 
 export const LIBRARY_CHIPS = ["icons", "shapes", "images", "animation-presets", "theme-presets", "designs"];
 
 /** The types in My designs, in order. Each is a chip value of its own (`?chip=buttons`), shown under the Designs chip. */
-export const DESIGN_CHIPS = ["sliders", "buttons", "gauges", "bars", "graphs", "clocks", "weather", "forecasts", "separators"];
+export const DESIGN_CHIPS = ["sliders", "buttons", "gauges", "bars", "graphs", "clocks", "weather", "forecasts", "separators", "lights"];
 
 /** The chip of the row that a chip value belongs to. */
 export const chipOfRow = (chip) => (DESIGN_CHIPS.includes(chip) ? "designs" : chip);

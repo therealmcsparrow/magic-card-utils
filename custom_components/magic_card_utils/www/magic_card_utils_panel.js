@@ -198,6 +198,7 @@ const DESIGN_KINDS = [
   { chip: "weather", module: "weather", icon: "mdi:weather-partly-cloudy", label: () => tr("mcu-panel.panel.weather"), one: () => tr("mcu-panel.panel.weather"), create: () => tr("mcu-panel.panel.new-weather") },
   { chip: "forecasts", module: "forecast", icon: "mdi:calendar-clock", label: () => tr("mcu-panel.panel.forecasts"), one: () => tr("mcu-panel.panel.forecast"), create: () => tr("mcu-panel.panel.new-forecast") },
   { chip: "separators", module: "separator", icon: "mdi:minus", label: () => tr("mcu-panel.panel.separators"), one: () => tr("mcu-panel.panel.separator"), create: () => tr("mcu-panel.panel.new-separator") },
+  { chip: "lights", module: "light", icon: "mdi:lightbulb-outline", label: () => tr("mcu-panel.panel.lights"), one: () => tr("mcu-panel.panel.light"), create: () => tr("mcu-panel.panel.new-light") },
 ];
 const DESIGN_MODULES = ["slider", ...DESIGN_KINDS.map((k) => k.module)];
 const capitalised = (s) => s[0].toUpperCase() + s.slice(1);
