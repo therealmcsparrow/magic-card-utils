@@ -1,11 +1,11 @@
 {
   "version": "2026.12.06-beta.2",
   "files": {
-    "magic-card-design-button.9358094f.js": "c9c343f984a74fa920f489013304521c3e35407b1f78a4aca1e90e6a8230d91f",
-    "magic-card-design-gauge.0efced5b.js": "9cbe2c4fcd3ae4f8fb3f32d34097eb278d0e11fc5af8b6baf0d533f028d6971d",
-    "magic-card-design-parts.35bf813f.js": "461f222f5237528f2f1079b3ae5572857cb829a7fd45b52ba35d5c1704715dc6",
-    "magic-card-design-slider.7ed722ca.js": "9d5e20de5284521707319da15458698b5382c4b59f262a4e14a1056fcc811010",
-    "magic-card-design-studio.js": "09c7b0a70a0213aa9a938d87dd436cd3b5f6236fc08cb999f0362de8be1eb650",
+    "magic-card-design-button.dbaced55.js": "afc5b523b1920e7091b03fe53c24adc8fac47f164ee7d89b981e88691d7f726c",
+    "magic-card-design-gauge.5a392134.js": "d350cd22ef3dda4226ab64467feef7f939abf389302a96cd62157b7346a82e80",
+    "magic-card-design-parts.83019f6c.js": "735f564544ec9883a9f1fa27f22d4454cc539b2c3c11f7d0f138f8056ce2b8ff",
+    "magic-card-design-slider.a16b94dc.js": "e6c607265dcb6c43aa9bba319e04affe00096c7b3cdfe479a0b7f4b542e67ce9",
+    "magic-card-design-studio.js": "ec60bdba00a6647efaa5f12f868a030894c07e0bf84c9fa98edc0bbbde0e214a",
     "magic-card-forum-shot.js": "dc0562cdcd0e94ef9b3d72c3f17f2e4e7514eda6582e9a288675cb8d426baf64",
     "magic-card-google-fonts.1a375ace.js": "89cfe85444a90372a8ca5aae7b2fddf8308ce86ad1ea67a3bce6800ace8859c6",
     "magic-card-i18n-icons.e7b24946.js": "dda70d5f0ab1fbafa4f20f1ec99c3089798f85d65d6c7248e5d76724188ab232",
