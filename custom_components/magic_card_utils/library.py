@@ -953,6 +953,11 @@ _BAR_OPTIONS = {
     "show_min_max": _is_flag,
     "zero": _within(-1e9, 1e9),
     "range_style": _one_of("solid", "segments", "gradient"),
+    "shape": _one_of("line", "circle", "half", "three_quarter"),
+    "size": _within(40, 600),
+    "thickness": _within(2, 30),
+    "cap": _one_of("round", "flat"),
+    "start_angle": _within(-180, 180),
 }
 
 
