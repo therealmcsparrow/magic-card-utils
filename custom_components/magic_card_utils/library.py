@@ -87,7 +87,6 @@ from .library_contract import (
     LAYER_ID_RE,
     LAYER_KIND_LIMITS,
     LAYER_LIMITS,
-    LAYER_SHAPES,
     LAYER_SHOWS,
     LAYER_STATE_MAX_CHARS,
     LAYER_STATES_MAX,
@@ -575,7 +574,6 @@ _LAYER_CHECKS: dict[str, Callable[[Any], bool]] = {
 _LAYER_KIND_CHECKS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "text": {"text": _short_text(LAYER_TEXT_MAX_CHARS), "show": _one_of(*LAYER_SHOWS), "font_family": _is_font},
     "icon": {"icon": _is_icon},
-    "shape": {"shape": _one_of(*LAYER_SHAPES), "border_color": _is_part_colour},
     "svg": {"svg": _is_layer_svg},
 }
 for _kind, _limits in LAYER_KIND_LIMITS.items():

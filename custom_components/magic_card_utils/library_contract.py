@@ -309,11 +309,9 @@ LAYER_LIMITS = {
 LAYER_KIND_LIMITS = {
     "text": {"font_size": (6, 96), "font_weight": (100, 900)},
     "icon": {},
-    "shape": {"radius": (0, 100), "border_width": (0, 12)},
     "svg": {},
 }
 LAYER_SHOWS = ("text", "value", "name", "state")
-LAYER_SHAPES = ("rect", "circle", "line")
 LAYER_ANIMATIONS = ("pulse", "spin", "blink", "float")
 MAX_LAYERS = 20
 LAYER_SVG_MAX_BYTES = 8 * 1024
