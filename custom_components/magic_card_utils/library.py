@@ -956,6 +956,14 @@ _BAR_OPTIONS = {
 }
 
 
+_BUTTON_OPTIONS = {
+    "press": _one_of("shrink", "sink", "glow"),
+    "second_line": _is_flag,
+    "second_attribute": _short_text(LAYER_TEXT_MAX_CHARS),
+    "second_text": _short_text(LAYER_TEXT_MAX_CHARS),
+}
+
+
 _LINE_SHAPE = {
     "length": _within(5, 100),
     "align": _one_of("start", "center", "end"),
@@ -975,6 +983,7 @@ _MODULE_CHECKS = {
     **{key: _rule(_is_part_colour) for key in ("bar_color", "bar_background", "line_color", "fill_color", "separator_color")},
     "bar_height": _rule(_is_length),
     "bar_options": _rule(_options(_BAR_OPTIONS)),
+    "button_options": _rule(_options(_BUTTON_OPTIONS)),
     "start_angle": _rule(_within(-360, 360)),
     "end_angle": _rule(_within(-360, 360)),
     "cap": _rule(_one_of("round", "flat")),
@@ -999,6 +1008,7 @@ _MODULE_CHECKS = {
     "upper_bound": _rule(_within(-1e9, 1e9)),
     "forecast_days": _rule(_within(1, 14)),
     "num_forecasts": _rule(_within(1, 48)),
+    "weather_layout": _rule(_one_of("row", "column")),
     "forecast_layout": _rule(_one_of("row", "list")),
     "item_gap": _rule(_within(0, 40)),
     "day_names": _rule(_one_of("narrow", "short", "long")),

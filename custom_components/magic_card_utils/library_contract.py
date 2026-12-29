@@ -273,7 +273,7 @@ SLIDER_VALUE_KEYS = frozenset(
 DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
     "button": frozenset(
         {
-            "button_style", "icon", "icon_color", "use_entity_color", "show_state", "design", "states", "feedback",
+            "button_options", "button_style", "icon", "icon_color", "use_entity_color", "show_state", "design", "states", "feedback",
             "parts", "layers",
         }
     ),
@@ -293,7 +293,7 @@ DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
         "show_seconds show_date date_format format_12h clock_face marks numerals second_hand leading_zero date_place "
         "design parts layers".split()
     ),
-    "weather": frozenset("animated_icons show_temperature show_condition show_forecast forecast_days design parts layers".split()),
+    "weather": frozenset("animated_icons show_temperature show_condition show_forecast forecast_days weather_layout item_gap day_names design parts layers".split()),
     "forecast": frozenset("animated_icons num_forecasts show_temperature show_precipitation show_wind forecast_layout item_gap day_names temp_bar design parts layers".split()),
     "separator": frozenset("separator_style separator_color separator_width direction line_shape design parts layers".split()),
 }
