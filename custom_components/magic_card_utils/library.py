@@ -83,6 +83,10 @@ from .library_contract import (
     SLIDER_ANIMATION_PRESETS,
     SLIDER_ANIMATION_TEXT_CHARS,
     SLIDER_ANIMATIONS_MAX,
+    BACKGROUND_KEYS,
+    EFFECTS_MAX,
+    FILL_EFFECTS,
+    PLAY_MODES,
     LAYER_ANIMATIONS,
     LAYER_ID_RE,
     LAYER_KIND_LIMITS,
@@ -471,6 +475,8 @@ _ANIMATION_CHECKS: dict[str, Callable[[Any], bool]] = {
     "direction": _one_of("normal", "reverse", "alternate", "alternate-reverse"),
     "intensity": _is_amount,
     "strength": _is_amount,
+    # trigger says always and on; `play` only what it cannot
+    "play": lambda value: _is_play_when(value) and value["mode"] in ("above", "below", "change"),
 }
 
 
@@ -538,6 +544,14 @@ def _is_when(value: Any) -> bool:
     return True
 
 
+def _is_play_when(value: Any) -> bool:
+    if not isinstance(value, dict) or value.get("mode") not in PLAY_MODES:
+        return False
+    if any(key != "mode" and (key != "value" or not _is_number(item)) for key, item in value.items()):
+        return False
+    return value["mode"] not in ("above", "below") or "value" in value
+
+
 def _is_layer_svg(value: Any) -> bool:
     return (
         isinstance(value, str)
@@ -570,6 +584,7 @@ _LAYER_CHECKS: dict[str, Callable[[Any], bool]] = {
     "behind": _is_flag,
     "when": _is_when,
     "animate": _one_of(*LAYER_ANIMATIONS),
+    "play": _is_play_when,
 }
 _LAYER_KIND_CHECKS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "text": {"text": _short_text(LAYER_TEXT_MAX_CHARS), "show": _one_of(*LAYER_SHOWS), "font_family": _is_font},
@@ -590,6 +605,40 @@ def _settings_error(value: dict, checks: dict[str, Callable[[Any], bool]], name:
     return None
 
 
+_EFFECT_CHECKS: dict[str, Callable[[Any], bool]] = {
+    "type": lambda value: isinstance(value, str),
+    "duration": _within(*LAYER_LIMITS["duration"]),
+    "color": _is_part_colour,
+    "play": _is_play_when,
+}
+
+
+def _effect_types(module: str, part: str) -> tuple[str, ...]:
+    arc = module == "gauge" and part == "arc"
+    return (
+        *LAYER_ANIMATIONS,
+        *(FILL_EFFECTS if arc or (module == "slider" and part == "fill") else ()),
+        *(SLIDER_ANIMATION_PRESETS if arc or part == "background" else ()),
+    )
+
+
+def _effects_error(value: Any, module: str, part: str) -> str | None:
+    """Why these are no usable effects of one part, or None when all of them are."""
+    if not isinstance(value, list):
+        return f"{part}: effects must be a list"
+    if len(value) > EFFECTS_MAX:
+        return f"{part}: at most {EFFECTS_MAX} effects"
+    moves = 0
+    for effect in value:
+        if not isinstance(effect, dict) or effect.get("type") not in _effect_types(module, part):
+            return f"{part}: unknown effect"
+        message = _settings_error(effect, _EFFECT_CHECKS, f"{part} effect")
+        if message:
+            return message
+        moves += effect["type"] in LAYER_ANIMATIONS
+    return f"{part}: at most one movement" if moves > 1 else None
+
+
 def _parts_error(value: Any, module: str) -> str | None:
     """Why this is no set of changed parts of a ``module``, or None when all of it is usable."""
     if not isinstance(value, dict):
@@ -599,7 +648,13 @@ def _parts_error(value: Any, module: str) -> str | None:
             return f"Unknown part: {str(name)[:40]}"
         if not isinstance(look, dict):
             return f"{name} must be an object"
-        message = _settings_error(look, _PART_CHECKS, name)
+        checks = _PART_CHECKS
+        if name == "background":
+            checks = {key: check for key, check in checks.items() if key in BACKGROUND_KEYS}
+        settings = {key: item for key, item in look.items() if key != "effects"}
+        message = _settings_error(settings, checks, name)
+        if not message and "effects" in look:
+            message = _effects_error(look["effects"], module, name)
         if message:
             return message
     return None

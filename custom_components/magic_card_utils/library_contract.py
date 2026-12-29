@@ -290,9 +290,9 @@ BUTTON_STATE_KEYS = frozenset({"design", "icon", "icon_color", "label"})
 BUTTON_FEEDBACK_SECONDS = {"wait": (1, 60), "show": (0.5, 10)}
 DESIGN_ENTITY_KEY_RE = re.compile(r"(?:^|_)(?:entity(?:_ids?)?|entities)$")
 # Moved or styled parts and own layers of a slider, button or gauge. Same names and limits as magic-card
-# src/contracts/parts.ts 1.0.0.
+# src/contracts/parts.ts 1.1.0.
 PART_NAMES: dict[str, frozenset[str]] = {
-    "button": frozenset({"icon", "label", "state"}),
+    "button": frozenset({"icon", "label", "state", "background"}),
     "gauge": frozenset({"arc", "ranges", "ticks", "needle", "value", "unit", "name", "limits"}),
     "slider": frozenset({"track", "fill", "handle", "value", "icon", "ticks"}),
 }
@@ -313,6 +313,13 @@ LAYER_KIND_LIMITS = {
 }
 LAYER_SHOWS = ("text", "value", "name", "state")
 LAYER_ANIMATIONS = ("pulse", "spin", "blink", "float")
+# effects of a part: a movement is one of LAYER_ANIMATIONS, a background one of SLIDER_ANIMATION_PRESETS
+FILL_EFFECTS = ("stripes", "shine", "wave", "glow")
+EFFECTS_MAX = 3
+BACKGROUND_KEYS = frozenset(
+    {"color", "background", "border_width", "border_color", "radius", "shadow", "opacity"}
+)
+PLAY_MODES = ("always", "on", "above", "below", "change")
 MAX_LAYERS = 20
 LAYER_SVG_MAX_BYTES = 8 * 1024
 LAYERS_SVG_MAX_BYTES = 12 * 1024
