@@ -43,6 +43,22 @@
     "text": "Terug naar de lijst",
     "hash": "79b6c5ff"
   },
+  "mcu-panel.panel.bar": {
+    "text": "Balk",
+    "hash": "95d64cac"
+  },
+  "mcu-panel.panel.bars": {
+    "text": "Balken",
+    "hash": "f2c35269"
+  },
+  "mcu-panel.panel.button": {
+    "text": "Knop",
+    "hash": "707eab0c"
+  },
+  "mcu-panel.panel.buttons": {
+    "text": "Knoppen",
+    "hash": "d452583a"
+  },
   "mcu-panel.panel.cancel": {
     "text": "Annuleren",
     "hash": "19766ed6"
@@ -74,6 +90,14 @@
   "mcu-panel.panel.choose-an-image": {
     "text": "Kies een afbeelding",
     "hash": "ceed9fd5"
+  },
+  "mcu-panel.panel.clock": {
+    "text": "Klok",
+    "hash": "93ff9273"
+  },
+  "mcu-panel.panel.clocks": {
+    "text": "Klokken",
+    "hash": "ade6b165"
   },
   "mcu-panel.panel.close": {
     "text": "Sluiten",
@@ -179,6 +203,10 @@
     "text": "Beschrijving",
     "hash": "526e0087"
   },
+  "mcu-panel.panel.design-type": {
+    "text": "Soort ontwerp",
+    "hash": "732fba91"
+  },
   "mcu-panel.panel.details": {
     "text": "Details",
     "hash": "45989de4"
@@ -283,6 +311,14 @@
     "text": "Lettertypen van {hosts}",
     "hash": "9f44f4ca"
   },
+  "mcu-panel.panel.forecast": {
+    "text": "Voorspelling",
+    "hash": "75205de8"
+  },
+  "mcu-panel.panel.forecasts": {
+    "text": "Voorspellingen",
+    "hash": "075c7457"
+  },
   "mcu-panel.panel.forum-admin-only": {
     "text": "Alleen het standaarddashboard wordt getoond, omdat het tonen van de andere dashboards een beheerdersaccount vraagt.",
     "hash": "705163a8"
@@ -294,6 +330,22 @@
   "mcu-panel.panel.forum-shot-intro": {
     "text": "Kies een van je Magic Cards en bewaar die als afbeelding om op een forum te plaatsen.",
     "hash": "87c3964a"
+  },
+  "mcu-panel.panel.gauge": {
+    "text": "Meter",
+    "hash": "f6d8f4c8"
+  },
+  "mcu-panel.panel.gauges": {
+    "text": "Meters",
+    "hash": "8f29ebdc"
+  },
+  "mcu-panel.panel.graph": {
+    "text": "Grafiek",
+    "hash": "32ab018f"
+  },
+  "mcu-panel.panel.graphs": {
+    "text": "Grafieken",
+    "hash": "49df72d3"
   },
   "mcu-panel.panel.home": {
     "text": "Start",
@@ -308,8 +360,8 @@
     "hash": "eae96e02"
   },
   "mcu-panel.panel.icons-shapes-images-and-presets": {
-    "text": "Pictogrammen, vormen, afbeeldingen, schuifregelaars en presets.",
-    "hash": "0c1b7f15"
+    "text": "Pictogrammen, vormen, afbeeldingen, presets en je ontwerpen.",
+    "hash": "1d5f98a5"
   },
   "mcu-panel.panel.id": {
     "text": "ID",
@@ -347,9 +399,9 @@
     "text": "Installeer Magic Card om hier afbeeldingen te tekenen.",
     "hash": "0fdc1e5b"
   },
-  "mcu-panel.panel.install-magic-card-to-make-sliders-here": {
-    "text": "Installeer Magic Card om hier schuifregelaars te maken.",
-    "hash": "ecebf75d"
+  "mcu-panel.panel.install-magic-card-to-make-designs-here": {
+    "text": "Installeer Magic Card om hier ontwerpen te maken.",
+    "hash": "68f0cf9c"
   },
   "mcu-panel.panel.kind": {
     "text": "Soort",
@@ -383,9 +435,17 @@
     "text": "Bibliotheekinhoud",
     "hash": "4f6ae31e"
   },
+  "mcu-panel.panel.light": {
+    "text": "Lamp",
+    "hash": "dbcd5e7b"
+  },
   "mcu-panel.panel.light-and-dark": {
     "text": "Licht en donker",
     "hash": "59644334"
+  },
+  "mcu-panel.panel.lights": {
+    "text": "Lampen",
+    "hash": "18786940"
   },
   "mcu-panel.panel.loading": {
     "text": "Laden",
@@ -463,9 +523,9 @@
     "text": "Magic Card {version} is te oud voor Magic Card Utils (API-versie {min} of nieuwer nodig). Werk Magic Card bij.",
     "hash": "ecaa55e6"
   },
-  "mcu-panel.panel.making-sliders-here-needs-magic-card": {
-    "text": "Om hier schuifregelaars te maken is Magic Card {version} of nieuwer nodig. Werk Magic Card bij.",
-    "hash": "62eb43b7"
+  "mcu-panel.panel.making-designs-here-needs-magic-card": {
+    "text": "Voor deze ontwerpen is Magic Card {version} of nieuwer nodig. Werk Magic Card bij.",
+    "hash": "fb45afbb"
   },
   "mcu-panel.panel.making-the-picture": {
     "text": "De afbeelding wordt gemaakt…",
@@ -482,6 +542,10 @@
   "mcu-panel.panel.more-actions-for-name": {
     "text": "Meer acties voor {name}",
     "hash": "fa2c04db"
+  },
+  "mcu-panel.panel.my-designs": {
+    "text": "Mijn ontwerpen",
+    "hash": "60b1c470"
   },
   "mcu-panel.panel.n-linked-cards": {
     "text": "{n, plural, one {# gekoppelde kaart} other {# gekoppelde kaarten}}",
@@ -515,6 +579,30 @@
     "text": "Nieuwe animatie",
     "hash": "cd620440"
   },
+  "mcu-panel.panel.new-bar": {
+    "text": "Nieuwe balk",
+    "hash": "9c4e7adc"
+  },
+  "mcu-panel.panel.new-button": {
+    "text": "Nieuwe knop",
+    "hash": "c499cbe3"
+  },
+  "mcu-panel.panel.new-clock": {
+    "text": "Nieuwe klok",
+    "hash": "f4188a1f"
+  },
+  "mcu-panel.panel.new-forecast": {
+    "text": "Nieuwe voorspelling",
+    "hash": "20a2bdd4"
+  },
+  "mcu-panel.panel.new-gauge": {
+    "text": "Nieuwe meter",
+    "hash": "c8f11dbe"
+  },
+  "mcu-panel.panel.new-graph": {
+    "text": "Nieuwe grafiek",
+    "hash": "7ed8c091"
+  },
   "mcu-panel.panel.new-icon": {
     "text": "Nieuw pictogram",
     "hash": "01e1cc9d"
@@ -522,6 +610,14 @@
   "mcu-panel.panel.new-image": {
     "text": "Nieuwe afbeelding",
     "hash": "1699c319"
+  },
+  "mcu-panel.panel.new-light": {
+    "text": "Nieuwe lamp",
+    "hash": "5c4d9b83"
+  },
+  "mcu-panel.panel.new-separator": {
+    "text": "Nieuwe scheidingslijn",
+    "hash": "abe62951"
   },
   "mcu-panel.panel.new-shape": {
     "text": "Nieuwe vorm",
@@ -542,6 +638,10 @@
   "mcu-panel.panel.new-theme": {
     "text": "Nieuw thema",
     "hash": "56ce19dd"
+  },
+  "mcu-panel.panel.new-weather": {
+    "text": "Nieuw weerontwerp",
+    "hash": "e165174b"
   },
   "mcu-panel.panel.no-animations-match-search": {
     "text": "Geen animaties komen overeen met je zoekopdracht.",
@@ -619,9 +719,9 @@
     "text": "Alleen beheerders kunnen pictogrammen en vormen maken of wijzigen.",
     "hash": "a634e825"
   },
-  "mcu-panel.panel.only-administrators-can-create-or-change-sliders": {
-    "text": "Alleen beheerders kunnen schuifregelaars maken of wijzigen.",
-    "hash": "946b6281"
+  "mcu-panel.panel.only-administrators-can-create-or-change-designs": {
+    "text": "Alleen beheerders kunnen ontwerpen maken of wijzigen.",
+    "hash": "d19a3dd7"
   },
   "mcu-panel.panel.open-in-studio": {
     "text": "Openen in de studio",
@@ -759,6 +859,14 @@
     "text": "Geselecteerd",
     "hash": "57fd7a0c"
   },
+  "mcu-panel.panel.separator": {
+    "text": "Scheidingslijn",
+    "hash": "be237eda"
+  },
+  "mcu-panel.panel.separators": {
+    "text": "Scheidingslijnen",
+    "hash": "194465bc"
+  },
   "mcu-panel.panel.shape": {
     "text": "Vorm",
     "hash": "e0e49270"
@@ -807,6 +915,14 @@
     "text": "Sjablonen",
     "hash": "56b564b7"
   },
+  "mcu-panel.panel.that-design-could-not-be-read-try-again": {
+    "text": "Dat ontwerp kon niet worden gelezen. Probeer het opnieuw.",
+    "hash": "92a84278"
+  },
+  "mcu-panel.panel.that-design-no-longer-exists": {
+    "text": "Dat ontwerp bestaat niet meer.",
+    "hash": "9d048fab"
+  },
   "mcu-panel.panel.that-file-has-no-templates-to-import": {
     "text": "Dat bestand bevat geen sjablonen om te importeren.",
     "hash": "3f0dea95"
@@ -822,14 +938,6 @@
   "mcu-panel.panel.that-shape-no-longer-exists": {
     "text": "Die vorm bestaat niet meer.",
     "hash": "10a53b14"
-  },
-  "mcu-panel.panel.that-slider-could-not-be-read-try-again": {
-    "text": "Die schuifregelaar kon niet worden gelezen. Probeer het opnieuw.",
-    "hash": "9279c697"
-  },
-  "mcu-panel.panel.that-slider-no-longer-exists": {
-    "text": "Die schuifregelaar bestaat niet meer.",
-    "hash": "f020d007"
   },
   "mcu-panel.panel.the-animation-could-not-be-deleted": {
     "text": "De animatie kon niet worden verwijderd",
@@ -986,6 +1094,10 @@
   "mcu-panel.panel.view-yaml": {
     "text": "YAML bekijken",
     "hash": "aaaafeac"
+  },
+  "mcu-panel.panel.weather": {
+    "text": "Weer",
+    "hash": "a0bba638"
   },
   "mcu-panel.panel.yaml": {
     "text": "YAML",

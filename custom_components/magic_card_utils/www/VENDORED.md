@@ -80,9 +80,9 @@ The panel imports `t`, `tx` and `locale` from `mc-i18n-panel.js`, already bound 
 | Field | Value |
 | --- | --- |
 | Files | `mc-i18n.js`, `mc-i18n-panel.js` |
-| Magic Card commit | the Magic Card main commit written in `.magic-card-ref` (2026.12.06-beta.2), for both files |
+| Magic Card commit | the Magic Card main commit written in `.magic-card-ref` (2026.12.06-beta.3), for both files |
 | SHA-256 `mc-i18n.js` | `cdef081bbbe418f71af0c2f6e0d2728655d9a1019c6be95654eb61d318a6e1f5` |
-| SHA-256 `mc-i18n-panel.js` | `9fe4aa23f519d2b2f2a784301f17648e40da495dd457432270e6161d02724a52` |
+| SHA-256 `mc-i18n-panel.js` | `25b74cfd3c25743403dcfe18bdfa65c278a1dda0f028fa5e7a3b4cc4cd3b501e` |
 | Sources in this repo | `magic_card_utils_panel.js` (the `tr()` calls), `i18n/en-GB.json` (English, notes and length limits), `i18n/nl.json` (written by hand, with the hash of the English it was made from), `i18n/en-US.json` (generated) |
 
 The exporter reads the panel source and runs the drift checks: every message is a literal, has an en-US and a nl
@@ -124,19 +124,20 @@ section 3): converted to WOFF2 and reduced to a subset of the characters. It kee
 name, keeps the copyright notice and licence, is distributed under the same licence and is never sold on
 its own. The licence covers the font only, not Magic Card Utils.
 
-# Generated: Magic Card theme editor, slider builder and forum shot
+# Generated: Magic Card theme editor, Design studio and forum shot
 
-`magic-card-theme-editor.js`, `magic-card-slider-builder.js`, `magic-card-forum-shot.js` and the hashed chunks next to them
-(`magic-card-google-fonts.*.js`, `magic-card-i18n-icons.*.js`, `magic-card-i18n-labels.*.js`,
-`magic-card-icon-library.*.js`, `magic-card-studio-fonts.*.js`, `magic-card-svg-css.*.js`,
+`magic-card-theme-editor.js`, `magic-card-design-studio.js`, `magic-card-forum-shot.js` and the hashed chunks next to them
+(`magic-card-design-button.*.js`, `magic-card-design-gauge.*.js`, `magic-card-design-slider.*.js`,
+`magic-card-google-fonts.*.js`, `magic-card-i18n-icons.*.js`, `magic-card-i18n-labels.*.js`,
+`magic-card-icon-library.*.js`, `magic-card-path-core.*.js`, `magic-card-shape-path.*.js`, `magic-card-studio-fonts.*.js`, `magic-card-svg-css.*.js`,
 `magic-card-theme-presets.*.js`) are built from the
 Magic Card repository by `tools/export-utils-tools.mjs`. They are generated, never edited by hand. Magic Card is
 open source and these files are its own code; the third-party parts bundled into them are listed below.
 
 | Field | Value |
 | --- | --- |
-| Magic Card version | `2026.12.06-beta.2` (`magic-card-tools.json`, `version`) |
-| Magic Card commit | `6d7527a5fe232fa7d01106134e6799b2dba69b8d`, recorded in `.magic-card-ref` |
+| Magic Card version | `2026.12.06-beta.3` (`magic-card-tools.json`, `version`) |
+| Magic Card commit | `36c88d5113ab5906760fa7484fa3c87596227bac`, recorded in `.magic-card-ref` |
 | SHA-256 | one per file in `magic-card-tools.json`, `files` |
 | Bundled components | `magic-card-tools.json`, `bundled` (the export writes it, so it is the list to check) |
 

@@ -34,8 +34,8 @@ unsubscribe(); // when your element disconnects
 | `get_animations`, `subscribe_animations` | Any signed-in user |
 | `save_animation`, `delete_animation` | Admin users |
 | `themes_list`, `themes_get`, `themes_save`, `themes_delete` | Admin users |
-| `icons_list`, `icons_get`, `shapes_list`, `images_list`, `images_get`, `theme_presets_list`, `sliders_list`, `sliders_get`, `subscribe_library` | Any signed-in user |
-| `icons_save`, `icons_delete`, `shapes_save`, `shapes_delete`, `images_save`, `images_delete`, `theme_presets_save`, `theme_presets_delete`, `sliders_save`, `sliders_delete` | Admin users |
+| `icons_list`, `icons_get`, `shapes_list`, `images_list`, `images_get`, `theme_presets_list`, `sliders_list`, `sliders_get`, `designs_list`, `designs_get`, `subscribe_library` | Any signed-in user |
+| `icons_save`, `icons_delete`, `shapes_save`, `shapes_delete`, `images_save`, `images_delete`, `theme_presets_save`, `theme_presets_delete`, `sliders_save`, `sliders_delete`, `designs_save`, `designs_delete` | Admin users |
 | `get_settings`, `card_suggestions/list` | Any signed-in user |
 
 A non-admin user calling an admin command gets Home Assistant's `unauthorized` error.
@@ -66,7 +66,11 @@ All these commands have the prefix `magic_card_utils/`, for example `magic_card_
 | `sliders_get` | `ids`, up to 100 | Gets the sliders with those ids, with their drawings; unknown ids are left out |
 | `sliders_save` | `slider`, optional `base_updated_at` | Saves a slider |
 | `sliders_delete` | `slider_id` | Deletes a slider |
-| `subscribe_library` | none | Sends `saved` and `deleted` events for icons, shapes, images, theme presets and sliders |
+| `designs_list` | none | Lists the button and gauge designs |
+| `designs_get` | `ids`, up to 100 | Gets the designs with those ids; unknown ids are left out |
+| `designs_save` | `design`, optional `base_updated_at` | Saves a design; its `module` is `button` or `gauge` |
+| `designs_delete` | `design_id` | Deletes a design |
+| `subscribe_library` | none | Sends `saved` and `deleted` events for icons, shapes, images, theme presets, sliders and designs |
 
 Limits:
 
@@ -74,7 +78,8 @@ Limits:
 -   200 shapes, each up to 8 KiB, with 3 to 64 points.
 -   200 images, each up to 256 KiB. A save over the limit answers `invalid_format` with `too_large`; a text the library refuses answers `forbidden_text` with the word.
 -   100 theme presets, each up to 32 KiB.
--   100 sliders, each up to 48 KiB, with up to 32 KiB of drawings.
+-   100 sliders, each up to 80 KiB, with up to 32 KiB of drawings.
+-   100 designs of all other modules together, each up to 48 KiB.
 
 A dashboard loads the shape list only when a card on it uses a library shape. A dashboard with no such card sends only the `subscribe_library` subscription.
 

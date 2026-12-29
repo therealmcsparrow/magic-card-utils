@@ -791,7 +791,7 @@ export const draftingStyles = [
     .shapes-host,
     .anim-presets-host,
     .theme-presets-host,
-    .sliders-host {
+    .designs-host {
       display: flex;
       flex: 1 1 auto;
       flex-direction: column;
@@ -804,7 +804,7 @@ export const draftingStyles = [
     .shapes-host[hidden],
     .anim-presets-host[hidden],
     .theme-presets-host[hidden],
-    .sliders-host[hidden] {
+    .designs-host[hidden] {
       display: none;
     }
     .lib-toolbar {
@@ -815,7 +815,7 @@ export const draftingStyles = [
     .shapes-host.cards,
     .anim-presets-host.cards,
     .theme-presets-host.cards,
-    .sliders-host.cards {
+    .designs-host.cards {
       padding-top: var(--bp-s3);
     }
     .images-hint {
@@ -929,7 +929,7 @@ export const draftingStyles = [
       max-height: 160px;
       object-fit: contain;
     }
-    .slider-pic {
+    .design-pic {
       width: 100%;
       min-height: 56px;
       pointer-events: none;

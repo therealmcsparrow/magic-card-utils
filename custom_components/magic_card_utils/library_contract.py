@@ -1,4 +1,4 @@
-"""Contract: mcu-library 1.6.0. Saved icons, shapes, theme presets and sliders for Magic Card; the images part is library_images_contract.py, implemented in images.py.
+"""Contract: mcu-library 1.9.0. Saved icons, shapes, theme presets, sliders and designs for Magic Card; the images part is library_images_contract.py, implemented in images.py.
 
 TypeScript mirror (same version, field names and rules): magic-card
 src/contracts/mcu-library.ts. Decision records: magic-card docs/adr/0018, 0020, 0022 and 0027.
@@ -36,6 +36,7 @@ Entries that fail validation on load are dropped with a warning (as animations.p
 store needs no migration (it starts empty); the icons and shapes stores keep STORAGE_VERSION 1
 (author / description are optional, old entries stay valid).
 (1.5.0) Store(hass, STORAGE_VERSION, STORAGE_KEY_SLIDERS) -> {"sliders": {id: SavedSlider}}, a new store that starts empty.
+(1.7.0) Store(hass, STORAGE_VERSION, STORAGE_KEY_DESIGNS) -> {"designs": {id: SavedDesign}}, a new store that starts empty.
 
 Commands (``type``: request -> result). Reads: any authenticated user (cards render for non-admin
 users), registered with @callback or @async_response, never @require_admin. Writes:
@@ -56,10 +57,16 @@ users), registered with @callback or @async_response, never @require_admin. Writ
 - (1.5.0) CMD_SLIDERS_SAVE   {slider: SavedSliderInput, base_updated_at?: str} -> {slider: SavedSlider}
                               (id is optional: without one the server makes a new id)
 - (1.5.0) CMD_SLIDERS_DELETE {slider_id: str} -> {}  (unknown id: success)
+- (1.7.0) CMD_DESIGNS_LIST   {} -> {designs: [SavedDesign]}  (full items)
+- (1.7.0) CMD_DESIGNS_GET    {ids: [str] (1..100)} -> {designs: [SavedDesign]}  (unknown ids left out)
+- (1.7.0) CMD_DESIGNS_SAVE   {design: SavedDesignInput, base_updated_at?: str} -> {design: SavedDesign}
+                              (id is optional: without one the server makes a new id)
+- (1.7.0) CMD_DESIGNS_DELETE {design_id: str} -> {}  (unknown id: success)
 - CMD_SUBSCRIBE     {} -> events {action: "saved", kind: "icons", icon: IconSummary}
                               | {action: "saved", kind: "shapes", shape: SavedShape}
                               | {action: "saved", kind: "theme_presets", theme_preset: SavedThemePreset}
                               | {action: "saved", kind: "sliders", slider: SliderSummary}
+                              | {action: "saved", kind: "designs", design: SavedDesign}
                               | {action: "deleted", kind, id}
   (dispatcher signal SIGNAL_LIBRARY_UPDATED; no initial state. Clients ignore a kind they do not know.)
 
@@ -100,6 +107,17 @@ Validation (defence in depth; Magic Card sanitises every SVG again before use):
   No other key: an entity belongs to the card that uses the slider. One bad entry refuses the value. A text is at most
   SLIDER_ANIMATION_TEXT_CHARS UTF-16 units; id and state hold no template; color, duration, delay and easing are
   printable ASCII. Magic Card takes exactly the same entries (src/look-editor/slider/saved-values.ts).
+- (1.7.0; 1.8.0 adds bar, graphs, clock, weather, forecast, separator) design: the look of a button or a gauge. Compact JSON without created_at / updated_at <= DESIGN_MAX_BYTES UTF-8.
+  module: "button" or "gauge", and it stays what it was when the design was made. values: dict with keys in
+  DESIGN_VALUE_KEYS[module]; every value is text, a finite number, a bool, or a list / object of those nested at most
+  SLIDER_VALUE_MAX_DEPTH deep. No text holds a template, and no key at any depth names an entity (DESIGN_ENTITY_KEY_RE):
+  the entity belongs to the card that uses the design. states: dict with keys in BUTTON_STATES, each an object with keys
+  in BUTTON_STATE_KEYS. feedback: {enabled?: bool, wait?: 1..60, show?: 0.5..10}, in seconds. severity: colour ranges on
+  a scale of 0 to 100; Magic Card fits them to the range of the card.
+- (1.7.0) parts and layers, in the values of a slider or a design: moved or styled parts (names in PART_NAMES[module],
+  settings within PART_LIMITS) and at most MAX_LAYERS own layers. A drawing of a layer follows the rules of the slider
+  drawings, <= LAYER_SVG_MAX_BYTES, all of them together <= LAYERS_SVG_MAX_BYTES. Magic Card takes exactly the same
+  (src/parts/values.ts).
 Error codes below; field errors as error["errors"] = [{path, message}] (as animations.py).
 
 Theme editor backend adapter (r3, www/magic_card_utils_panel.js, magic-card theme-editor 1.1.0):
@@ -173,8 +191,8 @@ from __future__ import annotations
 import re
 from typing import Literal, NotRequired, TypedDict
 
-MCU_LIBRARY_CONTRACT_VERSION = "1.6.0"
-MCU_LIBRARY_CONTRACT_REVISION = 5
+MCU_LIBRARY_CONTRACT_VERSION = "1.9.0"
+MCU_LIBRARY_CONTRACT_REVISION = 7
 PROVIDER_API_VERSION = 1
 
 STORAGE_VERSION = 1
@@ -182,6 +200,7 @@ STORAGE_KEY_ICONS = "magic_card_utils.icons"
 STORAGE_KEY_SHAPES = "magic_card_utils.shapes"
 STORAGE_KEY_THEME_PRESETS = "magic_card_utils.theme_presets"
 STORAGE_KEY_SLIDERS = "magic_card_utils.sliders"
+STORAGE_KEY_DESIGNS = "magic_card_utils.designs"
 SIGNAL_LIBRARY_UPDATED = "magic_card_utils_library_updated"
 
 PROVIDER_URL = "/magic_card_utils_static/magic_card_utils_library.js"
@@ -209,6 +228,10 @@ CMD_SLIDERS_LIST = "magic_card_utils/sliders_list"
 CMD_SLIDERS_GET = "magic_card_utils/sliders_get"
 CMD_SLIDERS_SAVE = "magic_card_utils/sliders_save"
 CMD_SLIDERS_DELETE = "magic_card_utils/sliders_delete"
+CMD_DESIGNS_LIST = "magic_card_utils/designs_list"
+CMD_DESIGNS_GET = "magic_card_utils/designs_get"
+CMD_DESIGNS_SAVE = "magic_card_utils/designs_save"
+CMD_DESIGNS_DELETE = "magic_card_utils/designs_delete"
 CMD_SUBSCRIBE = "magic_card_utils/subscribe_library"
 
 LIBRARY_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}\Z")
@@ -226,23 +249,182 @@ MAX_THEME_PRESETS = 100
 THEME_PRESET_MAX_BYTES = 32 * 1024
 THEME_VALUE_MAX_CHARS = 1024
 MAX_SLIDERS = 100
-SLIDER_MAX_BYTES = 48 * 1024
+SLIDER_MAX_BYTES = 80 * 1024
 SLIDER_DRAWINGS_MAX_BYTES = 32 * 1024
 SLIDER_VALUE_MAX_DEPTH = 8
+MAX_DESIGNS = 100
+DESIGN_MAX_BYTES = 48 * 1024
 DRAWING_HANDLE_MIN_PX = 8
 DRAWING_HANDLE_MAX_PX = 96
 DRAWING_PARTS = ("track", "fill", "handle")
-# The look and colours of a slider. The keys that belong to the card where it is used are not here: entity, range,
-# direction, live, stops, snap and tick_every. Same list as magic-card src/contracts/mcu-library.ts SLIDER_VALUE_KEYS.
+# The look and colours of a slider, and min, max and step when they are filled in. The keys that belong to the card
+# where it is used are not here: entities, direction, live, stops, snap and tick_every. Same list as magic-card src/contracts/mcu-library.ts SLIDER_VALUE_KEYS.
 SLIDER_VALUE_KEYS = frozenset(
     {
         "track_style", "track_thickness", "track_radius", "segments", "segment_gap", "glass_blur", "fill_mode",
         "slider_color_to", "use_entity_color", "show_icon", "icon", "icon_position", "thumb", "thumb_size",
         "thumb_border", "thumb_border_color", "thumb_glow", "thumb_icon", "value_position", "ticks", "show_limits",
         "track_shape", "track_shape_options", "slider_color", "track_color", "show_value",
-        "slider_animations",
+        "slider_animations", "parts", "layers", "severity", "range_style", "range", "range_gap", "min", "max", "step",
     }
 )
+# The look of a button or a gauge. Entity, attribute, actions, range and whether a gauge can be turned belong to the card.
+# Same lists as magic-card src/contracts/mcu-library.ts DESIGN_VALUE_KEYS.
+DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
+    "button": frozenset(
+        {
+            "button_options", "button_style", "icon", "icon_color", "use_entity_color", "show_state", "design", "states", "feedback",
+            "parts", "layers",
+        }
+    ),
+    "gauge": frozenset(
+        {
+            "gauge_style", "start_angle", "end_angle", "cap", "range_gap", "minor_ticks", "value_position", "needle", "needle_style", "needle_color", "track_color", "range_style", "show_name",
+            "show_unit", "show_min_max", "ticks", "thickness", "size", "value_size", "value_range_color", "severity",
+            "design", "parts", "layers",
+        }
+    ),
+    "bar": frozenset("bar_height bar_color bar_background show_value direction severity bar_options design parts layers".split()),
+    "graphs": frozenset(
+        "line_color line_width fill fill_color show_points show_labels curve line_style grid_lines show_extremes "
+        "show_last lower_bound upper_bound severity design parts layers".split()
+    ),
+    "clock": frozenset(
+        "show_seconds show_date date_format format_12h clock_face marks numerals second_hand leading_zero date_place "
+        "design parts layers".split()
+    ),
+    "weather": frozenset("animated_icons show_temperature show_condition show_forecast forecast_days weather_layout item_gap day_names design parts layers".split()),
+    "forecast": frozenset("animated_icons num_forecasts show_temperature show_precipitation show_wind forecast_layout item_gap day_names temp_bar design parts layers".split()),
+    "separator": frozenset("separator_style separator_color separator_width direction line_shape design parts layers".split()),
+    "light": frozenset("show_brightness show_color_temp show_color show_effect compact light_options design parts layers".split()),
+}
+BUTTON_STATES = frozenset({"off", "on", "unavailable", "pressed", "busy", "done", "failed"})
+BUTTON_STATE_KEYS = frozenset({"design", "icon", "icon_color", "label"})
+BUTTON_FEEDBACK_SECONDS = {"wait": (1, 60), "show": (0.5, 10)}
+DESIGN_ENTITY_KEY_RE = re.compile(r"(?:^|_)(?:entity(?:_ids?)?|entities)$")
+# Moved or styled parts and own layers of a design. Same names and limits as magic-card
+# src/contracts/parts.ts 1.3.0.
+PART_NAMES: dict[str, frozenset[str]] = {
+    "button": frozenset({"icon", "label", "state", "background"}),
+    "gauge": frozenset({"arc", "ranges", "ticks", "needle", "value", "unit", "name", "limits"}),
+    "slider": frozenset({"track", "fill", "handle", "handle_high", "value", "value_high", "icon", "ticks"}),
+    "bar": frozenset({"track", "fill", "value"}),
+    "graphs": frozenset({"line", "area", "points", "name", "meta"}),
+    "clock": frozenset({"time", "date", "face", "marks", "hour", "minute", "second", "background"}),
+    "weather": frozenset({"icon", "temperature", "condition", "forecast", "background"}),
+    "forecast": frozenset({"day", "label", "icon", "temperature", "low", "rain", "wind", "range", "background"}),
+    "separator": frozenset({"line"}),
+    "light": frozenset({
+        "background", "icon", "name", "state", "brightness", "brightness_fill", "temperature", "color", "effect", "value",
+    }),
+}
+PART_LIMITS = {
+    "x": (-100, 100), "y": (-100, 100), "scale": (0.2, 4), "rotate": (-180, 180), "opacity": (0, 1),
+    "font_size": (6, 96), "font_weight": (100, 900), "letter_spacing": (-5, 20), "border_width": (0, 12),
+    "radius": (0, 100), "padding": (0, 40),
+    "w": (20, 400), "h": (20, 400), "skew_x": (-60, 60), "skew_y": (-60, 60),
+    "blur": (0, 20), "brightness": (0, 3), "saturate": (0, 3), "hue": (-180, 180),
+}
+BORDER_STYLES = ("solid", "dashed", "dotted", "double")
+BORDER_SIDES = ("top", "right", "bottom", "left")
+GRADIENT_TYPES = ("linear", "radial", "conic")
+GRADIENT_STOPS = (2, 6)
+SHADOWS_MAX = 3
+LOOKS_MAX = 8
+LOOK_MODES = ("on", "off", "above", "below", "between", "state")
+EFFECT_LIMITS = {
+    "angle": (0, 360), "at": (0, 100), "offset": (-50, 50), "shadow_blur": (0, 50), "spread": (-20, 20),
+    "outline_width": (0, 6), "corner": (0, 100), "side_width": (0, 12),
+}
+# the kind of every part, which says what settings it takes
+PART_KINDS: dict[str, dict[str, str]] = {
+    "button": {"icon": "icon", "label": "box", "state": "box", "background": "background"},
+    "gauge": {
+        "arc": "shape", "ranges": "shape", "ticks": "shape", "needle": "shape", "value": "label", "unit": "piece",
+        "name": "box", "limits": "shape",
+    },
+    "slider": {
+        "track": "surface", "fill": "surface", "handle": "surface", "handle_high": "surface",
+        "value": "box", "value_high": "box", "icon": "icon", "ticks": "box",
+    },
+    "bar": {"track": "surface", "fill": "surface", "value": "box"},
+    "graphs": {"line": "shape", "area": "shape", "points": "shape", "name": "box", "meta": "box"},
+    "clock": {
+        "time": "box", "date": "box", "face": "shape", "marks": "shape", "hour": "shape", "minute": "shape",
+        "second": "shape", "background": "background",
+    },
+    "weather": {"icon": "icon", "temperature": "box", "condition": "box", "forecast": "box", "background": "background"},
+    "forecast": {
+        "day": "box", "label": "box", "icon": "icon", "temperature": "box", "low": "box", "rain": "box", "wind": "box",
+        "range": "box",
+        "background": "background",
+    },
+    "separator": {"line": "line"},
+    "light": {
+        "background": "background", "icon": "icon", "name": "box", "state": "box", "brightness": "surface",
+        "brightness_fill": "surface", "temperature": "surface", "color": "surface", "effect": "box", "value": "box",
+    },
+}
+_SHAPE = ("w", "h", "skew_x", "skew_y")
+_FILTERS = ("shadows", "blur", "brightness", "saturate", "hue", "looks")
+_FRAME = ("corners", "border_style", "borders")
+# the settings added to the common ones, and to those of a background, by kind
+KIND_KEYS: dict[str, tuple[str, ...]] = {
+    "box": (*_SHAPE, *_FRAME, "gradient", "text_outline", *_FILTERS),
+    "icon": (*_SHAPE, *_FRAME, *_FILTERS),
+    "surface": (*_SHAPE, *_FRAME, "gradient", *_FILTERS),
+    "background": (*_FRAME, "gradient", *_FILTERS),
+    "line": (*_SHAPE, "corners", "border_style", "gradient", *_FILTERS),
+    "shape": (*_SHAPE, "gradient", *_FILTERS),
+    "label": (*_SHAPE, "gradient", "text_outline", *_FILTERS),
+    "piece": ("text_outline", "looks"),
+}
+COMMON_KEYS = (
+    "x", "y", "scale", "rotate", "hidden", "opacity", "color", "font_size", "font_weight", "font_family",
+    "letter_spacing", "background", "border_width", "border_color", "radius", "padding", "shadow",
+)
+LAYER_EFFECT_KEYS = ("skew_x", "skew_y", "blur", "brightness", "saturate", "hue")
+LAYER_LOOK_KEYS = (
+    "x", "y", "w", "h", "rotate", "opacity", "color", "hidden", "font_size", "font_weight", "font_family",
+    *LAYER_EFFECT_KEYS, "gradient", "shadows", "text_outline",
+)
+PART_SHADOWS = ("none", "soft", "strong", "glow")
+LAYER_LIMITS = {
+    "x": (-100, 200), "y": (-100, 200), "w": (1, 300), "h": (1, 300), "rotate": (-180, 180), "opacity": (0, 1),
+    "duration": (0.2, 20),
+}
+LAYER_KIND_LIMITS = {
+    "text": {"font_size": (6, 96), "font_weight": (100, 900)},
+    "icon": {},
+    "svg": {},
+}
+LAYER_SHOWS = ("text", "value", "name", "state")
+LAYER_ANIMATIONS = ("pulse", "spin", "blink", "float")
+# effects of a part: a movement is one of LAYER_ANIMATIONS, a background one of SLIDER_ANIMATION_PRESETS
+FILL_EFFECTS = ("stripes", "shine", "wave", "glow")
+EFFECTS_MAX = 3
+# the parts of each module that take a fill effect, and those that take an animated background
+FILL_EFFECT_PARTS = {
+    "slider": ("fill",), "gauge": ("arc",), "bar": ("fill",), "graphs": ("line", "area"), "separator": ("line",),
+    "light": ("brightness_fill",),
+}
+BACKGROUND_EFFECT_PARTS = {
+    "button": ("background",), "gauge": ("arc",), "bar": ("track", "fill"), "graphs": ("area",),
+    "clock": ("background",), "weather": ("background",), "forecast": ("background",),
+    "light": ("background",),
+}
+BACKGROUND_KEYS = frozenset(
+    {"color", "background", "border_width", "border_color", "radius", "shadow", "opacity"}
+)
+PLAY_MODES = ("always", "on", "above", "below", "change")
+MAX_LAYERS = 20
+LAYER_SVG_MAX_BYTES = 32 * 1024
+LAYERS_SVG_MAX_BYTES = 32 * 1024
+LAYER_TEXT_MAX_CHARS = 80  # UTF-16 units, as are the other two
+LAYER_STATES_MAX = 10
+LAYER_STATE_MAX_CHARS = 64
+PART_FONT_MAX_CHARS = 200
+LAYER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}\Z")
 SLIDER_ANIMATIONS_MAX = 4
 SLIDER_ANIMATION_TEXT_CHARS = 64  # UTF-16 units, as JavaScript counts them
 SLIDER_ANIMATION_AMOUNT_MAX = 100_000  # intensity and strength, on both sides of zero
@@ -274,7 +456,7 @@ ERR_LIBRARY_FULL = "library_full"
 ERR_NOT_LOADED = "not_loaded"
 ERR_SAVE_FAILED = "save_failed"
 
-Kind = Literal["icons", "shapes", "theme_presets", "sliders"]
+Kind = Literal["icons", "shapes", "theme_presets", "sliders", "designs"]
 
 
 class IconSummary(TypedDict):
@@ -336,5 +518,16 @@ class SavedSlider(TypedDict):
     description: NotRequired[str]
     values: dict
     drawings: NotRequired[dict]
+    created_at: str
+    updated_at: str
+
+
+class SavedDesign(TypedDict):
+    id: str
+    name: str
+    module: Literal["button", "gauge"]
+    author: NotRequired[str]
+    description: NotRequired[str]
+    values: dict
     created_at: str
     updated_at: str

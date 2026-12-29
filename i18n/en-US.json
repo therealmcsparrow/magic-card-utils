@@ -43,6 +43,22 @@
     "text": "Back to the list",
     "hash": "79b6c5ff"
   },
+  "mcu-panel.panel.bar": {
+    "text": "Bar",
+    "hash": "95d64cac"
+  },
+  "mcu-panel.panel.bars": {
+    "text": "Bars",
+    "hash": "f2c35269"
+  },
+  "mcu-panel.panel.button": {
+    "text": "Button",
+    "hash": "707eab0c"
+  },
+  "mcu-panel.panel.buttons": {
+    "text": "Buttons",
+    "hash": "d452583a"
+  },
   "mcu-panel.panel.cancel": {
     "text": "Cancel",
     "hash": "19766ed6"
@@ -74,6 +90,14 @@
   "mcu-panel.panel.choose-an-image": {
     "text": "Choose an image",
     "hash": "ceed9fd5"
+  },
+  "mcu-panel.panel.clock": {
+    "text": "Clock",
+    "hash": "93ff9273"
+  },
+  "mcu-panel.panel.clocks": {
+    "text": "Clocks",
+    "hash": "ade6b165"
   },
   "mcu-panel.panel.close": {
     "text": "Close",
@@ -179,6 +203,10 @@
     "text": "Description",
     "hash": "526e0087"
   },
+  "mcu-panel.panel.design-type": {
+    "text": "Type of design",
+    "hash": "732fba91"
+  },
   "mcu-panel.panel.details": {
     "text": "Details",
     "hash": "45989de4"
@@ -283,6 +311,14 @@
     "text": "Fonts from {hosts}",
     "hash": "9f44f4ca"
   },
+  "mcu-panel.panel.forecast": {
+    "text": "Forecast",
+    "hash": "75205de8"
+  },
+  "mcu-panel.panel.forecasts": {
+    "text": "Forecasts",
+    "hash": "075c7457"
+  },
   "mcu-panel.panel.forum-admin-only": {
     "text": "Only the default dashboard is listed, because listing the others needs an administrator account.",
     "hash": "705163a8"
@@ -294,6 +330,22 @@
   "mcu-panel.panel.forum-shot-intro": {
     "text": "Pick one of your Magic Cards and save it as a picture to post in a forum.",
     "hash": "87c3964a"
+  },
+  "mcu-panel.panel.gauge": {
+    "text": "Gauge",
+    "hash": "f6d8f4c8"
+  },
+  "mcu-panel.panel.gauges": {
+    "text": "Gauges",
+    "hash": "8f29ebdc"
+  },
+  "mcu-panel.panel.graph": {
+    "text": "Graph",
+    "hash": "32ab018f"
+  },
+  "mcu-panel.panel.graphs": {
+    "text": "Graphs",
+    "hash": "49df72d3"
   },
   "mcu-panel.panel.home": {
     "text": "Home",
@@ -308,8 +360,8 @@
     "hash": "eae96e02"
   },
   "mcu-panel.panel.icons-shapes-images-and-presets": {
-    "text": "Icons, shapes, images, sliders and presets.",
-    "hash": "0c1b7f15"
+    "text": "Icons, shapes, images, presets and your designs.",
+    "hash": "1d5f98a5"
   },
   "mcu-panel.panel.id": {
     "text": "ID",
@@ -347,9 +399,9 @@
     "text": "Install Magic Card to draw images here.",
     "hash": "0fdc1e5b"
   },
-  "mcu-panel.panel.install-magic-card-to-make-sliders-here": {
-    "text": "Install Magic Card to make sliders here.",
-    "hash": "ecebf75d"
+  "mcu-panel.panel.install-magic-card-to-make-designs-here": {
+    "text": "Install Magic Card to make designs here.",
+    "hash": "68f0cf9c"
   },
   "mcu-panel.panel.kind": {
     "text": "Kind",
@@ -383,9 +435,17 @@
     "text": "Library content",
     "hash": "4f6ae31e"
   },
+  "mcu-panel.panel.light": {
+    "text": "Light",
+    "hash": "dbcd5e7b"
+  },
   "mcu-panel.panel.light-and-dark": {
     "text": "Light and dark",
     "hash": "59644334"
+  },
+  "mcu-panel.panel.lights": {
+    "text": "Lights",
+    "hash": "18786940"
   },
   "mcu-panel.panel.loading": {
     "text": "Loading",
@@ -463,9 +523,9 @@
     "text": "Magic Card {version} is too old for Magic Card Utils (needs API version {min} or newer). Update Magic Card.",
     "hash": "ecaa55e6"
   },
-  "mcu-panel.panel.making-sliders-here-needs-magic-card": {
-    "text": "Making sliders here needs Magic Card {version} or newer. Update Magic Card.",
-    "hash": "62eb43b7"
+  "mcu-panel.panel.making-designs-here-needs-magic-card": {
+    "text": "Making these designs here needs Magic Card {version} or newer. Update Magic Card.",
+    "hash": "fb45afbb"
   },
   "mcu-panel.panel.making-the-picture": {
     "text": "Making the picture…",
@@ -482,6 +542,10 @@
   "mcu-panel.panel.more-actions-for-name": {
     "text": "More actions for {name}",
     "hash": "fa2c04db"
+  },
+  "mcu-panel.panel.my-designs": {
+    "text": "My designs",
+    "hash": "60b1c470"
   },
   "mcu-panel.panel.n-linked-cards": {
     "text": "{n, plural, one {# linked card} other {# linked cards}}",
@@ -515,6 +579,30 @@
     "text": "New animation",
     "hash": "cd620440"
   },
+  "mcu-panel.panel.new-bar": {
+    "text": "New bar",
+    "hash": "9c4e7adc"
+  },
+  "mcu-panel.panel.new-button": {
+    "text": "New button",
+    "hash": "c499cbe3"
+  },
+  "mcu-panel.panel.new-clock": {
+    "text": "New clock",
+    "hash": "f4188a1f"
+  },
+  "mcu-panel.panel.new-forecast": {
+    "text": "New forecast",
+    "hash": "20a2bdd4"
+  },
+  "mcu-panel.panel.new-gauge": {
+    "text": "New gauge",
+    "hash": "c8f11dbe"
+  },
+  "mcu-panel.panel.new-graph": {
+    "text": "New graph",
+    "hash": "7ed8c091"
+  },
   "mcu-panel.panel.new-icon": {
     "text": "New icon",
     "hash": "01e1cc9d"
@@ -522,6 +610,14 @@
   "mcu-panel.panel.new-image": {
     "text": "New image",
     "hash": "1699c319"
+  },
+  "mcu-panel.panel.new-light": {
+    "text": "New light",
+    "hash": "5c4d9b83"
+  },
+  "mcu-panel.panel.new-separator": {
+    "text": "New separator",
+    "hash": "abe62951"
   },
   "mcu-panel.panel.new-shape": {
     "text": "New shape",
@@ -542,6 +638,10 @@
   "mcu-panel.panel.new-theme": {
     "text": "New theme",
     "hash": "56ce19dd"
+  },
+  "mcu-panel.panel.new-weather": {
+    "text": "New weather design",
+    "hash": "e165174b"
   },
   "mcu-panel.panel.no-animations-match-search": {
     "text": "No animations match your search.",
@@ -619,9 +719,9 @@
     "text": "Only administrators can create or change icons and shapes.",
     "hash": "a634e825"
   },
-  "mcu-panel.panel.only-administrators-can-create-or-change-sliders": {
-    "text": "Only administrators can create or change sliders.",
-    "hash": "946b6281"
+  "mcu-panel.panel.only-administrators-can-create-or-change-designs": {
+    "text": "Only administrators can create or change designs.",
+    "hash": "d19a3dd7"
   },
   "mcu-panel.panel.open-in-studio": {
     "text": "Open in studio",
@@ -759,6 +859,14 @@
     "text": "Selected",
     "hash": "57fd7a0c"
   },
+  "mcu-panel.panel.separator": {
+    "text": "Separator",
+    "hash": "be237eda"
+  },
+  "mcu-panel.panel.separators": {
+    "text": "Separators",
+    "hash": "194465bc"
+  },
   "mcu-panel.panel.shape": {
     "text": "Shape",
     "hash": "e0e49270"
@@ -807,6 +915,14 @@
     "text": "Templates",
     "hash": "56b564b7"
   },
+  "mcu-panel.panel.that-design-could-not-be-read-try-again": {
+    "text": "That design could not be read. Try again.",
+    "hash": "92a84278"
+  },
+  "mcu-panel.panel.that-design-no-longer-exists": {
+    "text": "That design no longer exists.",
+    "hash": "9d048fab"
+  },
   "mcu-panel.panel.that-file-has-no-templates-to-import": {
     "text": "That file has no templates to import.",
     "hash": "3f0dea95"
@@ -822,14 +938,6 @@
   "mcu-panel.panel.that-shape-no-longer-exists": {
     "text": "That shape no longer exists.",
     "hash": "10a53b14"
-  },
-  "mcu-panel.panel.that-slider-could-not-be-read-try-again": {
-    "text": "That slider could not be read. Try again.",
-    "hash": "9279c697"
-  },
-  "mcu-panel.panel.that-slider-no-longer-exists": {
-    "text": "That slider no longer exists.",
-    "hash": "f020d007"
   },
   "mcu-panel.panel.the-animation-could-not-be-deleted": {
     "text": "The animation could not be deleted",
@@ -986,6 +1094,10 @@
   "mcu-panel.panel.view-yaml": {
     "text": "View YAML",
     "hash": "aaaafeac"
+  },
+  "mcu-panel.panel.weather": {
+    "text": "Weather",
+    "hash": "a0bba638"
   },
   "mcu-panel.panel.yaml": {
     "text": "YAML",

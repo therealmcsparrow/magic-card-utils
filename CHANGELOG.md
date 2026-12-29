@@ -4,6 +4,19 @@ All notable changes to Magic Card Utils are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions use calendar versioning (`YYYY.MM.NN`).
 
+## [2026.12.5-beta.3] - 2026-12-29
+
+A pre-release. Designing anything but sliders needs Magic Card 2026.12.06-beta.3. Everything else works with the same Magic Card versions as 2026.12.5-beta.2. The theme editor, Design studio and Forum shot files come from Magic Card 2026.12.06-beta.3.
+
+### Added
+- **Design studio for more modules.** The slider builder is now the Design studio, and you can design buttons, gauges, bars, graphs, clocks, weather, forecasts, separators and lights in it too. A button shows all its states side by side. On a gauge you drag the colour ranges and the thickness of the arc. See [My designs](documentation/panel/designs.md).
+- **Right-click menu and animations in the Design studio.** Parts and layers have a menu with copy and paste, also between designs. Parts can move, and some can show a fill effect or a background scene. You choose when an animation plays.
+
+### Changed
+- **My designs in the Library.** The Sliders chip is now My designs, with a type for each of these modules. Your saved sliders keep their names, and old links to the Sliders chip still work.
+- **Images in a design come from the Library.** Drawings for a slider, and images you put on a design, are chosen from the Images tab. Uploading a file happens there, no longer in the studio.
+- **Larger sliders.** A saved slider can be up to 80 KiB, because it can now also have images of its own over or behind it. Its drawings can still be 32 KiB together.
+
 ## [2026.12.5-beta.2] - 2026-12-28
 
 A pre-release. Background animations in a slider need Magic Card 2026.12.06-beta.2. Everything else works with the same Magic Card versions as 2026.12.5-beta.1. The theme editor, slider builder and Forum shot files come from Magic Card 2026.12.06-beta.2.
@@ -13,14 +26,14 @@ A pre-release. Background animations in a slider need Magic Card 2026.12.06-beta
 
 ### Changed
 - **Images that would freeze the page are refused.** The image library no longer saves an SVG image with so many dashes, with masks and clip paths so heavy, or with shapes so much larger than the image, that a browser needs seconds to draw it. The error says which of the three it is. Ordinary dashed lines are fine. Images already in the library stay there, are still shown and can be exported. Saving, renaming or duplicating one that is over the limit gives the reason. An image that is only slow to draw is still stored, and Magic Card shows a warning when you save or import it. See [Limits](documentation/panel/images.md#limits).
-- **Slider drawings that would freeze the page are refused.** The Library no longer saves a slider with a drawing whose line widths or curved shapes are more than 300 times larger than its `viewBox`, with an `<svg>` inside it, or with the unit `objectBoundingBox` on a mask's content or a clip path. The error gives the reason. A slider already in the Library stays there with its drawings, and a card shows the slider's normal part instead. You can export and delete such a slider, but not rename or duplicate it until you replace the drawing. See [Limits](documentation/panel/sliders.md#limits).
+- **Slider drawings that would freeze the page are refused.** The Library no longer saves a slider with a drawing whose line widths or curved shapes are more than 300 times larger than its `viewBox`, with an `<svg>` inside it, or with the unit `objectBoundingBox` on a mask's content or a clip path. The error gives the reason. A slider already in the Library stays there with its drawings, and a card shows the slider's normal part instead. You can export and delete such a slider, but not rename or duplicate it until you replace the drawing. See [Limits](documentation/panel/designs.md#limits).
 
 ## [2026.12.5-beta.1] - 2026-12-26
 
 A pre-release. The Sliders part of the Library needs Magic Card 2026.12.06-beta.1. Everything else works with Magic Card 2026.12.01 or newer, the same as 2026.12.04. The theme editor, slider builder and Forum shot files come from Magic Card 2026.12.06-beta.1.
 
 ### Added
-- **Sliders in the Library.** The Library has a sixth chip, Sliders. **New slider** opens Magic Card's slider builder, where you pick the look of a slider and can use your own drawings for the track, fill and handle. Saved sliders are listed with a preview, and you can edit, rename, duplicate, delete, import and export them. The Home view has a New slider button too. This needs Magic Card 2026.12.06-beta.1 or newer; an older one shows a message on the chip. See [Sliders](documentation/panel/sliders.md).
+- **Sliders in the Library.** The Library has a sixth chip, Sliders. **New slider** opens Magic Card's slider builder, where you pick the look of a slider and can use your own drawings for the track, fill and handle. Saved sliders are listed with a preview, and you can edit, rename, duplicate, delete, import and export them. The Home view has a New slider button too. This needs Magic Card 2026.12.06-beta.1 or newer; an older one shows a message on the chip. See [Sliders](documentation/panel/designs.md).
 
 ### Fixed
 - **Leaving the panel while something loads.** If you went to another page while an editor or a Library list was still loading, the panel went on building it in the background. It now stops, and builds the list again when you come back.
@@ -515,7 +528,8 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.5-beta.2...HEAD
+[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.5-beta.3...HEAD
+[2026.12.5-beta.3]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.3
 [2026.12.5-beta.2]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.2
 [2026.12.5-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.1
 [2026.12.04]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.04
