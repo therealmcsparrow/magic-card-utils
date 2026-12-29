@@ -30,7 +30,7 @@ Open it with Library, then **My designs**, and pick a type. My designs opens on 
 
 1. Open the Library, choose **My designs**, pick a type, and then the New button of that type, such as **New bar**. The New buttons on the Home view open the studio directly.
 2. The Design studio opens over the whole window. Choose the settings on one side and watch the preview change.
-3. For a slider, to use your own drawing for the track, fill or handle, use **Upload SVG**, or **From Images** to take one of your library images.
+3. For a slider, to use your own drawing for the track, fill or handle, use **Choose image** and pick one of the images in the Library. Add your own SVG files on the Images tab first.
 4. Give the design a name and choose **Save**. The studio stays open, so you can go on.
 5. Close the studio. You are back in the Library, and the new design is in the list.
 
@@ -51,6 +51,6 @@ The previews show each design on a made-up entity. Graphs, weather, forecasts an
 ## Limits
 
 - The library holds up to 100 sliders, and up to 100 designs of all other types together.
-- A design of any other type can be up to 16 KiB.
-- A slider can be up to 48 KiB, of which up to 32 KiB is for its drawings.
+- A design of any other type can be up to 48 KiB.
+- A slider can be up to 80 KiB, of which up to 32 KiB is for its drawings.
 - Some drawings are refused because they can freeze the browser: a clip path with more than one shape, an `<svg>` inside the drawing, the unit `objectBoundingBox` on a mask's content or a clip path, very deeply nested groups, many uses of masks, or lines and curved shapes that are drawn more than 300 times larger than the `viewBox`. A slider already in your library is never removed because of this: it stays, and a card shows the normal part instead of that drawing. You can still export and delete it, but not rename or duplicate it until you replace the drawing. The Design studio opens it without that drawing, so saving it there removes the drawing; export the slider first if you want to keep it. The studio takes dashes out of a drawing and says so.

@@ -78,8 +78,8 @@ Limits:
 -   200 shapes, each up to 8 KiB, with 3 to 64 points.
 -   200 images, each up to 256 KiB. A save over the limit answers `invalid_format` with `too_large`; a text the library refuses answers `forbidden_text` with the word.
 -   100 theme presets, each up to 32 KiB.
--   100 sliders, each up to 48 KiB, with up to 32 KiB of drawings.
--   100 button and gauge designs together, each up to 16 KiB.
+-   100 sliders, each up to 80 KiB, with up to 32 KiB of drawings.
+-   100 designs of all other modules together, each up to 48 KiB.
 
 A dashboard loads the shape list only when a card on it uses a library shape. A dashboard with no such card sends only the `subscribe_library` subscription.
 

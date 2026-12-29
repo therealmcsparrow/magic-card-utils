@@ -14,6 +14,8 @@ Designing anything but sliders needs Magic Card 2026.12.06-beta.3. Everything el
 
 ### Changed
 - **My designs in the Library.** The Sliders chip is now My designs, with a type for each of these modules. Your saved sliders keep their names, and old links to the Sliders chip still work.
+- **Images in a design come from the Library.** Drawings for a slider, and images you put on a design, are chosen from the Images tab. Uploading a file happens there, no longer in the studio.
+- **Larger sliders.** A saved slider can be up to 80 KiB, because it can now also have images of its own over or behind it. Its drawings can still be 32 KiB together.
 
 ## [2026.12.5-beta.2] - 2026-12-28
 
