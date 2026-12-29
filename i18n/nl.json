@@ -43,6 +43,14 @@
     "text": "Terug naar de lijst",
     "hash": "79b6c5ff"
   },
+  "mcu-panel.panel.bar": {
+    "text": "Balk",
+    "hash": "95d64cac"
+  },
+  "mcu-panel.panel.bars": {
+    "text": "Balken",
+    "hash": "f2c35269"
+  },
   "mcu-panel.panel.button": {
     "text": "Knop",
     "hash": "707eab0c"
@@ -82,6 +90,14 @@
   "mcu-panel.panel.choose-an-image": {
     "text": "Kies een afbeelding",
     "hash": "ceed9fd5"
+  },
+  "mcu-panel.panel.clock": {
+    "text": "Klok",
+    "hash": "93ff9273"
+  },
+  "mcu-panel.panel.clocks": {
+    "text": "Klokken",
+    "hash": "ade6b165"
   },
   "mcu-panel.panel.close": {
     "text": "Sluiten",
@@ -295,6 +311,14 @@
     "text": "Lettertypen van {hosts}",
     "hash": "9f44f4ca"
   },
+  "mcu-panel.panel.forecast": {
+    "text": "Voorspelling",
+    "hash": "75205de8"
+  },
+  "mcu-panel.panel.forecasts": {
+    "text": "Voorspellingen",
+    "hash": "075c7457"
+  },
   "mcu-panel.panel.forum-admin-only": {
     "text": "Alleen het standaarddashboard wordt getoond, omdat het tonen van de andere dashboards een beheerdersaccount vraagt.",
     "hash": "705163a8"
@@ -314,6 +338,14 @@
   "mcu-panel.panel.gauges": {
     "text": "Meters",
     "hash": "8f29ebdc"
+  },
+  "mcu-panel.panel.graph": {
+    "text": "Grafiek",
+    "hash": "32ab018f"
+  },
+  "mcu-panel.panel.graphs": {
+    "text": "Grafieken",
+    "hash": "49df72d3"
   },
   "mcu-panel.panel.home": {
     "text": "Start",
@@ -539,13 +571,29 @@
     "text": "Nieuwe animatie",
     "hash": "cd620440"
   },
+  "mcu-panel.panel.new-bar": {
+    "text": "Nieuwe balk",
+    "hash": "9c4e7adc"
+  },
   "mcu-panel.panel.new-button": {
     "text": "Nieuwe knop",
     "hash": "c499cbe3"
   },
+  "mcu-panel.panel.new-clock": {
+    "text": "Nieuwe klok",
+    "hash": "f4188a1f"
+  },
+  "mcu-panel.panel.new-forecast": {
+    "text": "Nieuwe voorspelling",
+    "hash": "20a2bdd4"
+  },
   "mcu-panel.panel.new-gauge": {
     "text": "Nieuwe meter",
     "hash": "c8f11dbe"
+  },
+  "mcu-panel.panel.new-graph": {
+    "text": "Nieuwe grafiek",
+    "hash": "7ed8c091"
   },
   "mcu-panel.panel.new-icon": {
     "text": "Nieuw pictogram",
@@ -554,6 +602,10 @@
   "mcu-panel.panel.new-image": {
     "text": "Nieuwe afbeelding",
     "hash": "1699c319"
+  },
+  "mcu-panel.panel.new-separator": {
+    "text": "Nieuwe scheidingslijn",
+    "hash": "abe62951"
   },
   "mcu-panel.panel.new-shape": {
     "text": "Nieuwe vorm",
@@ -574,6 +626,10 @@
   "mcu-panel.panel.new-theme": {
     "text": "Nieuw thema",
     "hash": "56ce19dd"
+  },
+  "mcu-panel.panel.new-weather": {
+    "text": "Nieuw weerontwerp",
+    "hash": "e165174b"
   },
   "mcu-panel.panel.no-animations-match-search": {
     "text": "Geen animaties komen overeen met je zoekopdracht.",
@@ -790,6 +846,14 @@
   "mcu-panel.panel.selected": {
     "text": "Geselecteerd",
     "hash": "57fd7a0c"
+  },
+  "mcu-panel.panel.separator": {
+    "text": "Scheidingslijn",
+    "hash": "be237eda"
+  },
+  "mcu-panel.panel.separators": {
+    "text": "Scheidingslijnen",
+    "hash": "194465bc"
   },
   "mcu-panel.panel.shape": {
     "text": "Vorm",
@@ -1018,6 +1082,10 @@
   "mcu-panel.panel.view-yaml": {
     "text": "YAML bekijken",
     "hash": "aaaafeac"
+  },
+  "mcu-panel.panel.weather": {
+    "text": "Weer",
+    "hash": "a0bba638"
   },
   "mcu-panel.panel.yaml": {
     "text": "YAML",

@@ -6,14 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Designing buttons and gauges needs Magic Card 2026.12.06-beta.3. Everything else works with the same Magic Card versions as 2026.12.5-beta.2.
+Designing anything but sliders needs Magic Card 2026.12.06-beta.3. Everything else works with the same Magic Card versions as 2026.12.5-beta.2.
 
 ### Added
-- **Design studio for buttons and gauges.** The slider builder is now the Design studio, and you can design buttons and gauges in it too. A button shows all its states side by side. On a gauge you drag the colour ranges and the thickness of the arc. See [My designs](documentation/panel/designs.md).
+- **Design studio for more modules.** The slider builder is now the Design studio, and you can design buttons, gauges, bars, graphs, clocks, weather, forecasts and separators in it too. A button shows all its states side by side. On a gauge you drag the colour ranges and the thickness of the arc. See [My designs](documentation/panel/designs.md).
 - **Right-click menu and animations in the Design studio.** Parts and layers have a menu with copy and paste, also between designs. Parts can move, and some can show a fill effect or a background scene. You choose when an animation plays.
 
 ### Changed
-- **My designs in the Library.** The Sliders chip is now My designs, with Sliders, Buttons and Gauges. Your saved sliders keep their names, and old links to the Sliders chip still work.
+- **My designs in the Library.** The Sliders chip is now My designs, with a type for each of these modules. Your saved sliders keep their names, and old links to the Sliders chip still work.
 
 ## [2026.12.5-beta.2] - 2026-12-28
 

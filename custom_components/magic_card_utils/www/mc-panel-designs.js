@@ -1,4 +1,4 @@
-// My designs in the panel's Library (sliders, buttons and gauges): the previews, what the Design studio saves with, and the
+// My designs in the panel's Library (sliders and module designs): the previews, what the Design studio saves with, and the
 // dialog that lets it take a saved image. No strings: every text is passed in by magic_card_utils_panel.js, the only file that calls tr().
 // Tested in tests/panel_designs.test.mjs.
 import { css } from "./lit-core.min.js";
@@ -9,11 +9,40 @@ const CMD_IMAGES_GET = "magic_card_utils/images_get";
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 /** A light that is on at 60 %, in a warm colour. */
 const LIGHT = { state: "on", attributes: { supported_color_modes: ["rgb"], color_mode: "rgb", brightness: 153, rgb_color: [255, 170, 60] } };
-/** The made-up entity in the preview of each type. */
+const SENSOR = { state: "60", attributes: { unit_of_measurement: "%" } };
+/** Daily weather as an attribute of an entity that declares no forecast feature: the card reads it there and asks nothing. */
+function sampleWeather() {
+  const day = 86400000;
+  const days = [["sunny", 22, 13], ["partlycloudy", 20, 12], ["cloudy", 18, 11], ["rainy", 16, 10], ["partlycloudy", 19, 11], ["sunny", 23, 12], ["windy", 21, 14]];
+  const forecast = days.map(([condition, temperature, templow], i) => ({
+    datetime: new Date(Date.now() + i * day).toISOString(),
+    condition,
+    temperature,
+    templow,
+    precipitation: condition === "rainy" ? 4.2 : 0,
+    wind_speed: 8 + i,
+    wind_bearing: 200 + i * 10,
+  }));
+  return { state: "partlycloudy", attributes: { temperature: 21, temperature_unit: "°C", wind_speed_unit: "km/h", precipitation_unit: "mm", forecast } };
+}
+/** A day of made-up readings between the two times that were asked for. */
+function sampleHistory(start, end) {
+  const from = Date.parse(start) / 1000;
+  const to = Date.parse(end) / 1000;
+  const values = [42, 45, 44, 50, 58, 61, 57, 52, 48, 55, 66, 72, 70, 63, 59, 54, 49, 47, 51, 57, 64, 62, 58, 60];
+  return values.map((v, i) => ({ s: String(v), lu: from + ((to - from) * i) / values.length }));
+}
+/** The made-up entity in the preview of each type; a clock and a separator have none. */
 const PREVIEW = {
   slider: { id: "light.slider_preview", ...LIGHT },
   button: { id: "light.button_preview", ...LIGHT },
-  gauge: { id: "sensor.gauge_preview", state: "60", attributes: { unit_of_measurement: "%" } },
+  gauge: { id: "sensor.gauge_preview", ...SENSOR },
+  bar: { id: "sensor.bar_preview", ...SENSOR },
+  graphs: { id: "sensor.graphs_preview", ...SENSOR },
+  clock: {},
+  weather: { id: "weather.weather_preview", sample: sampleWeather },
+  forecast: { id: "weather.forecast_preview", sample: sampleWeather },
+  separator: {},
 };
 /** Sliders have a store of their own; the other types share one, where each item says its `module`. */
 const STORE = {
@@ -49,14 +78,15 @@ const FRAMELESS = "height: auto; --ha-card-background: transparent; --ha-card-bo
 function previewConfig(module, values, drawings) {
   const look = {};
   for (const [k, v] of Object.entries(values || {})) if (!/\{\{|\{%/.test(JSON.stringify(v) || "")) look[k] = v;
-  const shown = { ...look, ...(drawings && Object.keys(drawings).length ? { drawings } : {}), id: "design-preview", type: module, entity: PREVIEW[module].id };
+  const shown = { ...look, ...(drawings && Object.keys(drawings).length ? { drawings } : {}), id: "design-preview", type: module, ...(PREVIEW[module].id ? { entity: PREVIEW[module].id } : {}) };
   const rows = [{ id: "row", columns: [{ id: "column", modules: [shown] }] }];
   return { type: "custom:magic-card", padding: "4px", rows };
 }
 
 /** Home Assistant as a preview sees it: the made-up entity only, and nothing it does reaches the real one. */
 function previewHass(real, module, name) {
-  const { id, state, attributes } = PREVIEW[module];
+  const { id, sample, ...fixed } = PREVIEW[module];
+  const { state, attributes } = sample ? sample() : fixed;
   const { language, locale, config, themes, selectedTheme } = real || {};
   const none = async () => () => undefined;
   return {
@@ -65,14 +95,15 @@ function previewHass(real, module, name) {
     config,
     themes,
     selectedTheme,
-    states: { [id]: { entity_id: id, state, attributes: { friendly_name: name, ...attributes } } },
+    states: id ? { [id]: { entity_id: id, state, attributes: { friendly_name: name, ...attributes } } } : {},
     entities: {},
     devices: {},
     areas: {},
     services: {},
     localize: () => "",
     callService: async () => undefined,
-    callWS: async () => ({}),
+    // the history of a graph is answered here; nothing is sent to Home Assistant
+    callWS: async (m) => (m && m.type === "history/history_during_period" ? { [id]: sampleHistory(m.start_time, m.end_time) } : {}),
     connection: { subscribeMessage: none, subscribeEvents: none, sendMessagePromise: async () => ({}), addEventListener() {}, removeEventListener() {} },
   };
 }

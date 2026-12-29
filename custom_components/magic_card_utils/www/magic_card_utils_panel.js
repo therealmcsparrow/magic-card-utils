@@ -182,12 +182,25 @@ const MIN_MAGIC_CARD_FOR_IMAGES = "2026.11.04";
 // carry the version before, so the version is only what the message asks for.
 const SLIDERS_MIN_CONTRACT_REVISION = 9;
 const MIN_MAGIC_CARD_FOR_SLIDERS = "2026.12.06-beta.1";
-// Buttons and gauges (mcu-library 1.7.0).
+// Designs of modules (mcu-library 1.7.0, all nine since 1.8.0).
 const DESIGNS_MIN_CONTRACT_REVISION = 10;
 const MIN_MAGIC_CARD_FOR_DESIGNS = "2026.12.06-beta.3";
 const DESIGN_STUDIO_FILE = "magic-card-design-studio.js";
 const DESIGN_STUDIO_TAG = "magic-card-design-studio";
-const DESIGN_MODULES = ["slider", "button", "gauge"];
+// One row per module whose look is saved as a design: its chip in My designs, the module type, the icon of New and its texts.
+// The order is that of DESIGN_CHIPS after the sliders.
+const DESIGN_KINDS = [
+  { chip: "buttons", module: "button", icon: "mdi:gesture-tap-button", label: () => tr("mcu-panel.panel.buttons"), one: () => tr("mcu-panel.panel.button"), create: () => tr("mcu-panel.panel.new-button") },
+  { chip: "gauges", module: "gauge", icon: "mdi:gauge", label: () => tr("mcu-panel.panel.gauges"), one: () => tr("mcu-panel.panel.gauge"), create: () => tr("mcu-panel.panel.new-gauge") },
+  { chip: "bars", module: "bar", icon: "mdi:chart-gantt", label: () => tr("mcu-panel.panel.bars"), one: () => tr("mcu-panel.panel.bar"), create: () => tr("mcu-panel.panel.new-bar") },
+  { chip: "graphs", module: "graphs", icon: "mdi:chart-line", label: () => tr("mcu-panel.panel.graphs"), one: () => tr("mcu-panel.panel.graph"), create: () => tr("mcu-panel.panel.new-graph") },
+  { chip: "clocks", module: "clock", icon: "mdi:clock-outline", label: () => tr("mcu-panel.panel.clocks"), one: () => tr("mcu-panel.panel.clock"), create: () => tr("mcu-panel.panel.new-clock") },
+  { chip: "weather", module: "weather", icon: "mdi:weather-partly-cloudy", label: () => tr("mcu-panel.panel.weather"), one: () => tr("mcu-panel.panel.weather"), create: () => tr("mcu-panel.panel.new-weather") },
+  { chip: "forecasts", module: "forecast", icon: "mdi:calendar-clock", label: () => tr("mcu-panel.panel.forecasts"), one: () => tr("mcu-panel.panel.forecast"), create: () => tr("mcu-panel.panel.new-forecast") },
+  { chip: "separators", module: "separator", icon: "mdi:minus", label: () => tr("mcu-panel.panel.separators"), one: () => tr("mcu-panel.panel.separator"), create: () => tr("mcu-panel.panel.new-separator") },
+];
+const DESIGN_MODULES = ["slider", ...DESIGN_KINDS.map((k) => k.module)];
+const capitalised = (s) => s[0].toUpperCase() + s.slice(1);
 const LIBRARY_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const FOCUS_KEY_RE = /^[A-Za-z0-9_.:-]{1,96}$/;
 const msgNoCard = () => tr("mcu-panel.panel.install-magic-card-to-draw-icons-and");
@@ -249,8 +262,7 @@ const CHIP_LABELS = {
   "theme-presets": () => tr("mcu-panel.panel.theme-presets"),
   designs: () => tr("mcu-panel.panel.my-designs"),
   sliders: () => tr("mcu-panel.panel.sliders"),
-  buttons: () => tr("mcu-panel.panel.buttons"),
-  gauges: () => tr("mcu-panel.panel.gauges"),
+  ...Object.fromEntries(DESIGN_KINDS.map((k) => [k.chip, k.label])),
 };
 // One hosted <mc-library-view> per chip, and per type in My designs (`module`). `p` prefixes the fields (`<p>El`, `<p>Status`, `<p>Message`); `kinds` narrows the view
 // to exactly one kind (a view with several kinds shows its own kind tab row, which would repeat the chips); `ensure` is what _ensureEditors loads; images take no preset backend.
@@ -261,8 +273,7 @@ const LIB_SLOTS = {
   "animation-presets": { p: "_animPresets", host: "anim-presets-host", kinds: ["animation"], ensure: "library", presets: true, mount: "_mountAnimPresetsView", attach: "_attachAnimPresetsView" },
   "theme-presets": { p: "_themePresets", host: "theme-presets-host", kinds: ["theme"], ensure: "library", presets: true, mount: "_mountThemePresetsView", attach: "_attachThemePresetsView" },
   sliders: { p: "_sliders", host: "designs-host", kinds: ["slider"], module: "slider", ensure: "sliders", presets: false, mount: "_mountSlidersView", attach: "_attachSlidersView" },
-  buttons: { p: "_buttons", host: "designs-host", kinds: ["design"], module: "button", ensure: "designs", presets: false, mount: "_mountButtonsView", attach: "_attachButtonsView" },
-  gauges: { p: "_gauges", host: "designs-host", kinds: ["design"], module: "gauge", ensure: "designs", presets: false, mount: "_mountGaugesView", attach: "_attachGaugesView" },
+  ...Object.fromEntries(DESIGN_KINDS.map(({ chip, module }) => [chip, { p: `_${chip}`, host: "designs-host", kinds: ["design"], module, ensure: "designs", presets: false, mount: `_mount${capitalised(chip)}View`, attach: `_attach${capitalised(chip)}View` }])),
 };
 // Kept for the page's lifetime: the editor holds the draft and the dashboard trial, and the trial
 // bar's "Back to theme editor" re-opens the panel, which builds a new panel element.
@@ -716,10 +727,7 @@ class MagicCardUtilsPanel extends LitElement {
       _themePresetsMessage: { type: String, state: true },
       _slidersStatus: { type: String, state: true },
       _slidersMessage: { type: String, state: true },
-      _buttonsStatus: { type: String, state: true },
-      _buttonsMessage: { type: String, state: true },
-      _gaugesStatus: { type: String, state: true },
-      _gaugesMessage: { type: String, state: true },
+      ...Object.fromEntries(DESIGN_KINDS.flatMap(({ chip }) => [[`_${chip}Status`, { type: String, state: true }], [`_${chip}Message`, { type: String, state: true }]])),
       _chip: { type: String, state: true }, // the Library tab's filter chip
       _libState: { type: Object, state: true }, // chip -> last `mc-library-state` detail of a view that has the card layout
       _libFilter: { type: Object, state: true }, // chip -> the search text of the panel's Library toolbar
@@ -847,13 +855,17 @@ class MagicCardUtilsPanel extends LitElement {
     this._slidersStatus = "";
     this._slidersMessage = "";
     this._slidersEl = null;
-    this._buttonsStatus = "";
-    this._buttonsMessage = "";
-    this._buttonsEl = null;
-    this._gaugesStatus = "";
-    this._gaugesMessage = "";
-    this._gaugesEl = null;
+    this._initDesignKinds();
     this._designRows = {}; // chip -> the previews of its view
+  }
+
+  /** The view fields of every row of DESIGN_KINDS. */
+  _initDesignKinds() {
+    for (const { chip } of DESIGN_KINDS) {
+      this[`_${chip}Status`] = "";
+      this[`_${chip}Message`] = "";
+      this[`_${chip}El`] = null;
+    }
   }
 
   _processTemplates(templates) {
@@ -2779,7 +2791,7 @@ class MagicCardUtilsPanel extends LitElement {
 
   /**
    * The editor shell, shared by the editor tabs. `kind` is 'icon', 'shape', 'image', 'slider' or
-   * 'design' (with `module` 'button' or 'gauge'), `id` a saved item to edit
+   * 'design' (with `module` one of DESIGN_KINDS), `id` a saved item to edit
    * (none = new), `opener` the control to return focus to.
    */
   async _openEditor({ kind, module, id, opener } = {}) {
@@ -3008,7 +3020,7 @@ class MagicCardUtilsPanel extends LitElement {
   _renderLibToolbar(slot) {
     const el = this[LIB_SLOTS[slot].p + "El"];
     const m = libraryToolbarModel(this._libState[slot]);
-    const create = { icons: () => tr("mcu-panel.panel.new-icon"), shapes: () => tr("mcu-panel.panel.new-shape"), images: () => tr("mcu-panel.panel.new-image"), sliders: () => tr("mcu-panel.panel.new-slider"), buttons: () => tr("mcu-panel.panel.new-button"), gauges: () => tr("mcu-panel.panel.new-gauge") }[slot];
+    const create = { icons: () => tr("mcu-panel.panel.new-icon"), shapes: () => tr("mcu-panel.panel.new-shape"), images: () => tr("mcu-panel.panel.new-image"), sliders: () => tr("mcu-panel.panel.new-slider"), ...Object.fromEntries(DESIGN_KINDS.map((k) => [k.chip, k.create])) }[slot];
     const count = m.count === null ? "" : m.filtered !== null ? tr("mcu-panel.panel.count-n-of-total-items", { n: m.count, total: m.filtered }) : tr("mcu-panel.panel.count-items", { n: m.count });
     return html`<div class="lib-toolbar">${renderToolbar({
       label: CHIP_LABELS[slot](),
@@ -3122,8 +3134,6 @@ class MagicCardUtilsPanel extends LitElement {
   _mountThemePresetsView() { return this._mountView("theme-presets"); }
 
   _mountSlidersView() { return this._mountView("sliders"); }
-  _mountButtonsView() { return this._mountView("buttons"); }
-  _mountGaugesView() { return this._mountView("gauges"); }
 
   _attachIconsView() { this._attachView("icons"); }
   _attachShapesView() { this._attachView("shapes"); }
@@ -3131,8 +3141,6 @@ class MagicCardUtilsPanel extends LitElement {
   _attachAnimPresetsView() { this._attachView("animation-presets"); }
   _attachThemePresetsView() { this._attachView("theme-presets"); }
   _attachSlidersView() { this._attachView("sliders"); }
-  _attachButtonsView() { this._attachView("buttons"); }
-  _attachGaugesView() { this._attachView("gauges"); }
 
   /** The previews of one type in My designs. */
   async _wireDesignRows(slot, el) {
@@ -3331,8 +3339,7 @@ class MagicCardUtilsPanel extends LitElement {
             { id: "shape", icon: "mdi:shape-outline", label: tr("mcu-panel.panel.new-shape"), run: (o) => this._openEditor({ kind: "shape", opener: o }) },
             { id: "image", icon: "mdi:image-outline", label: tr("mcu-panel.panel.new-image"), run: (o) => this._openEditor({ kind: "image", opener: o }) },
             { id: "slider", icon: "mdi:tune-variant", label: tr("mcu-panel.panel.new-slider"), run: (o) => this._openEditor({ kind: "slider", opener: o }) },
-            { id: "button", icon: "mdi:gesture-tap-button", label: tr("mcu-panel.panel.new-button"), run: (o) => this._openEditor({ kind: "design", module: "button", opener: o }) },
-            { id: "gauge", icon: "mdi:gauge", label: tr("mcu-panel.panel.new-gauge"), run: (o) => this._openEditor({ kind: "design", module: "gauge", opener: o }) },
+            ...DESIGN_KINDS.map((k) => ({ id: k.module, icon: k.icon, label: k.create(), run: (o) => this._openEditor({ kind: "design", module: k.module, opener: o }) })),
           ]
         : []),
     ];
@@ -3573,9 +3580,7 @@ class MagicCardUtilsPanel extends LitElement {
         : it.kind === "slider"
         ? tr("mcu-panel.panel.slider")
         : it.kind === "design"
-        ? it.tab === "gauges"
-          ? tr("mcu-panel.panel.gauge")
-          : tr("mcu-panel.panel.button")
+        ? (DESIGN_KINDS.find((k) => k.chip === it.tab) || DESIGN_KINDS[0]).one()
         : tr("mcu-panel.panel.preset");
     const fields = [
       { kind: "field", label: tr("mcu-panel.panel.name"), value: it.name },
@@ -4296,6 +4301,11 @@ class MagicCardUtilsPanel extends LitElement {
   static get styles() {
     return [...draftingStyles, blocksStyles, homeStyles];
   }
+}
+
+for (const { chip } of DESIGN_KINDS) {
+  MagicCardUtilsPanel.prototype[`_mount${capitalised(chip)}View`] = function () { return this._mountView(chip); };
+  MagicCardUtilsPanel.prototype[`_attach${capitalised(chip)}View`] = function () { this._attachView(chip); };
 }
 
 if (!customElements.get("magic-card-utils-panel")) {

@@ -11,7 +11,7 @@ The Library keeps the things you make in Magic Card, so every card and every das
 - [Import and export](#import-and-export)
 - [Who can change the library](#who-can-change-the-library)
 
-The Library tab needs Magic Card 2026.10.11-beta.1 or newer. The Images chip needs 2026.11.04, sliders in My designs need 2026.12.06-beta.1, and buttons and gauges 2026.12.06-beta.3. See [Magic Card compatibility](../compatibility/README.md#which-magic-card-version-you-need).
+The Library tab needs Magic Card 2026.10.11-beta.1 or newer. The Images chip needs 2026.11.04, sliders in My designs need 2026.12.06-beta.1, and all other types 2026.12.06-beta.3. See [Magic Card compatibility](../compatibility/README.md#which-magic-card-version-you-need).
 
 ## The chips
 
@@ -21,7 +21,7 @@ The panel used to have separate Icons, Shapes and Images tabs. They are now chip
 
 Under the chips, the panel shows Magic Card's library view, narrowed to that chip. With Magic Card 2026.12.02 or newer, it looks like the other tabs: one toolbar, then your items as cards.
 
-The toolbar holds a search field, a count, **Import**, **Export all** and the New button last: **New icon**, **New shape**, **New image**, **New slider**, **New button** or **New gauge**. The count reads "7 items", or "2 of 7 items" while a search hides some. Tick cards and **Export all** reads **Export *n* selected**. Animation presets and Theme presets have no New button, because you make them in the Animations and Themes tabs.
+The toolbar holds a search field, a count, **Import**, **Export all** and the New button last: **New icon**, **New shape**, **New image**, or the New button of a design type, such as **New slider** or **New clock**. The count reads "7 items", or "2 of 7 items" while a search hides some. Tick cards and **Export all** reads **Export *n* selected**. Animation presets and Theme presets have no New button, because you make them in the Animations and Themes tabs.
 
 Each card shows a preview, the name, and an **Edit** button, with Rename, Delete, Export and the rest under the three dots (More actions). Animation and theme preset cards have no Edit button. Magic Card's editor fills the panel's content area, and the Design studio fills the whole window; closing it returns you to the Library, with focus on the button you used.
 
@@ -38,7 +38,7 @@ An empty chip shows a short message with its New button, for example "No shapes 
 | Images | The image editor (New image). See [Images](images.md). | Image modules and background layers |
 | Animation presets | The animation studio (Animations tab) | Any card's animation |
 | Theme presets | The theme editor (Themes tab), which comes with Magic Card Utils | Your themes |
-| My designs | The Design studio (New slider, New button, New gauge). See [My designs](designs.md). | Slider, button and gauge modules |
+| My designs | The Design studio (the New button of each type). See [My designs](designs.md). | Slider, button, gauge, bar, graph, clock, weather, forecast and separator modules |
 
 ## The Icons chip
 

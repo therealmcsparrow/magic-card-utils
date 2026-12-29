@@ -9,7 +9,7 @@ export const TAB_IDS = ["home", "templates", "animations", "themes", "library", 
 export const LIBRARY_CHIPS = ["icons", "shapes", "images", "animation-presets", "theme-presets", "designs"];
 
 /** The types in My designs, in order. Each is a chip value of its own (`?chip=buttons`), shown under the Designs chip. */
-export const DESIGN_CHIPS = ["sliders", "buttons", "gauges"];
+export const DESIGN_CHIPS = ["sliders", "buttons", "gauges", "bars", "graphs", "clocks", "weather", "forecasts", "separators"];
 
 /** The chip of the row that a chip value belongs to. */
 export const chipOfRow = (chip) => (DESIGN_CHIPS.includes(chip) ? "designs" : chip);
@@ -425,6 +425,9 @@ export const homeStyles = css`
   :host([data-narrow="true"]) .home-new {
     flex: 1 1 calc(50% - var(--bp-s2));
     min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
   }
   :host([data-narrow="true"]) .home-cards {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

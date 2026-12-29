@@ -60,6 +60,16 @@
     "note": "Button above the animation studio or theme editor that closes it and returns to the list.",
     "max": 25
   },
+  "mcu-panel.panel.bar": {
+    "text": "Bar",
+    "note": "Type line in the inspector for a saved bar.",
+    "max": 15
+  },
+  "mcu-panel.panel.bars": {
+    "text": "Bars",
+    "note": "Chip in My designs that shows only the saved bars.",
+    "max": 24
+  },
   "mcu-panel.panel.button": {
     "text": "Button",
     "note": "Type line in the inspector for a saved button.",
@@ -115,6 +125,16 @@
     "text": "Choose an image",
     "note": "Title of the dialog in the Design studio that lists the images saved in the Library.",
     "max": 30
+  },
+  "mcu-panel.panel.clock": {
+    "text": "Clock",
+    "note": "Type line in the inspector for a saved clock.",
+    "max": 15
+  },
+  "mcu-panel.panel.clocks": {
+    "text": "Clocks",
+    "note": "Chip in My designs that shows only the saved clocks.",
+    "max": 24
   },
   "mcu-panel.panel.close": {
     "text": "Close",
@@ -431,6 +451,16 @@
       "hosts": "The value that replaces hosts in the text."
     }
   },
+  "mcu-panel.panel.forecast": {
+    "text": "Forecast",
+    "note": "Type line in the inspector for a saved weather forecast.",
+    "max": 15
+  },
+  "mcu-panel.panel.forecasts": {
+    "text": "Forecasts",
+    "note": "Chip in My designs that shows only the saved weather forecasts.",
+    "max": 24
+  },
   "mcu-panel.panel.forum-admin-only": {
     "text": "Only the default dashboard is listed, because listing the others needs an administrator account.",
     "note": "Note for a user who is not an administrator, shown above the list of cards.",
@@ -455,6 +485,16 @@
     "text": "Gauges",
     "note": "Chip in My designs that shows only the saved gauges.",
     "max": 20
+  },
+  "mcu-panel.panel.graph": {
+    "text": "Graph",
+    "note": "Type line in the inspector for a saved graph.",
+    "max": 15
+  },
+  "mcu-panel.panel.graphs": {
+    "text": "Graphs",
+    "note": "Chip in My designs that shows only the saved graphs.",
+    "max": 24
   },
   "mcu-panel.panel.home": {
     "text": "Home",
@@ -773,14 +813,34 @@
     "note": "Primary button above the animation list: opens the animation studio on a new animation, where animations are made, imported and edited.",
     "max": 24
   },
+  "mcu-panel.panel.new-bar": {
+    "text": "New bar",
+    "note": "Button in My designs and on the Home view: opens the Design studio on an empty bar.",
+    "max": 24
+  },
   "mcu-panel.panel.new-button": {
     "text": "New button",
     "note": "Button in My designs, and quick-create button on the Home view: opens the Design studio on an empty button.",
     "max": 24
   },
+  "mcu-panel.panel.new-clock": {
+    "text": "New clock",
+    "note": "Button in My designs and on the Home view: opens the Design studio on an empty clock.",
+    "max": 24
+  },
+  "mcu-panel.panel.new-forecast": {
+    "text": "New forecast",
+    "note": "Button in My designs and on the Home view: opens the Design studio on an empty weather forecast.",
+    "max": 24
+  },
   "mcu-panel.panel.new-gauge": {
     "text": "New gauge",
     "note": "Button in My designs, and quick-create button on the Home view: opens the Design studio on an empty gauge.",
+    "max": 24
+  },
+  "mcu-panel.panel.new-graph": {
+    "text": "New graph",
+    "note": "Button in My designs and on the Home view: opens the Design studio on an empty graph.",
     "max": 24
   },
   "mcu-panel.panel.new-icon": {
@@ -791,6 +851,11 @@
   "mcu-panel.panel.new-image": {
     "text": "New image",
     "note": "Quick-create button on the Home view: opens the image editor on an empty image.",
+    "max": 24
+  },
+  "mcu-panel.panel.new-separator": {
+    "text": "New separator",
+    "note": "Button in My designs and on the Home view: opens the Design studio on an empty separator line.",
     "max": 24
   },
   "mcu-panel.panel.new-shape": {
@@ -816,6 +881,11 @@
   "mcu-panel.panel.new-theme": {
     "text": "New theme",
     "note": "Primary button above the theme list: opens the theme editor on a new theme, where themes are made, imported and edited.",
+    "max": 24
+  },
+  "mcu-panel.panel.new-weather": {
+    "text": "New weather design",
+    "note": "Button in My designs and on the Home view: opens the Design studio on an empty weather module.",
     "max": 24
   },
   "mcu-panel.panel.no-animations-match-search": {
@@ -1101,6 +1171,16 @@
     "text": "Selected",
     "note": "Hidden text read by a screen reader after the name of a selected card or table row, so that the selection is announced and not only drawn.",
     "max": 20
+  },
+  "mcu-panel.panel.separator": {
+    "text": "Separator",
+    "note": "Type line in the inspector for a saved separator line.",
+    "max": 15
+  },
+  "mcu-panel.panel.separators": {
+    "text": "Separators",
+    "note": "Chip in My designs that shows only the saved separator lines.",
+    "max": 24
   },
   "mcu-panel.panel.shape": {
     "text": "Shape",
@@ -1404,6 +1484,11 @@
   "mcu-panel.panel.view-yaml": {
     "text": "View YAML",
     "note": "Menu item on a template card that shows the template as YAML in the details pane.",
+    "max": 15
+  },
+  "mcu-panel.panel.weather": {
+    "text": "Weather",
+    "note": "Chip in My designs for the saved weather designs, and the type line of one in the inspector.",
     "max": 15
   },
   "mcu-panel.panel.yaml": {
