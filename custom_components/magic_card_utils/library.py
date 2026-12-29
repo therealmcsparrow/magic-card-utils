@@ -970,7 +970,7 @@ _LINE_SHAPE = {
 _MODULE_CHECKS = {
     **{key: _rule(_is_flag) for key in (
         "fill", "show_points", "show_labels", "show_seconds", "animated_icons", "show_condition",
-        "show_forecast", "show_precipitation", "show_wind", "show_extremes", "show_last",
+        "show_forecast", "show_precipitation", "show_wind", "show_extremes", "show_last", "temp_bar", "format_12h", "leading_zero",
     )},
     **{key: _rule(_is_part_colour) for key in ("bar_color", "bar_background", "line_color", "fill_color", "separator_color")},
     "bar_height": _rule(_is_length),
@@ -980,6 +980,11 @@ _MODULE_CHECKS = {
     "direction": _rule(_one_of("horizontal", "vertical")),
     "separator_style": _rule(_one_of("solid", "dashed", "dotted", "none")),
     "date_format": _rule(_short_text(LAYER_TEXT_MAX_CHARS)),
+    "clock_face": _rule(_one_of("digital", "analogue")),
+    "marks": _rule(_one_of("none", "quarters", "hours", "minutes")),
+    "numerals": _rule(_one_of("none", "quarters", "all")),
+    "second_hand": _rule(_one_of("smooth", "tick")),
+    "date_place": _rule(_one_of("above", "below", "start", "end")),
     "line_width": _rule(_within(0, 20)),
     "curve": _rule(_one_of("straight", "smooth", "step")),
     "line_style": _rule(_one_of("solid", "dashed", "dotted")),
@@ -988,6 +993,9 @@ _MODULE_CHECKS = {
     "upper_bound": _rule(_within(-1e9, 1e9)),
     "forecast_days": _rule(_within(1, 14)),
     "num_forecasts": _rule(_within(1, 48)),
+    "forecast_layout": _rule(_one_of("row", "list")),
+    "item_gap": _rule(_within(0, 40)),
+    "day_names": _rule(_one_of("narrow", "short", "long")),
 }
 
 

@@ -289,9 +289,12 @@ DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
         "line_color line_width fill fill_color show_points show_labels curve line_style grid_lines show_extremes "
         "show_last lower_bound upper_bound severity design parts layers".split()
     ),
-    "clock": frozenset("show_seconds show_date date_format design parts layers".split()),
+    "clock": frozenset(
+        "show_seconds show_date date_format format_12h clock_face marks numerals second_hand leading_zero date_place "
+        "design parts layers".split()
+    ),
     "weather": frozenset("animated_icons show_temperature show_condition show_forecast forecast_days design parts layers".split()),
-    "forecast": frozenset("animated_icons num_forecasts show_temperature show_precipitation show_wind design parts layers".split()),
+    "forecast": frozenset("animated_icons num_forecasts show_temperature show_precipitation show_wind forecast_layout item_gap day_names temp_bar design parts layers".split()),
     "separator": frozenset("separator_style separator_color separator_width direction line_shape design parts layers".split()),
 }
 BUTTON_STATES = frozenset({"off", "on", "unavailable", "pressed", "busy", "done", "failed"})
@@ -306,9 +309,9 @@ PART_NAMES: dict[str, frozenset[str]] = {
     "slider": frozenset({"track", "fill", "handle", "handle_high", "value", "value_high", "icon", "ticks"}),
     "bar": frozenset({"track", "fill", "value"}),
     "graphs": frozenset({"line", "area", "points", "name", "meta"}),
-    "clock": frozenset({"time", "date", "background"}),
+    "clock": frozenset({"time", "date", "face", "marks", "hour", "minute", "second", "background"}),
     "weather": frozenset({"icon", "temperature", "condition", "forecast", "background"}),
-    "forecast": frozenset({"day", "label", "icon", "temperature", "low", "rain", "wind", "background"}),
+    "forecast": frozenset({"day", "label", "icon", "temperature", "low", "rain", "wind", "range", "background"}),
     "separator": frozenset({"line"}),
 }
 PART_LIMITS = {
@@ -342,10 +345,14 @@ PART_KINDS: dict[str, dict[str, str]] = {
     },
     "bar": {"track": "surface", "fill": "surface", "value": "box"},
     "graphs": {"line": "shape", "area": "shape", "points": "shape", "name": "box", "meta": "box"},
-    "clock": {"time": "box", "date": "box", "background": "background"},
+    "clock": {
+        "time": "box", "date": "box", "face": "shape", "marks": "shape", "hour": "shape", "minute": "shape",
+        "second": "shape", "background": "background",
+    },
     "weather": {"icon": "icon", "temperature": "box", "condition": "box", "forecast": "box", "background": "background"},
     "forecast": {
         "day": "box", "label": "box", "icon": "icon", "temperature": "box", "low": "box", "rain": "box", "wind": "box",
+        "range": "box",
         "background": "background",
     },
     "separator": {"line": "line"},
