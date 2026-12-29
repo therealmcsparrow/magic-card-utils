@@ -956,6 +956,16 @@ _BAR_OPTIONS = {
 }
 
 
+_LINE_SHAPE = {
+    "length": _within(5, 100),
+    "align": _one_of("start", "center", "end"),
+    "dash": _within(1, 60),
+    "gap": _within(1, 60),
+    "round": _is_flag,
+    "double": _is_flag,
+}
+
+
 # the settings of bar, graphs, clock, weather, forecast and separator, by the rules of the card
 _MODULE_CHECKS = {
     **{key: _rule(_is_flag) for key in (
@@ -966,6 +976,7 @@ _MODULE_CHECKS = {
     "bar_height": _rule(_is_length),
     "bar_options": _rule(_options(_BAR_OPTIONS)),
     "separator_width": _rule(_is_length),
+    "line_shape": _rule(_options(_LINE_SHAPE)),
     "direction": _rule(_one_of("horizontal", "vertical")),
     "separator_style": _rule(_one_of("solid", "dashed", "dotted", "none")),
     "date_format": _rule(_short_text(LAYER_TEXT_MAX_CHARS)),

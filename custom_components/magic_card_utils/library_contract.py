@@ -292,7 +292,7 @@ DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
     "clock": frozenset("show_seconds show_date date_format design parts layers".split()),
     "weather": frozenset("animated_icons show_temperature show_condition show_forecast forecast_days design parts layers".split()),
     "forecast": frozenset("animated_icons num_forecasts show_temperature show_precipitation show_wind design parts layers".split()),
-    "separator": frozenset("separator_style separator_color separator_width direction design parts layers".split()),
+    "separator": frozenset("separator_style separator_color separator_width direction line_shape design parts layers".split()),
 }
 BUTTON_STATES = frozenset({"off", "on", "unavailable", "pressed", "busy", "done", "failed"})
 BUTTON_STATE_KEYS = frozenset({"design", "icon", "icon_color", "label"})
@@ -303,7 +303,7 @@ DESIGN_ENTITY_KEY_RE = re.compile(r"(?:^|_)(?:entity(?:_ids?)?|entities)$")
 PART_NAMES: dict[str, frozenset[str]] = {
     "button": frozenset({"icon", "label", "state", "background"}),
     "gauge": frozenset({"arc", "ranges", "ticks", "needle", "value", "unit", "name", "limits"}),
-    "slider": frozenset({"track", "fill", "handle", "value", "icon", "ticks"}),
+    "slider": frozenset({"track", "fill", "handle", "handle_high", "value", "value_high", "icon", "ticks"}),
     "bar": frozenset({"track", "fill", "value"}),
     "graphs": frozenset({"line", "area", "points", "name", "meta"}),
     "clock": frozenset({"time", "date", "background"}),
@@ -336,7 +336,10 @@ PART_KINDS: dict[str, dict[str, str]] = {
         "arc": "shape", "ranges": "shape", "ticks": "shape", "needle": "shape", "value": "label", "unit": "piece",
         "name": "box", "limits": "shape",
     },
-    "slider": {"track": "surface", "fill": "surface", "handle": "surface", "value": "box", "icon": "icon", "ticks": "box"},
+    "slider": {
+        "track": "surface", "fill": "surface", "handle": "surface", "handle_high": "surface",
+        "value": "box", "value_high": "box", "icon": "icon", "ticks": "box",
+    },
     "bar": {"track": "surface", "fill": "surface", "value": "box"},
     "graphs": {"line": "shape", "area": "shape", "points": "shape", "name": "box", "meta": "box"},
     "clock": {"time": "box", "date": "box", "background": "background"},
