@@ -295,7 +295,7 @@ BUTTON_STATES = frozenset({"off", "on", "unavailable", "pressed", "busy", "done"
 BUTTON_STATE_KEYS = frozenset({"design", "icon", "icon_color", "label"})
 BUTTON_FEEDBACK_SECONDS = {"wait": (1, 60), "show": (0.5, 10)}
 DESIGN_ENTITY_KEY_RE = re.compile(r"(?:^|_)(?:entity(?:_ids?)?|entities)$")
-# Moved or styled parts and own layers of a slider, button or gauge. Same names and limits as magic-card
+# Moved or styled parts and own layers of a design. Same names and limits as magic-card
 # src/contracts/parts.ts 1.2.0.
 PART_NAMES: dict[str, frozenset[str]] = {
     "button": frozenset({"icon", "label", "state", "background"}),

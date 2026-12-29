@@ -87,7 +87,7 @@ function previewConfig(module, values, drawings) {
 function previewHass(real, module, name) {
   const { id, sample, ...fixed } = PREVIEW[module];
   const { state, attributes } = sample ? sample() : fixed;
-  const { language, locale, config, themes, selectedTheme } = real || {};
+  const { language, locale, config, themes, selectedTheme, formatEntityState } = real || {};
   const none = async () => () => undefined;
   return {
     language,
@@ -96,6 +96,8 @@ function previewHass(real, module, name) {
     themes,
     selectedTheme,
     states: id ? { [id]: { entity_id: id, state, attributes: { friendly_name: name, ...attributes } } } : {},
+    // the condition in the user's language
+    ...(sample && formatEntityState ? { formatEntityState } : {}),
     entities: {},
     devices: {},
     areas: {},
