@@ -38,7 +38,7 @@ An empty chip shows a short message with its New button, for example "No shapes 
 | Images | The image editor (New image). See [Images](images.md). | Image modules and background layers |
 | Animation presets | The animation studio (Animations tab) | Any card's animation |
 | Theme presets | The theme editor (Themes tab), which comes with Magic Card Utils | Your themes |
-| My designs | The Design studio (the New button of each type). See [My designs](designs.md). | Slider, button, gauge, bar, graph, clock, weather, forecast and separator modules |
+| My designs | The Design studio (the New button of each type). See [My designs](designs.md). | Slider, button, gauge, bar, graph, clock, weather, forecast, separator and light modules |
 
 ## The Icons chip
 

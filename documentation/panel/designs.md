@@ -1,6 +1,6 @@
 # My designs
 
-The My designs chip of the [Library](library.md) keeps the looks you design: sliders, buttons, gauges, bars, graphs, clocks, weather, forecasts and separators. A saved design is a look. It has no entity, so you can use it for any module of that kind.
+The My designs chip of the [Library](library.md) keeps the looks you design: sliders, buttons, gauges, bars, graphs, clocks, weather, forecasts, separators and lights. A saved design is a look. It has no entity, so you can use it for any module of that kind.
 
 | Type | What a design holds | Link |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ The My designs chip of the [Library](library.md) keeps the looks you design: sli
 | Weather | Animated icons, what is shown and the number of days in the forecast | `?tab=library&chip=weather` |
 | Forecasts | Animated icons, the number of forecasts and what is shown | `?tab=library&chip=forecasts` |
 | Separators | Line style, colour, thickness and direction | `?tab=library&chip=separators` |
+| Lights | Layout, controls, sliders, swatches and what is shown | `?tab=library&chip=lights` |
 
 Every type also holds its design settings, the parts you moved or restyled and your own layers. A design of one type is only offered for modules of that type. It keeps no entity, range, hours or forecast type: those stay as they are on the card.
 
@@ -41,7 +42,7 @@ The [Design studio](https://github.com/therealmcsparrow/magic-card/blob/main/doc
 - The three dots (More actions) hold **Rename**, **Duplicate**, **Export** and **Delete**. Duplicate asks for a name and opens the copy in the studio. Delete asks you to confirm.
 - If someone else changed the design while you were working on it, the studio tells you when you save. You can then save yours as a copy, so both are kept.
 
-The previews show each design on a made-up entity. Graphs, weather and forecasts use made-up readings, and nothing is asked from your home. A preview that could not be loaded stays empty. It is tried again when you scroll it out of view and back, or open the chip again.
+The previews show each design on a made-up entity. Graphs, weather, forecasts and lights use made-up readings, and nothing is asked from your home. A preview that could not be loaded stays empty. It is tried again when you scroll it out of view and back, or open the chip again.
 
 ## Import and export
 
