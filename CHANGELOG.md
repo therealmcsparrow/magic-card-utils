@@ -4,9 +4,9 @@ All notable changes to Magic Card Utils are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions use calendar versioning (`YYYY.MM.NN`).
 
-## [Unreleased]
+## [2026.12.5-beta.3] - 2026-12-29
 
-Designing anything but sliders needs Magic Card 2026.12.06-beta.3. Everything else works with the same Magic Card versions as 2026.12.5-beta.2.
+A pre-release. Designing anything but sliders needs Magic Card 2026.12.06-beta.3. Everything else works with the same Magic Card versions as 2026.12.5-beta.2. The theme editor, Design studio and Forum shot files come from Magic Card 2026.12.06-beta.3.
 
 ### Added
 - **Design studio for more modules.** The slider builder is now the Design studio, and you can design buttons, gauges, bars, graphs, clocks, weather, forecasts, separators and lights in it too. A button shows all its states side by side. On a gauge you drag the colour ranges and the thickness of the arc. See [My designs](documentation/panel/designs.md).
@@ -528,7 +528,8 @@ First stable release.
 - Templates side panel with YAML view and preview, plus rename, duplicate and delete actions.
 - Config flow with an option to show or hide the side panel.
 
-[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.5-beta.2...HEAD
+[Unreleased]: https://github.com/therealmcsparrow/magic-card-utils/compare/2026.12.5-beta.3...HEAD
+[2026.12.5-beta.3]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.3
 [2026.12.5-beta.2]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.2
 [2026.12.5-beta.1]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.5-beta.1
 [2026.12.04]: https://github.com/therealmcsparrow/magic-card-utils/releases/tag/2026.12.04

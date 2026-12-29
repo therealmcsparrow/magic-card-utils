@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.06-beta.2",
+  "version": "2026.12.06-beta.3",
   "files": {
     "magic-card-design-bar.1b0ccdc6.js": "72ea37df416b174c30da4bae63d2129a96733c1adb3a4497ba5d3347ac6663f3",
     "magic-card-design-button.0dcf5367.js": "f3f232fa23c18e9fcf032ab7bcdbd3c367c61c22db3db0416d2f8ac46c68c6b4",
@@ -8,12 +8,12 @@
     "magic-card-design-gauge.cee5488e.js": "b3bdbc9f27f51ca43f54b5e044f30cd32fd6a5abd006d1bbf455e1f22c50b62c",
     "magic-card-design-graphs.3507720e.js": "0878acf345728591862d59798f07f68ec93d8143e79ccfd3aaf8d71e63ad8aaf",
     "magic-card-design-light.6595efb9.js": "76a8f96febb162e16f7f6668b97ebbbac2e6f72fdeaa69b4716c5791c75e1cd4",
-    "magic-card-design-parts.523765df.js": "c7a674d8a3069f3c33048424864e7634a5069fca3f7085f09828ebe783a181c7",
+    "magic-card-design-parts.3784f9ae.js": "ccfadd94935061a68a44beefc70ed4291ee2ed31a929f1ce383a9ad9576007cb",
     "magic-card-design-separator.0272a445.js": "396aa49cf1982350a61685d2cc05db857ad2c5a5206c70526e7fcf8f382d414c",
     "magic-card-design-slider.dccbe621.js": "da8ffcc5f3a1325bc8202d042701aad2d5cb133a3d00a11f743ca7a62b96fa79",
-    "magic-card-design-studio.js": "8c9c489667d0b7db5c14ef5d8f43c93d0b9a6be0722f429e0ecc0f47d6cba144",
+    "magic-card-design-studio.js": "7982f83278866829f6274ed7402956cfc75ee0b3036584cf0ccc740aa2ec3175",
     "magic-card-design-weather.2d67a7af.js": "89edac14fcbb77ab766073ae5b1e70f423aa1a33de97ea65c154bd18c6e160b5",
-    "magic-card-forum-shot.js": "dc0562cdcd0e94ef9b3d72c3f17f2e4e7514eda6582e9a288675cb8d426baf64",
+    "magic-card-forum-shot.js": "9b1d7fa92608daa9e13733400a416ba4b6b748af87bdbe3929ac5cf278e28d53",
     "magic-card-google-fonts.1a375ace.js": "89cfe85444a90372a8ca5aae7b2fddf8308ce86ad1ea67a3bce6800ace8859c6",
     "magic-card-i18n-icons.e7b24946.js": "dda70d5f0ab1fbafa4f20f1ec99c3089798f85d65d6c7248e5d76724188ab232",
     "magic-card-i18n-labels.2fdda151.js": "a3c0e04599448b2d77630d21fbb3cbc183565865fd540a6ed0236c47db6504fb",
@@ -21,8 +21,8 @@
     "magic-card-path-core.314dac6b.js": "86ae426e7805fe1839821a3b091d04552ef99aa6675f48f78166720f1c50497c",
     "magic-card-shape-path.b864ffb1.js": "93ddd7013f9c7fa0b71bb7e19f670391d1e9eb06a38d3017e843c3ad17ca18b7",
     "magic-card-studio-fonts.e5cd8437.js": "bd57016eaa58b5107bb812cc718f06df50e86c8b25b00c493dbae3741dae8c3d",
-    "magic-card-svg-css.baff15f1.js": "bb8df8143acbcc4178e786d979579dc546cc595caaf54fbb894141987cecd1ce",
-    "magic-card-theme-editor.js": "321647af531eacdb339e74d36bcd892c229e1cf4bded017548f51b5231edb451",
+    "magic-card-svg-css.266dfd65.js": "d46de8d326c5a10acab223f287a5dba3a7e69c164e71722436ffa37cdd1e15de",
+    "magic-card-theme-editor.js": "7828d71f52a122bbb0c5569c4b9866910a49e63fbfdef4e761ab07969cc6bc62",
     "magic-card-theme-presets.ee21d066.js": "2f45067969523641ad4fa4bc6367e1b5caffe185aab0f3a8408a55db05dbf3eb"
   },
   "bundled": {
