@@ -1,4 +1,4 @@
-"""Contract: mcu-library 1.8.0. Saved icons, shapes, theme presets, sliders and designs for Magic Card; the images part is library_images_contract.py, implemented in images.py.
+"""Contract: mcu-library 1.9.0. Saved icons, shapes, theme presets, sliders and designs for Magic Card; the images part is library_images_contract.py, implemented in images.py.
 
 TypeScript mirror (same version, field names and rules): magic-card
 src/contracts/mcu-library.ts. Decision records: magic-card docs/adr/0018, 0020, 0022 and 0027.
@@ -191,7 +191,7 @@ from __future__ import annotations
 import re
 from typing import Literal, NotRequired, TypedDict
 
-MCU_LIBRARY_CONTRACT_VERSION = "1.8.0"
+MCU_LIBRARY_CONTRACT_VERSION = "1.9.0"
 MCU_LIBRARY_CONTRACT_REVISION = 7
 PROVIDER_API_VERSION = 1
 
@@ -296,7 +296,7 @@ BUTTON_STATE_KEYS = frozenset({"design", "icon", "icon_color", "label"})
 BUTTON_FEEDBACK_SECONDS = {"wait": (1, 60), "show": (0.5, 10)}
 DESIGN_ENTITY_KEY_RE = re.compile(r"(?:^|_)(?:entity(?:_ids?)?|entities)$")
 # Moved or styled parts and own layers of a design. Same names and limits as magic-card
-# src/contracts/parts.ts 1.2.0.
+# src/contracts/parts.ts 1.3.0.
 PART_NAMES: dict[str, frozenset[str]] = {
     "button": frozenset({"icon", "label", "state", "background"}),
     "gauge": frozenset({"arc", "ranges", "ticks", "needle", "value", "unit", "name", "limits"}),
@@ -312,7 +312,61 @@ PART_LIMITS = {
     "x": (-100, 100), "y": (-100, 100), "scale": (0.2, 4), "rotate": (-180, 180), "opacity": (0, 1),
     "font_size": (6, 96), "font_weight": (100, 900), "letter_spacing": (-5, 20), "border_width": (0, 12),
     "radius": (0, 100), "padding": (0, 40),
+    "w": (20, 400), "h": (20, 400), "skew_x": (-60, 60), "skew_y": (-60, 60),
+    "blur": (0, 20), "brightness": (0, 3), "saturate": (0, 3), "hue": (-180, 180),
 }
+BORDER_STYLES = ("solid", "dashed", "dotted", "double")
+BORDER_SIDES = ("top", "right", "bottom", "left")
+GRADIENT_TYPES = ("linear", "radial", "conic")
+GRADIENT_STOPS = (2, 6)
+SHADOWS_MAX = 3
+LOOKS_MAX = 8
+LOOK_MODES = ("on", "off", "above", "below", "between", "state")
+EFFECT_LIMITS = {
+    "angle": (0, 360), "at": (0, 100), "offset": (-50, 50), "shadow_blur": (0, 50), "spread": (-20, 20),
+    "outline_width": (0, 6), "corner": (0, 100), "side_width": (0, 12),
+}
+# the kind of every part, which says what settings it takes
+PART_KINDS: dict[str, dict[str, str]] = {
+    "button": {"icon": "icon", "label": "box", "state": "box", "background": "background"},
+    "gauge": {
+        "arc": "shape", "ranges": "shape", "ticks": "shape", "needle": "shape", "value": "label", "unit": "piece",
+        "name": "box", "limits": "shape",
+    },
+    "slider": {"track": "surface", "fill": "surface", "handle": "surface", "value": "box", "icon": "icon", "ticks": "box"},
+    "bar": {"track": "surface", "fill": "surface", "value": "box"},
+    "graphs": {"line": "shape", "area": "shape", "points": "shape", "name": "box", "meta": "box"},
+    "clock": {"time": "box", "date": "box", "background": "background"},
+    "weather": {"icon": "icon", "temperature": "box", "condition": "box", "forecast": "box", "background": "background"},
+    "forecast": {
+        "day": "box", "label": "box", "icon": "icon", "temperature": "box", "low": "box", "rain": "box", "wind": "box",
+        "background": "background",
+    },
+    "separator": {"line": "line"},
+}
+_SHAPE = ("w", "h", "skew_x", "skew_y")
+_FILTERS = ("shadows", "blur", "brightness", "saturate", "hue", "looks")
+_FRAME = ("corners", "border_style", "borders")
+# the settings added to the common ones, and to those of a background, by kind
+KIND_KEYS: dict[str, tuple[str, ...]] = {
+    "box": (*_SHAPE, *_FRAME, "gradient", "text_outline", *_FILTERS),
+    "icon": (*_SHAPE, *_FRAME, *_FILTERS),
+    "surface": (*_SHAPE, *_FRAME, "gradient", *_FILTERS),
+    "background": (*_FRAME, "gradient", *_FILTERS),
+    "line": (*_SHAPE, "corners", "border_style", "gradient", *_FILTERS),
+    "shape": (*_SHAPE, "gradient", *_FILTERS),
+    "label": (*_SHAPE, "gradient", "text_outline", *_FILTERS),
+    "piece": ("text_outline", "looks"),
+}
+COMMON_KEYS = (
+    "x", "y", "scale", "rotate", "hidden", "opacity", "color", "font_size", "font_weight", "font_family",
+    "letter_spacing", "background", "border_width", "border_color", "radius", "padding", "shadow",
+)
+LAYER_EFFECT_KEYS = ("skew_x", "skew_y", "blur", "brightness", "saturate", "hue")
+LAYER_LOOK_KEYS = (
+    "x", "y", "w", "h", "rotate", "opacity", "color", "hidden", "font_size", "font_weight", "font_family",
+    *LAYER_EFFECT_KEYS, "gradient", "shadows", "text_outline",
+)
 PART_SHADOWS = ("none", "soft", "strong", "glow")
 LAYER_LIMITS = {
     "x": (-100, 200), "y": (-100, 200), "w": (1, 300), "h": (1, 300), "rotate": (-180, 180), "opacity": (0, 1),

@@ -85,6 +85,19 @@ from .library_contract import (
     SLIDER_ANIMATIONS_MAX,
     BACKGROUND_EFFECT_PARTS,
     BACKGROUND_KEYS,
+    BORDER_SIDES,
+    BORDER_STYLES,
+    COMMON_KEYS,
+    EFFECT_LIMITS,
+    GRADIENT_STOPS,
+    GRADIENT_TYPES,
+    KIND_KEYS,
+    LAYER_EFFECT_KEYS,
+    LAYER_LOOK_KEYS,
+    LOOK_MODES,
+    LOOKS_MAX,
+    PART_KINDS,
+    SHADOWS_MAX,
     EFFECTS_MAX,
     FILL_EFFECT_PARTS,
     FILL_EFFECTS,
@@ -566,6 +579,69 @@ def _is_layer_svg(value: Any) -> bool:
 _FONT_NAME = r"""(?:[A-Za-z0-9 _-]+|"[A-Za-z0-9 _-]+"|'[A-Za-z0-9 _-]+')"""
 _FONT_RE = re.compile(rf"{_FONT_NAME}(?:, *{_FONT_NAME}){{0,3}}")
 _ICON_RE = re.compile(r"[A-Za-z0-9_-]+:[A-Za-z0-9_.-]+")
+def _shape(checks: dict[str, Callable[[Any], bool]], needed: tuple[str, ...] = ()) -> Callable[[Any], bool]:
+    """An object with these keys only, each usable, and the needed ones present."""
+    return lambda value: (
+        isinstance(value, dict)
+        and all(key in checks and checks[key](item) for key, item in value.items())
+        and all(key in value for key in needed)
+    )
+
+
+def _list_of(low: int, high: int, check: Callable[[Any], bool]) -> Callable[[Any], bool]:
+    return lambda value: isinstance(value, list) and low <= len(value) <= high and all(map(check, value))
+
+
+_LIMIT = {key: _within(*limits) for key, limits in EFFECT_LIMITS.items()}
+_BORDER_SIDE = _shape({"width": _LIMIT["side_width"], "color": _is_part_colour, "style": _one_of(*BORDER_STYLES)})
+_STOP = _shape({"color": _is_part_colour, "at": _LIMIT["at"]}, ("color", "at"))
+_LOOK_EFFECT_CHECKS: dict[str, Callable[[Any], bool]] = {
+    "gradient": _shape(
+        {"type": _one_of(*GRADIENT_TYPES), "angle": _LIMIT["angle"], "stops": _list_of(*GRADIENT_STOPS, _STOP)},
+        ("type", "stops"),
+    ),
+    "shadows": _list_of(0, SHADOWS_MAX, _shape(
+        {
+            "x": _LIMIT["offset"], "y": _LIMIT["offset"], "blur": _LIMIT["shadow_blur"], "spread": _LIMIT["spread"],
+            "color": _is_part_colour, "inset": _is_flag,
+        },
+        ("x", "y", "color"),
+    )),
+    "text_outline": _shape({"width": _LIMIT["outline_width"], "color": _is_part_colour}, ("width", "color")),
+}
+
+
+def _is_condition(value: Any) -> bool:
+    state = _short_text(LAYER_STATE_MAX_CHARS)
+    checks = {
+        "mode": _one_of(*LOOK_MODES), "value": _is_number, "to": _is_number,
+        "states": _list_of(1, LAYER_STATES_MAX, state),
+    }
+    if not _shape(checks, ("mode",))(value):
+        return False
+    mode = value["mode"]
+    if mode == "state":
+        return "states" in value
+    if mode not in ("above", "below", "between"):
+        return True
+    return "value" in value and (mode != "between" or "to" in value)
+
+
+def _looks_error(value: Any, look_error: Callable[[dict], str | None], name: str) -> str | None:
+    """Why these are no usable rules of ``looks``, or None when all of them are."""
+    if not isinstance(value, list) or len(value) > LOOKS_MAX:
+        return f"{name}: looks must be a list of at most {LOOKS_MAX} rules"
+    for rule in value:
+        if not isinstance(rule, dict) or set(rule) != {"if", "look"} or not _is_condition(rule["if"]):
+            return f"{name}: a rule of looks is not valid"
+        if not isinstance(rule["look"], dict) or not rule["look"]:
+            return f"{name}: a rule of looks changes nothing"
+        message = look_error(rule["look"])
+        if message:
+            return message
+    return None
+
+
 _PART_CHECKS: dict[str, Callable[[Any], bool]] = {
     **{key: _within(*limits) for key, limits in PART_LIMITS.items()},
     "hidden": _is_flag,
@@ -574,6 +650,10 @@ _PART_CHECKS: dict[str, Callable[[Any], bool]] = {
     "background": _is_part_colour,
     "border_color": _is_part_colour,
     "shadow": _one_of(*PART_SHADOWS),
+    **_LOOK_EFFECT_CHECKS,
+    "corners": _list_of(4, 4, _LIMIT["corner"]),
+    "border_style": _one_of(*BORDER_STYLES),
+    "borders": _shape({side: _BORDER_SIDE for side in BORDER_SIDES}),
 }
 _LAYER_CHECKS: dict[str, Callable[[Any], bool]] = {
     **{key: _within(*limits) for key, limits in LAYER_LIMITS.items()},
@@ -587,6 +667,8 @@ _LAYER_CHECKS: dict[str, Callable[[Any], bool]] = {
     "when": _is_when,
     "animate": _one_of(*LAYER_ANIMATIONS),
     "play": _is_play_when,
+    **{key: _PART_CHECKS[key] for key in LAYER_EFFECT_KEYS},
+    **_LOOK_EFFECT_CHECKS,
 }
 _LAYER_KIND_CHECKS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "text": {"text": _short_text(LAYER_TEXT_MAX_CHARS), "show": _one_of(*LAYER_SHOWS), "font_family": _is_font},
@@ -641,6 +723,25 @@ def _effects_error(value: Any, module: str, part: str) -> str | None:
     return f"{part}: at most one movement" if moves > 1 else None
 
 
+def _look_error(look: dict, module: str, name: str, ruled: bool = False) -> str | None:
+    """Why this is no usable look of one part; ``ruled`` for the look of a rule of ``looks``."""
+    kind = PART_KINDS[module][name]
+    common = [key for key in COMMON_KEYS if kind != "background" or key in BACKGROUND_KEYS]
+    taken = (*common, *KIND_KEYS[kind])
+    checks = {key: check for key, check in _PART_CHECKS.items() if key in taken}
+    settings = {key: item for key, item in look.items() if key not in ("effects", "looks")}
+    message = _settings_error(settings, checks, name)
+    if not message and "effects" in look:
+        message = _effects_error(look["effects"], module, name)
+        if not message and ruled and any("play" in effect for effect in look["effects"]):
+            message = f"{name}: a rule of looks times no effect"
+    if not message and "looks" in look:
+        if ruled or "looks" not in taken:
+            return f"{name}: unknown setting looks"
+        message = _looks_error(look["looks"], lambda other: _look_error(other, module, name, True), name)
+    return message
+
+
 def _parts_error(value: Any, module: str) -> str | None:
     """Why this is no set of changed parts of a ``module``, or None when all of it is usable."""
     if not isinstance(value, dict):
@@ -650,13 +751,7 @@ def _parts_error(value: Any, module: str) -> str | None:
             return f"Unknown part: {str(name)[:40]}"
         if not isinstance(look, dict):
             return f"{name} must be an object"
-        checks = _PART_CHECKS
-        if name == "background":
-            checks = {key: check for key, check in checks.items() if key in BACKGROUND_KEYS}
-        settings = {key: item for key, item in look.items() if key != "effects"}
-        message = _settings_error(settings, checks, name)
-        if not message and "effects" in look:
-            message = _effects_error(look["effects"], module, name)
+        message = _look_error(look, module, name)
         if message:
             return message
     return None
@@ -675,7 +770,16 @@ def _layers_error(value: Any) -> str | None:
         kind = layer.get("kind")
         if not _LAYER_CHECKS["kind"](kind):
             return f"Layer {number} has an unknown kind"
-        message = _settings_error(layer, {**_LAYER_CHECKS, **_LAYER_KIND_CHECKS[kind]}, f"Layer {number}")
+        checks = {**_LAYER_CHECKS, **_LAYER_KIND_CHECKS[kind]}
+        if kind != "text":
+            del checks["text_outline"]
+        ruled = {key: check for key, check in checks.items() if key in LAYER_LOOK_KEYS}
+        settings = {key: item for key, item in layer.items() if key != "looks"}
+        message = _settings_error(settings, checks, f"Layer {number}")
+        if not message and "looks" in layer:
+            message = _looks_error(
+                layer["looks"], lambda look: _settings_error(look, ruled, f"Layer {number}"), f"Layer {number}"
+            )
         if message:
             return message
         size += len(layer.get("svg", "").encode("utf-8"))
