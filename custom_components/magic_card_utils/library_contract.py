@@ -1,4 +1,4 @@
-"""Contract: mcu-library 1.7.0. Saved icons, shapes, theme presets, sliders and designs for Magic Card; the images part is library_images_contract.py, implemented in images.py.
+"""Contract: mcu-library 1.8.0. Saved icons, shapes, theme presets, sliders and designs for Magic Card; the images part is library_images_contract.py, implemented in images.py.
 
 TypeScript mirror (same version, field names and rules): magic-card
 src/contracts/mcu-library.ts. Decision records: magic-card docs/adr/0018, 0020, 0022 and 0027.
@@ -107,7 +107,7 @@ Validation (defence in depth; Magic Card sanitises every SVG again before use):
   No other key: an entity belongs to the card that uses the slider. One bad entry refuses the value. A text is at most
   SLIDER_ANIMATION_TEXT_CHARS UTF-16 units; id and state hold no template; color, duration, delay and easing are
   printable ASCII. Magic Card takes exactly the same entries (src/look-editor/slider/saved-values.ts).
-- (1.7.0) design: the look of a button or a gauge. Compact JSON without created_at / updated_at <= DESIGN_MAX_BYTES UTF-8.
+- (1.7.0; 1.8.0 adds bar, graphs, clock, weather, forecast, separator) design: the look of a button or a gauge. Compact JSON without created_at / updated_at <= DESIGN_MAX_BYTES UTF-8.
   module: "button" or "gauge", and it stays what it was when the design was made. values: dict with keys in
   DESIGN_VALUE_KEYS[module]; every value is text, a finite number, a bool, or a list / object of those nested at most
   SLIDER_VALUE_MAX_DEPTH deep. No text holds a template, and no key at any depth names an entity (DESIGN_ENTITY_KEY_RE):
@@ -191,8 +191,8 @@ from __future__ import annotations
 import re
 from typing import Literal, NotRequired, TypedDict
 
-MCU_LIBRARY_CONTRACT_VERSION = "1.7.0"
-MCU_LIBRARY_CONTRACT_REVISION = 6
+MCU_LIBRARY_CONTRACT_VERSION = "1.8.0"
+MCU_LIBRARY_CONTRACT_REVISION = 7
 PROVIDER_API_VERSION = 1
 
 STORAGE_VERSION = 1
@@ -269,7 +269,7 @@ SLIDER_VALUE_KEYS = frozenset(
     }
 )
 # The look of a button or a gauge. Entity, attribute, actions, range and whether a gauge can be turned belong to the card.
-# Same lists as magic-card src/contracts/mcu-library.ts BUTTON_VALUE_KEYS and GAUGE_VALUE_KEYS.
+# Same lists as magic-card src/contracts/mcu-library.ts DESIGN_VALUE_KEYS.
 DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
     "button": frozenset(
         {
@@ -284,17 +284,29 @@ DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
             "design", "parts", "layers",
         }
     ),
+    "bar": frozenset("bar_height bar_color bar_background show_value direction severity design parts layers".split()),
+    "graphs": frozenset("line_color line_width fill fill_color show_points show_labels design parts layers".split()),
+    "clock": frozenset("show_seconds show_date date_format design parts layers".split()),
+    "weather": frozenset("animated_icons show_temperature show_condition show_forecast forecast_days design parts layers".split()),
+    "forecast": frozenset("animated_icons num_forecasts show_temperature show_precipitation show_wind design parts layers".split()),
+    "separator": frozenset("separator_style separator_color separator_width direction design parts layers".split()),
 }
 BUTTON_STATES = frozenset({"off", "on", "unavailable", "pressed", "busy", "done", "failed"})
 BUTTON_STATE_KEYS = frozenset({"design", "icon", "icon_color", "label"})
 BUTTON_FEEDBACK_SECONDS = {"wait": (1, 60), "show": (0.5, 10)}
 DESIGN_ENTITY_KEY_RE = re.compile(r"(?:^|_)(?:entity(?:_ids?)?|entities)$")
 # Moved or styled parts and own layers of a slider, button or gauge. Same names and limits as magic-card
-# src/contracts/parts.ts 1.1.0.
+# src/contracts/parts.ts 1.2.0.
 PART_NAMES: dict[str, frozenset[str]] = {
     "button": frozenset({"icon", "label", "state", "background"}),
     "gauge": frozenset({"arc", "ranges", "ticks", "needle", "value", "unit", "name", "limits"}),
     "slider": frozenset({"track", "fill", "handle", "value", "icon", "ticks"}),
+    "bar": frozenset({"track", "fill", "value"}),
+    "graphs": frozenset({"line", "area", "points", "name", "meta"}),
+    "clock": frozenset({"time", "date", "background"}),
+    "weather": frozenset({"icon", "temperature", "condition", "forecast", "background"}),
+    "forecast": frozenset({"day", "label", "icon", "temperature", "low", "rain", "wind", "background"}),
+    "separator": frozenset({"line"}),
 }
 PART_LIMITS = {
     "x": (-100, 100), "y": (-100, 100), "scale": (0.2, 4), "rotate": (-180, 180), "opacity": (0, 1),
@@ -316,6 +328,14 @@ LAYER_ANIMATIONS = ("pulse", "spin", "blink", "float")
 # effects of a part: a movement is one of LAYER_ANIMATIONS, a background one of SLIDER_ANIMATION_PRESETS
 FILL_EFFECTS = ("stripes", "shine", "wave", "glow")
 EFFECTS_MAX = 3
+# the parts of each module that take a fill effect, and those that take an animated background
+FILL_EFFECT_PARTS = {
+    "slider": ("fill",), "gauge": ("arc",), "bar": ("fill",), "graphs": ("line", "area"), "separator": ("line",),
+}
+BACKGROUND_EFFECT_PARTS = {
+    "button": ("background",), "gauge": ("arc",), "bar": ("track", "fill"), "graphs": ("area",),
+    "clock": ("background",), "weather": ("background",), "forecast": ("background",),
+}
 BACKGROUND_KEYS = frozenset(
     {"color", "background", "border_width", "border_color", "radius", "shadow", "opacity"}
 )

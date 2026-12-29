@@ -83,8 +83,10 @@ from .library_contract import (
     SLIDER_ANIMATION_PRESETS,
     SLIDER_ANIMATION_TEXT_CHARS,
     SLIDER_ANIMATIONS_MAX,
+    BACKGROUND_EFFECT_PARTS,
     BACKGROUND_KEYS,
     EFFECTS_MAX,
+    FILL_EFFECT_PARTS,
     FILL_EFFECTS,
     PLAY_MODES,
     LAYER_ANIMATIONS,
@@ -614,11 +616,11 @@ _EFFECT_CHECKS: dict[str, Callable[[Any], bool]] = {
 
 
 def _effect_types(module: str, part: str) -> tuple[str, ...]:
-    arc = module == "gauge" and part == "arc"
     return (
-        *LAYER_ANIMATIONS,
-        *(FILL_EFFECTS if arc or (module == "slider" and part == "fill") else ()),
-        *(SLIDER_ANIMATION_PRESETS if arc or part == "background" else ()),
+        # of the backgrounds, only the button's moves
+        *(() if part == "background" and module != "button" else LAYER_ANIMATIONS),
+        *(FILL_EFFECTS if part in FILL_EFFECT_PARTS.get(module, ()) else ()),
+        *(SLIDER_ANIMATION_PRESETS if part in BACKGROUND_EFFECT_PARTS.get(module, ()) else ()),
     )
 
 
@@ -794,7 +796,37 @@ def _severity_error(value: Any) -> str | None:
     return None
 
 
+_CSS_LENGTH_RE = re.compile(r"[0-9]{1,4}(\.[0-9]{1,2})?(px|em|rem|%)?")
+
+
+def _rule(check: Callable[[Any], bool]) -> Callable[[Any], str | None]:
+    return lambda value: None if check(value) else "Is not usable"
+
+
+def _is_length(value: Any) -> bool:
+    return isinstance(value, str) and bool(_CSS_LENGTH_RE.fullmatch(value))
+
+
+# the settings of bar, graphs, clock, weather, forecast and separator, by the rules of the card
+_MODULE_CHECKS = {
+    **{key: _rule(_is_flag) for key in (
+        "fill", "show_points", "show_labels", "show_seconds", "animated_icons", "show_condition",
+        "show_forecast", "show_precipitation", "show_wind",
+    )},
+    **{key: _rule(_is_part_colour) for key in ("bar_color", "bar_background", "line_color", "fill_color", "separator_color")},
+    "bar_height": _rule(_is_length),
+    "separator_width": _rule(_is_length),
+    "direction": _rule(_one_of("horizontal", "vertical")),
+    "separator_style": _rule(_one_of("solid", "dashed", "dotted", "none")),
+    "date_format": _rule(_short_text(LAYER_TEXT_MAX_CHARS)),
+    "line_width": _rule(_within(0, 20)),
+    "forecast_days": _rule(_within(1, 14)),
+    "num_forecasts": _rule(_within(1, 48)),
+}
+
+
 _DESIGN_CHECKS = {
+    **_MODULE_CHECKS,
     "states": _states_error,
     "feedback": _feedback_error,
     "severity": _severity_error,
@@ -820,7 +852,7 @@ def validate_design(item: Any) -> Errors:
     module = item.get("module")
     allowed = DESIGN_VALUE_KEYS.get(module) if isinstance(module, str) else None
     if allowed is None:
-        errors.append(_err("module", "Must be button or gauge"))
+        errors.append(_err("module", "Unknown module"))
         return errors
     values = item.get("values")
     if not isinstance(values, dict):
