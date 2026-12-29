@@ -279,7 +279,7 @@ DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
     ),
     "gauge": frozenset(
         {
-            "gauge_style", "needle", "needle_style", "needle_color", "track_color", "range_style", "show_name",
+            "gauge_style", "start_angle", "end_angle", "cap", "range_gap", "minor_ticks", "value_position", "needle", "needle_style", "needle_color", "track_color", "range_style", "show_name",
             "show_unit", "show_min_max", "ticks", "thickness", "size", "value_size", "value_range_color", "severity",
             "design", "parts", "layers",
         }
