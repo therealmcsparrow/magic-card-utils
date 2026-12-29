@@ -257,15 +257,15 @@ DESIGN_MAX_BYTES = 16 * 1024
 DRAWING_HANDLE_MIN_PX = 8
 DRAWING_HANDLE_MAX_PX = 96
 DRAWING_PARTS = ("track", "fill", "handle")
-# The look and colours of a slider. The keys that belong to the card where it is used are not here: entity, range,
-# direction, live, stops, snap and tick_every. Same list as magic-card src/contracts/mcu-library.ts SLIDER_VALUE_KEYS.
+# The look and colours of a slider, and min, max and step when they are filled in. The keys that belong to the card
+# where it is used are not here: entities, direction, live, stops, snap and tick_every. Same list as magic-card src/contracts/mcu-library.ts SLIDER_VALUE_KEYS.
 SLIDER_VALUE_KEYS = frozenset(
     {
         "track_style", "track_thickness", "track_radius", "segments", "segment_gap", "glass_blur", "fill_mode",
         "slider_color_to", "use_entity_color", "show_icon", "icon", "icon_position", "thumb", "thumb_size",
         "thumb_border", "thumb_border_color", "thumb_glow", "thumb_icon", "value_position", "ticks", "show_limits",
         "track_shape", "track_shape_options", "slider_color", "track_color", "show_value",
-        "slider_animations", "parts", "layers",
+        "slider_animations", "parts", "layers", "severity", "range_style", "range", "range_gap", "min", "max", "step",
     }
 )
 # The look of a button or a gauge. Entity, attribute, actions, range and whether a gauge can be turned belong to the card.
@@ -284,8 +284,11 @@ DESIGN_VALUE_KEYS: dict[str, frozenset[str]] = {
             "design", "parts", "layers",
         }
     ),
-    "bar": frozenset("bar_height bar_color bar_background show_value direction severity design parts layers".split()),
-    "graphs": frozenset("line_color line_width fill fill_color show_points show_labels design parts layers".split()),
+    "bar": frozenset("bar_height bar_color bar_background show_value direction severity bar_options design parts layers".split()),
+    "graphs": frozenset(
+        "line_color line_width fill fill_color show_points show_labels curve line_style grid_lines show_extremes "
+        "show_last lower_bound upper_bound severity design parts layers".split()
+    ),
     "clock": frozenset("show_seconds show_date date_format design parts layers".split()),
     "weather": frozenset("animated_icons show_temperature show_condition show_forecast forecast_days design parts layers".split()),
     "forecast": frozenset("animated_icons num_forecasts show_temperature show_precipitation show_wind design parts layers".split()),

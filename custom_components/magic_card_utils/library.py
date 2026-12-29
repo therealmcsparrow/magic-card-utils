@@ -786,6 +786,29 @@ def _layers_error(value: Any) -> str | None:
     return f"The drawings are too large (at most {LAYERS_SVG_MAX_BYTES} bytes together)" if size > LAYERS_SVG_MAX_BYTES else None
 
 
+def _slider_ranges_error(value: Any) -> str | None:
+    """Colour ranges of a slider; unlike a design, a range may run to the end (no ``to``)."""
+    if not isinstance(value, list) or not value:
+        return "Must be a list of colour ranges"
+    for item in value:
+        if not isinstance(item, dict) or not {"from", "color"} <= set(item) <= {"from", "to", "color"}:
+            return "Every range needs from and color, may have to, and nothing else"
+        if not _is_number(item["from"]) or ("to" in item and not _is_number(item["to"])) or not _is_colour(item["color"]):
+            return "from and to must be numbers and color must be a colour"
+    return None
+
+
+_SLIDER_CHECKS: dict[str, Callable[[Any], str | None]] = {
+    "severity": _slider_ranges_error,
+    "range_style": lambda value: None if value in ("solid", "segments", "gradient") else "Is not usable",
+    "range": lambda value: None if isinstance(value, bool) else "Must be true or false",
+    "range_gap": lambda value: None if _is_number(value) and value >= 0 else "Must be 0 or more",
+    "min": lambda value: None if _is_number(value) else "Must be a number",
+    "max": lambda value: None if _is_number(value) else "Must be a number",
+    "step": lambda value: None if _is_number(value) and value > 0 else "Must be more than 0",
+}
+
+
 def validate_slider(item: Any) -> Errors:
     """Check a SavedSliderInput with its id; returns ``{path, message}`` errors (empty when valid)."""
     if not isinstance(item, dict):
@@ -815,6 +838,8 @@ def validate_slider(item: Any) -> Errors:
                 message = message or _parts_error(values[key], "slider")
             elif key == "layers":
                 message = message or _layers_error(values[key])
+            elif key in _SLIDER_CHECKS:
+                message = _SLIDER_CHECKS[key](values[key])
             if message:
                 errors.append(_err(f"values.{key}", message))
     if "drawings" in item:
@@ -911,19 +936,45 @@ def _is_length(value: Any) -> bool:
     return isinstance(value, str) and bool(_CSS_LENGTH_RE.fullmatch(value))
 
 
+def _options(checks: dict) -> Any:
+    """An object of which every setting passes its own check."""
+    return lambda value: isinstance(value, dict) and all(k in checks and checks[k](v) for k, v in value.items())
+
+
+def _whole(low: int, high: int) -> Any:
+    return lambda value: _within(low, high)(value) and float(value).is_integer()
+
+
+_BAR_OPTIONS = {
+    "segments": _whole(2, 40),
+    "segment_gap": _within(0, 20),
+    "value_position": _one_of("inside", "end", "above", "hidden"),
+    "ticks": _whole(0, 40),
+    "show_min_max": _is_flag,
+    "zero": _within(-1e9, 1e9),
+    "range_style": _one_of("solid", "segments", "gradient"),
+}
+
+
 # the settings of bar, graphs, clock, weather, forecast and separator, by the rules of the card
 _MODULE_CHECKS = {
     **{key: _rule(_is_flag) for key in (
         "fill", "show_points", "show_labels", "show_seconds", "animated_icons", "show_condition",
-        "show_forecast", "show_precipitation", "show_wind",
+        "show_forecast", "show_precipitation", "show_wind", "show_extremes", "show_last",
     )},
     **{key: _rule(_is_part_colour) for key in ("bar_color", "bar_background", "line_color", "fill_color", "separator_color")},
     "bar_height": _rule(_is_length),
+    "bar_options": _rule(_options(_BAR_OPTIONS)),
     "separator_width": _rule(_is_length),
     "direction": _rule(_one_of("horizontal", "vertical")),
     "separator_style": _rule(_one_of("solid", "dashed", "dotted", "none")),
     "date_format": _rule(_short_text(LAYER_TEXT_MAX_CHARS)),
     "line_width": _rule(_within(0, 20)),
+    "curve": _rule(_one_of("straight", "smooth", "step")),
+    "line_style": _rule(_one_of("solid", "dashed", "dotted")),
+    "grid_lines": _rule(_within(0, 10)),
+    "lower_bound": _rule(_within(-1e9, 1e9)),
+    "upper_bound": _rule(_within(-1e9, 1e9)),
     "forecast_days": _rule(_within(1, 14)),
     "num_forecasts": _rule(_within(1, 48)),
 }
